@@ -1545,6 +1545,28 @@ GPT-6.2 Sol searched the research literature and reviewed the plan. This rule re
 
 **Not covered by this test.** League results say nothing about how divisions compare with each other. A better domestic forecast does not make the comparison between leagues safer, and that keeps its own checks.
 
+### Candidate results, 27 December 2026
+
+One candidate met the amended rule: goal margins with a separate club spread and carry-over for the second tiers, `margin+tierspread+tierrho`. These are the 27,220 league matches from 2004/05 to 2011/12, grouped by the unchanged model's thirds.
+
+| Candidate | Log loss gain | Standard error | Seasons better | Top | Middle | Top flights, top | Second tiers, top |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Unchanged model (log loss 1.01833) | | | | +0.82 | -0.79 | +1.98 | -1.79 |
+| `tierspread+tierrho` | 0.00044 | 0.00019 | 6 of 8 | +0.95 | -0.75 | +1.83 | -1.01 |
+| `margin` | 0.00074 | 0.00051 | 6 of 8 | +0.55 | -0.72 | +1.61 | -1.82 |
+| `margin+tierspread` | 0.00093 | 0.00054 | 6 of 8 | +0.67 | -0.69 | +1.59 | -1.37 |
+| `margin+tierrho` | 0.00086 | 0.00054 | 6 of 8 | +0.53 | -0.71 | +1.54 | -1.74 |
+| **`margin+tierspread+tierrho`** | **0.00110** | **0.00054** | **7 of 8** | **+0.73** | **-0.70** | **+1.49** | **-0.97** |
+| `margin+anchor` | 0.00030 | 0.00069 | 4 of 8 | +0.35 | -0.71 | +1.29 | -1.76 |
+| `margin+spread` | 0.00088 | 0.00058 | 7 of 8 | +0.74 | -0.73 | +1.70 | -1.39 |
+| `margin+tierspread+tierrho+movers` | 0.00106 | 0.00059 | 6 of 8 | +0.83 | -0.84 | +1.36 | -0.35 |
+
+`tierspread` and `tierrho` alone improved log loss by about 0.0002 and 0.0001, below the 0.0005 needed.
+
+On 2022/23 to 2024/25 with all inputs, the candidate improved log loss by 0.00089 (standard error 0.00104) and was better in two of three seasons, so it met the recent-seasons condition. Its own top and middle gaps were +1.08 and -1.08, against +1.92 and -1.91 for the unchanged model. Measured on the unchanged model's thirds they did not move (+1.93 and -1.91), so the smaller gaps come from sorting clubs into thirds differently.
+
+The gain on the older seasons is 2.04 standard errors, after trying ten options on scores already seen. That is a reason to test this candidate on the sealed seasons, not evidence that it works.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
