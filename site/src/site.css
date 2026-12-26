@@ -23,7 +23,7 @@
 body { background:var(--paper); color:var(--ink); margin:0; font:17px/1.45 DM,sans-serif; letter-spacing:-.02em }
 .wrap { width:min(92%,1190px); margin:auto }
 .sr,.skip:not(:focus) { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
-.skip:focus { display:block; padding:.6em }
+.skip:focus { display:block; padding:.6em; outline-offset:-4px }
 :focus-visible { outline:3px solid var(--blue); outline-offset:3px }
 :is(section,article)[id] { scroll-margin-top:4rem }
 tr[id] { scroll-margin-top:clamp(140px,28svh,240px) }
@@ -67,6 +67,7 @@ figure { margin:0 }
 :where(.poster) section>*, :where(.poster) i { position:absolute }
 figcaption { margin-top:9px; font-size:14px; color:var(--blue); gap:6px }
 figcaption label { font-weight:700; cursor:pointer }
+figcaption :is(label,a) { padding-block:8px; margin-block:-8px }
 figcaption label span { display:inline-block; margin-right:4px; font-size:12px }
 figure:has(:checked) label span { transform:rotate(180deg) }
 .opening.full { display:block; max-width:min(100%, max(760px, 111svh)); margin:20px auto }
@@ -98,7 +99,7 @@ summary::-webkit-details-marker { display:none }
 summary:after { content:''; flex:none; margin-left:auto; width:20px; height:20px; background:linear-gradient(currentColor 0 0) center/100% 3px no-repeat,linear-gradient(currentColor 0 0) center/3px 100% no-repeat }
 details[open]>summary:after { background-size:100% 3px,0 0 }
 summary:hover,details[open]>summary { color:var(--ink) }
-summary+p { margin-top:0 }
+summary+p { margin-top:6px }
 .verdict { margin-left:auto; text-align:right; font-size:15px; color:var(--ink); font-weight:400 }
 summary:has(.verdict):after { margin-left:4px }
 [data-status] { display:flex; align-items:center; gap:10px }
@@ -111,6 +112,7 @@ summary:has(.verdict):after { margin-left:4px }
 .entry:target,tbody tr:target { background:#ffe49c }
 .back { display:inline-block; margin-top:2rem; font-weight:bold }
 table { width:100%; border-spacing:0; background:var(--sheet); font-variant-numeric:tabular-nums; text-align:right; line-height:1.25 }
+table a { scroll-margin-top:6rem }
 th,td { padding:14px 18px; border-bottom:1px solid var(--line); overflow-wrap:normal }
 th[scope=row], thead th:first-child,caption,.standings thead th:nth-child(2) { text-align:left }
 th[scope=row] { overflow-wrap:anywhere }
@@ -133,6 +135,7 @@ tbody tr:hover,tbody tr:focus-within { background:#efedff }
 .leagues th[scope=row] { width:62%; padding:9px 0 }
 .leagues tbody :is(th,td) { border:0 }
 .leagues tbody td { font-size:18px }
+.leagues th+td { padding-left:24px }
 .leagues td strong { font:var(--display); font-size:34px; color:var(--blue) }
 .leagues a { display:block; transition:translate .35s cubic-bezier(.3,1.5,.5,1) }
 .leagues a:is(:hover,:focus-visible) { translate:14px 0 }
@@ -169,6 +172,7 @@ tbody tr:hover,tbody tr:focus-within { background:#efedff }
   th,td { padding:12px 10px; font-size:15px }
   .compare th a { font-size:17px }
   .value { font-size:26px }
+  .leagues th[scope=row] { width:54% }
   .prints { grid-template-columns:repeat(2,1fr) }
 }
 @media (max-width:850px) {
@@ -186,6 +190,7 @@ tbody tr:hover,tbody tr:focus-within { background:#efedff }
   .ranked td:last-child { text-align:right }
   .compare:not(.ranked) td:last-child { grid-column:1/-1 }
   .mobile { display:inline }
+  .leagues .mobile { display:none }
   p.mobile { display:block }
   .standings tr { grid-template-columns:repeat(7,minmax(0,1fr)); gap:10px 0; padding-inline:8px }
   .standings th[scope=row] { grid-column:2/7; font-size:16px; min-width:0 }
@@ -224,12 +229,16 @@ tbody tr:hover,tbody tr:focus-within { background:#efedff }
   .leagues tr { display:grid; grid-template-columns:1fr auto auto; gap:2px 18px; align-items:baseline; padding:10px 0 }
   .leagues tbody th[scope=row] { grid-column:1/-1; width:auto; padding:0 }
   .leagues tbody td { padding:4px 0; font-size:15px; text-align:left }
+  .leagues a:is(:hover,:focus-visible) { translate:6px 0 }
   .leagues td strong { font-size:24px }
-  .full .poster { aspect-ratio:auto; height:65svh }
+  .leagues .mobile { display:inline }
   .prints a { font-size:16px }
   .prints { gap:18px 10px }
   th,td { padding:11px 7px; font-size:14px }
   .compare td:not(.value) { font-size:14px }
+}
+@media (max-width:740px),(orientation:portrait) {
+  .full .poster { aspect-ratio:auto; height:65svh }
 }
 @media (max-width:410px) {
   .bar nav,.key span { font-size:14px }
