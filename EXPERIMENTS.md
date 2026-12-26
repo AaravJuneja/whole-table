@@ -1478,6 +1478,8 @@ The registered run and the bridge had two, three and four earlier seasons to lea
 
 ### Older league seasons, result of 27 December 2026
 
+*Corrected below: these figures predate a club identity fix. See [Correction and second-round results](#correction-and-second-round-results-27-december-2026).*
+
 **Unclear.** Under the rule above, this does not justify a change aimed at the thirds. Sol checked the locked forecasts and the scoring code before they were scored, and the scoring script applied the rule to unrounded values.
 
 | 27,220 matches, 2004/05 to 2011/12 | Top | Middle | Bottom |
@@ -1547,6 +1549,8 @@ GPT-6.2 Sol searched the research literature and reviewed the plan. This rule re
 
 ### Candidate results, 27 December 2026
 
+*Corrected below: these figures predate a club identity fix, and the chosen candidate no longer qualifies. See [Correction and second-round results](#correction-and-second-round-results-27-december-2026).*
+
 One candidate met the amended rule: goal margins with a separate club spread and carry-over for the second tiers, `margin+tierspread+tierrho`. These are the 27,220 league matches from 2004/05 to 2011/12, grouped by the unchanged model's thirds.
 
 | Candidate | Log loss gain | Standard error | Seasons better | Top | Middle | Top flights, top | Second tiers, top |
@@ -1581,6 +1585,51 @@ Written before any of these was fitted. The chosen candidate improves the foreca
 `toptail` and `curve` aim at the pattern that failed the check. The older-season rule said an unclear result does not justify such a change, so trying them departs from that rule. They are included because the owner asked for every reasonable approach to be tried. They have no support beyond exploration unless they pass on the sealed seasons.
 
 The amended choosing rule applies, but against the chosen candidate as well as the unchanged model. A new idea replaces it only with a further gain of at least 0.0005 that is more than two standard errors from zero. Combinations are tried only for ideas that gain at least 0.0002 on their own.
+
+### Correction and second-round results, 27 December 2026
+
+**The error.** The older-season loader treated "U.Las Palmas" and "Las Palmas" as one club. They are different clubs, Universidad de Las Palmas and UD Las Palmas, and both played in 2000/01, in different divisions. Only the forecast for 2004/05 learns from that season, so only that forecast changed among the four-year fits. The other seven unchanged-model forecasts moved by less than 0.00000000001. The mistake was found after scoring, while testing the goals model. The loader now stops if a club appears in two divisions in one season, and every older candidate was fitted and scored again. The published site, the registered run and the 2022/23 to 2024/25 results never used this loader.
+
+The corrected file of hashes for the unchanged model's locked forecasts, `lock.json`, has SHA-256 `1b8cf0da11b89beea803c7fd3614f386b5eb5b75c30eb9cb2bd06a901ce2793a`.
+
+**The older-season result is still "Unclear".** The top gap is +0.75 (standard error 0.73) and the middle gap is -0.72 (0.47).
+
+| Group | Top | Middle | Bottom |
+| --- | --- | --- | --- |
+| Seven top flights | +1.88 (0.62) | -1.10 (0.43) | -0.54 (0.56) |
+| Championship and Segunda | -1.79 (0.94) | +0.28 (1.33) | +1.49 (1.10) |
+
+**The chosen candidate no longer qualifies.** Its gain is 1.98 standard errors, and the rule needs more than two. Before the fix it was 2.03, not the 2.04 stated above, which came from rounded figures. No first-round candidate now meets the rule. All gaps use the unchanged model's thirds.
+
+| Candidate | Log loss gain | Standard error | Ratio | Seasons better | Top | Middle | Top flights, top | Second tiers, top |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Unchanged model (log loss 1.01832) | | | | | +0.75 | -0.72 | +1.88 | -1.79 |
+| `tierspread` | 0.00019 | 0.00016 | | 5 of 8 | +0.83 | -0.67 | +1.80 | -1.33 |
+| `tierrho` | 0.00011 | 0.00009 | | 6 of 8 | +0.74 | -0.71 | +1.84 | -1.73 |
+| `tierspread+tierrho` | 0.00041 | 0.00021 | 1.98 | 6 of 8 | +0.88 | -0.68 | +1.74 | -1.02 |
+| `margin` | 0.00074 | 0.00051 | 1.45 | 6 of 8 | +0.47 | -0.64 | +1.49 | -1.83 |
+| `margin+tierspread` | 0.00093 | 0.00054 | 1.72 | 6 of 8 | +0.59 | -0.61 | +1.47 | -1.38 |
+| `margin+tierrho` | 0.00084 | 0.00054 | 1.57 | 6 of 8 | +0.45 | -0.64 | +1.42 | -1.74 |
+| `margin+tierspread+tierrho` | 0.00108 | 0.00055 | 1.98 | 7 of 8 | +0.65 | -0.62 | +1.37 | -0.97 |
+| `margin+anchor` | 0.00034 | 0.00069 | | 5 of 8 | +0.26 | -0.64 | +1.17 | -1.77 |
+| `margin+spread` | 0.00090 | 0.00057 | 1.57 | 7 of 8 | +0.66 | -0.65 | +1.59 | -1.42 |
+| `margin+tierspread+tierrho+movers` | 0.00105 | 0.00059 | 1.79 | 6 of 8 | +0.75 | -0.77 | +1.24 | -0.34 |
+
+**Second round.** Each row adds one idea to the first-round candidate, except `poisson`, which replaces the margin.
+
+| Idea | Gain over unchanged model | Ratio | Further gain over first-round candidate | Ratio | Seasons better | Top | Middle | Top flights, top | Second tiers, top |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `curve` | 0.00158 | 2.32 | 0.00050 | 1.57 | 7 of 8 | +0.12 | -0.08 | +0.56 | -0.88 |
+| `toptail` | 0.00137 | 1.99 | 0.00028 | 0.99 | 7 of 8 | -0.04 | -0.17 | +0.32 | -0.83 |
+| `long` | 0.00109 | 1.87 | 0.00001 | 0.03 | 6 of 8 | +0.76 | -0.63 | +1.37 | -0.62 |
+| `poisson` | -0.00142 | | -0.00250 | | 3 of 8 | +1.51 | -0.80 | +2.39 | -0.45 |
+
+- **No idea meets the second-round rule as written.** It asked for clear gains over both the unchanged model and the first-round candidate. `curve` alone clears the first part, including every condition on the gaps. Its further gain is 0.0005016, just over the size required, but only 1.57 standard errors.
+- The rule did not say what happens if the first-round candidate is later disqualified. Reading it as "beat the unchanged model" would make `curve` the choice. That reading was only considered after seeing these results, so it cannot be claimed as the plan.
+- `curve` has now been compared on the same eight seasons as thirteen other candidates. Its result is a reason to consider a test on unseen seasons, not evidence that it works.
+- `poisson` forecasts too few draws, 24.7% against 27.0% observed. A bug that dropped some probability in lopsided matches was fixed before it was fitted.
+- `toptail` ranks clubs by last season's points share, not official standings, so points deductions and playoffs are ignored.
+- Ciudad de Murcia was sold and moved to Granada in 2007 as Granada 74. The two are kept as separate clubs.
 
 ### Running the simulations
 
