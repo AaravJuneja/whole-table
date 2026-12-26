@@ -43,8 +43,8 @@ const league = strip ? data.divisions[strip - 1] : undefined;
     <main id="content">
       {film && <div class="sequence">
         <div class="camera">
-          {cover === 'bend' && <div class="stands" aria-hidden="true">
-            {data.divisions.map((d,i) => <span data-strip={i+1} class:list={{long:d.name.length>25}}>{d.name}</span>)}
+          {cover === 'bend' && isFindings && <div class="stands" aria-hidden="true">
+            {data.divisions.map(d => <img src={`/art/scarf-${d.id}.webp`} alt="" width="1550" height="230" loading="lazy" decoding="async" />)}
           </div>}
           <div class="poster" aria-hidden="true" set:html={artwork.replace(/^<input[^>]+>/, '')} />
           <div class="cue">
