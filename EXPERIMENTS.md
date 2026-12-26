@@ -1434,6 +1434,19 @@ PYTHONPATH=$PWD uv run --with-requirements requirements-nuts.txt --python 3.13 p
 
 **Next:** repeat the league-only check on seasons before 2020/21, which this model has not been tested on, before choosing any change. Set some of those seasons aside for the final test.
 
+### Older league seasons, plan of 27 December 2026
+
+Written before any of these scores were downloaded.
+
+**Question.** Does the unchanged model also place the top third too low and the middle third too high in seasons it has never been tested on?
+
+- **Data:** league results for the same nine divisions from football-data.co.uk. Raw files stay local. There are no cups or UEFA matches, so this tests the shape of each division, not the comparison between divisions.
+- **Exploration seasons:** 2000/01 to 2011/12. Forecast each season from 2004/05 to 2011/12 on its own, using the four seasons before it. Eight seasons in nine divisions give 72 division-seasons.
+- **Sealed seasons:** the forecasts for 2012/13 to 2018/19. Those scores are not downloaded until a revised model is registered with its pass rule. Some of them, for England and Spain from 2016/17 and the Big Five in 2017/18, appeared in earlier Elo experiments, but never with this model.
+- **Left out:** 2019/20, which the pandemic cut short or moved behind closed doors.
+- **Method:** the shortcut fit described above. Thirds come from the forecast strength order before the season, as in the registered run.
+- **Reading:** the pattern repeats if the pooled top gap is above zero and the pooled middle gap below zero, each by more than two standard errors clustered by division-season. If it does not repeat, treat the failed check as possibly chance and do not add a change aimed at the thirds. Model variants tried on these seasons are exploratory.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
