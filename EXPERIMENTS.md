@@ -1567,6 +1567,21 @@ On 2022/23 to 2024/25 with all inputs, the candidate improved log loss by 0.0008
 
 The gain on the older seasons is 2.04 standard errors, after trying ten options on scores already seen. That is a reason to test this candidate on the sealed seasons, not evidence that it works.
 
+### Second round of ideas, plan of 27 December 2026
+
+Written before any of these was fitted. The chosen candidate improves the forecasts, but it hardly moves the gaps for a fixed set of clubs in recent seasons. Before building it into the full model, try four different approaches. Each keeps the separate second-tier spread and carry-over.
+
+| Candidate | Change |
+| --- | --- |
+| `poisson` | Model each side's goals directly with independent Poisson counts, in place of the capped margin. One strength gap sets how the goals split, and each country has its own scoring rate, normal(0.3, 0.3) in logs, with a separate one for UEFA and cups. Win, draw and loss chances come from the two counts. |
+| `long` | Learn from every season back to 2000/01 instead of the last four. |
+| `curve` | A continuing club's expected strength also depends on how far from average it finished last season. The measure is its standardized points share squared, minus one, with one coefficient for top flights and one for second tiers, each normal(0, 0.1). A positive coefficient lifts both extremes. |
+| `toptail` | As `curve`, but the measure marks clubs in the top fifth of last season's table, centered within the division. Champions League money is a plausible reason for such an effect. |
+
+`toptail` and `curve` aim at the pattern that failed the check. The older-season rule said an unclear result does not justify such a change, so trying them departs from that rule. They are included because the owner asked for every reasonable approach to be tried. They have no support beyond exploration unless they pass on the sealed seasons.
+
+The amended choosing rule applies, but against the chosen candidate as well as the unchanged model. A new idea replaces it only with a further gain of at least 0.0005 that is more than two standard errors from zero. Combinations are tried only for ideas that gain at least 0.0002 on their own.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
