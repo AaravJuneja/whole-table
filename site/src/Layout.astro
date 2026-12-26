@@ -1,4 +1,6 @@
 ---
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { data, isExample, isFindings } from './data';
 import { posters, number, type Cover } from './posters';
 import './site.css';
@@ -7,6 +9,8 @@ interface Props { title: string; cover: Cover; full?: boolean; strip?: number }
 const {title, cover, full, strip} = Astro.props;
 const files = import.meta.glob<string>('./art/*.html', {query: '?raw', import: 'default'});
 const artwork = await files[`./art/${cover}.html`]();
+// Browsers keep these files for an hour, so a new version needs a new address.
+const sheet = (name: string) => `/art/${name}.css?v=${createHash('sha256').update(readFileSync(`public/art/${name}.css`)).digest('hex').slice(0, 10)}`;
 const links = [['/', 'Leagues'], ['/method/', 'Method'], ['/checks/', 'Checks'], ['/data/', 'Data'], ['/posters/', 'Posters']];
 const path = Astro.url.pathname;
 const missing = path === '/404.html' || path === '/404/' || path === '/404';
@@ -28,8 +32,8 @@ const league = strip ? data.divisions[strip - 1] : undefined;
     <link rel="icon" href="/art/leather.webp" type="image/webp" />
     <link rel="preload" href="/fonts/barlowcondensed0.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="/fonts/dmsans1.ttf" as="font" type="font/ttf" crossorigin />
-    <link rel="stylesheet" href={`/art/${cover}.css`} />
-    {film && <link rel="stylesheet" href="/art/motion.css" />}
+    <link rel="stylesheet" href={sheet(cover)} />
+    {film && <link rel="stylesheet" href={sheet('motion')} />}
   </head>
   <body data-cover={film ? cover : undefined} data-strip={strip}>
     <a class="skip" href={film ? '#reading' : '#content'}>Skip to content</a>
