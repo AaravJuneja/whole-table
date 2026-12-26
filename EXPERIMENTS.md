@@ -1427,12 +1427,12 @@ PYTHONPATH=$PWD uv run --with-requirements requirements-nuts.txt --python 3.13 p
 | Lasting level for each club | +1.30 | -2.28 | +1.29 | 1.0060 |
 | Both of the above | +1.37 | -2.29 | +1.23 | 1.0052 |
 | Separate club spread for each division | +2.11 | -1.92 | +0.07 | 1.0042 |
+| Separate spread and entrant shift | about +2.1 | about -1.9 | about +0.1 | about 1.0035 |
 
-- **No variant removes the miss.** A lasting club level narrows the top gap but widens the other two and worsens league-match log loss.
-- **Club spread does differ by division.** The fits put the Championship and Segunda well below the shared spread, and the penalized fit improves at every cutoff. That may still belong in a revised model, but it leaves the pooled gaps where they were.
-- **The pattern may be partly chance.** In 2025/26 the top third fell short of its locked forecast by 0.8 points. What remains to test is a skewed spread of club strength, with a few clubs far ahead of the rest.
-
-**Next:** repeat the league-only check on seasons before 2020/21, which this model has not been tested on, before choosing any change. Set some of those seasons aside for the final test.
+- **None of these variants removed both gaps in the shortcut fit.** That does not show how each would do on the registered joint check. The last row averages the three seasonal results, because that run stopped before 2025/26.
+- **The lasting-level variant changes more than persistence.** It also ties a club that changes tier to its first division and adds variance between clubs, so its result does not isolate persistence.
+- **Club spread seems to differ by division.** The fits put the Championship and Segunda well below the shared spread, and the penalized fit improves at every cutoff. A better fit is not proof of better forecasts, and the pooled gaps stayed where they were.
+- **The cause is still open.** In 2025/26 the top third fell short of its locked forecast by 0.8 points. That could be chance or a real difference between seasons.
 
 ### Older league seasons, plan of 27 December 2026
 
@@ -1444,8 +1444,35 @@ Written before any of these scores were downloaded.
 - **Exploration seasons:** 2000/01 to 2011/12. Forecast each season from 2004/05 to 2011/12 on its own, using the four seasons before it. Eight seasons in nine divisions give 72 division-seasons.
 - **Sealed seasons:** the forecasts for 2012/13 to 2018/19. Those scores are not downloaded until a revised model is registered with its pass rule. Some of them, for England and Spain from 2016/17 and the Big Five in 2017/18, appeared in earlier Elo experiments, but never with this model.
 - **Left out:** 2019/20, which the pandemic cut short or moved behind closed doors.
-- **Method:** the shortcut fit described above. Thirds come from the forecast strength order before the season, as in the registered run.
-- **Reading:** the pattern repeats if the pooled top gap is above zero and the pooled middle gap below zero, each by more than two standard errors clustered by division-season. If it does not repeat, treat the failed check as possibly chance and do not add a change aimed at the thirds. Model variants tried on these seasons are exploratory.
+- **Method and reading:** set by the amendment below, which replaced the first version before any forecast for these seasons was scored.
+
+**Amendment, 27 December 2026.** GPT-6.2 Sol reviewed the plan and asked for a tighter protocol. The scores had been downloaded and checked for missing fixtures and club names, but no forecast had been fitted or compared with them.
+
+- **Lock first.** Fit each season's forecast from the four earlier seasons, then save its probabilities, thirds and reference draws with their hashes. Scoring is a separate step that checks the hashes before reading that season's scores.
+- **Forecast.** Fix the hyperparameters at their Laplace-evidence mode, and stop if the largest gradient exceeds 0.5. Average over 2,000 joint draws of strengths, home terms and draw thresholds. Hyperparameter uncertainty is left out.
+- **Thirds.** Rank clubs by their forecast points share over their own league season. The registered run used a pool of clubs from all nine divisions, which league results alone cannot place.
+- **Gaps.** Pool the observed minus forecast points share over both clubs in every match.
+- **Uncertainty.** Use the largest of three standard errors: residual sums clustered by division-season, the same sums clustered by division, and the spread of outcomes simulated from the locked joint draws. The last one carries the shared uncertainty in club strengths. Clustering by season is reported but not used, because there are only eight. Training windows overlap, and no standard error here covers that fully.
+
+| Result | Rule |
+| --- | --- |
+| Repeats | The top gap is at least +1 point and the middle gap at most -1 point, each more than two standard errors from zero. |
+| Does not repeat at that size | The top gap plus two standard errors is below +1 point, or the middle gap minus two standard errors is above -1 point. |
+| Unclear | Anything else. |
+
+Only a repeat justifies a change aimed at the thirds. Neither other result proves that the original miss was chance. The rule can miss a real gap much smaller than the original one. Results for top flights and second tiers are reported separately and decide nothing.
+
+**Bridge check on seasons already seen.** The same code was run on 2022/23 to 2024/25 to see what league-only inputs change. Differences from the locked forecasts are small, so the older seasons are a fair test of the same behavior.
+
+| Inputs | Top | Middle | Bottom |
+| --- | --- | --- | --- |
+| Registered run | +1.89 | -1.72 | +0.06 |
+| This method, all matches | +1.92 | -1.91 | +0.25 |
+| This method, league matches only | +2.01 | -1.99 | +0.25 |
+
+The registered run and the bridge had two, three and four earlier seasons to learn from. The older seasons always have four.
+
+**Sealed seasons.** Once a revised model and its rules are registered, an earlier sealed season may join the training data for a later one, with no tuning in between. They are unused by this model, not wholly unseen, because of the Elo and match-context experiments above.
 
 ### Running the simulations
 
