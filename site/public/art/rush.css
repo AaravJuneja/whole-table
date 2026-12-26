@@ -13,7 +13,6 @@ img{width:100%;filter:sepia(.5) contrast(1.22)}
 :checked+.scene .net{opacity:.47;transform:perspective(82cqh) rotateX(-14deg) rotateZ(-19deg) scale(1.26);transition-delay:.67s}
 :checked+.scene .shot{scale:3.5;rotate:758deg;translate:25% 206%}
 @container artwork (max-aspect-ratio:1/1){.shot{width:9cqw}:checked+.scene .shot{translate:0 400%}.result{rotate:-5deg}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 [data-part="0"]{--i:0;--depth:1;--shade:1}
 [data-part="1"]{--i:1;--depth:0.605;--shade:0.881}
 [data-part="2"]{--i:2;--depth:0.366025;--shade:0.762}

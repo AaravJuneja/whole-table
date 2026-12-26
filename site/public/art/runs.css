@@ -17,7 +17,6 @@
  .dribble,:checked+.scene .dribble{left:0;top:0;translate:0;offset-rotate:0deg;offset-path:shape(from 7.875% 78.5%,curve to 31.81% 54% with -5.94% 30.4% / 34.875% 30.2%,curve to 53.375% 50.4% with 28.5% 79% / 7.625% 30%,curve to 93% 22.6% with 99.125% 70.8% / 102.5% 51.6%)}
 }
 @container artwork (max-aspect-ratio:1/1){.formation{width:97%;height:92%}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 [data-part="0"]{--x:5px;--y:-6px;--angle:-9deg;--size:1;--delay:0.212s}
 [data-part="1"]{--x:-1px;--y:-42px;--angle:7deg;--size:1;--delay:0.265s}
 [data-part="2"]{--x:-14px;--y:24px;--angle:-7deg;--size:1;--delay:0.318s}

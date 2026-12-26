@@ -41,7 +41,7 @@
 @media print { .sequence { display:none } }
 
 /* Only the artwork is pinned. The heading and data stay in the document flow. */
-@media screen and (prefers-reduced-motion:no-preference) and (min-height:480px) {
+@media screen and (min-height:480px) {
   @supports (view-timeline:--kickoff) and (animation-timeline:view()) and (animation-range:contain 0% contain 100%) {
     /* Cover the screen as browser controls retract. Keep the cue and scroll distances stable. */
     .sequence { view-timeline:--kickoff; height:calc(100lvh + 116svh); margin-bottom:-88svh }

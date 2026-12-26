@@ -19,7 +19,6 @@ input:not(:checked)+.scene .kick{animation:in .86s cubic-bezier(.18,.68,.22,1.19
 
 
 @container artwork (max-aspect-ratio:1/1){.warp{width:102%;height:94%;rotate:-2deg}.kick{width:min(39cqw,35cqh)}:checked+.scene .warp{rotate:1deg}:checked+.scene use{transform:skewX(-1.8deg) translateY(calc((var(--k) - 2)*3%))}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 [data-part="0"]{--j:0}
 [data-part="1"]{--k:0;--r:-1}
 [data-part="2"]{--k:1;--r:-1}

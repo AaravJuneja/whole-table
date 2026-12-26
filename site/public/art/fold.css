@@ -21,6 +21,5 @@ section{width:min(96cqw,147cqh);rotate:-9deg;transition:rotate 1.3s cubic-bezier
 .extra{display:none}
 @container artwork (max-aspect-ratio:1/1){section{width:97cqw;rotate:-12deg;scale:1 1.5}.thread{display:none}.stamp{scale:1 .66}.extra{display:block}:checked+.scene section{rotate:9deg;scale:.88 1.26}}
 @container artwork (max-aspect-ratio:2/3){section{scale:1 2;rotate:-9deg}.stamp{scale:1 .5}:checked+.scene section{scale:.94 1.89;rotate:5deg}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 }

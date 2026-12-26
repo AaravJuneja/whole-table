@@ -247,7 +247,6 @@ tbody tr:hover,tbody tr:focus-within { background:#efedff }
 @media (max-width:374px) {
   .compare td:nth-child(n+4) { grid-column:1/-1; text-align:left }
 }
-@media (prefers-reduced-motion:reduce) { .leagues :is(a,img) { transition:none } }
 @media print {
   body { background:white; font-size:11pt }
   header,footer,.jumps,.back,.skip,.camera { display:none }
