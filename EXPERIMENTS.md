@@ -1640,6 +1640,29 @@ Written before this was fitted, at the owner's request to try mixing ideas. The 
 - The second-round rule applies unchanged. Because more settings need a reason, the combination is preferred to `curve` alone only if it also gains more than 0.0002 over it.
 - It is the fifteenth option compared on these eight seasons. Meeting the rule would make it a candidate for a test on unseen seasons, not evidence that it works.
 
+### Combination result, and ideas kept open, 27 December 2026
+
+**The combination did not help.** `curve+toptail` gained 0.00134 over the unchanged model (standard error 0.00070), 0.00024 less than `curve` alone. It is not carried forward.
+
+**Unfinished ideas are parked, not rejected.** Several were tried only in their simplest form. Retrying them on the same eight seasons would make a lucky winner more likely, so further work moves to matches not used so far.
+
+| Idea | Why the first version may have undersold it | What a fair second try needs |
+| --- | --- | --- |
+| Goals model | It forecast 24.7% draws against 27.0% observed, a known weakness of independent goal counts | A correction for low-scoring draws, and separate attack and defence strengths |
+| Longer memory | Every past season used the same yearly carry-over | Let the size of summer changes differ by club or era |
+| Clubs changing tier | It brought the second tiers' top gap closest to zero of the first-round ideas (-0.34) but added noise | More promotions and relegations to learn from |
+| Top finishers | It overlaps with `curve` | Confirmed European places instead of a top-fifth cutoff |
+| More countries | Not tried | Domestic results for clubs that our nine divisions meet in Europe |
+| Player movement | Not tried | Appearance data with a licence that allows this use |
+
+**Proposed fresh development set.** Football-Data.co.uk also covers divisions this project has never opened: the third to fifth English tiers, four Scottish tiers, the second tiers of Germany, Italy and France, and the top flights of Belgium, Turkey and Greece. Only 2000/01 to 2011/12 would be used.
+
+- Forecasts for 2004/05 to 2007/08 are for developing ideas, as often as needed.
+- Forecasts for 2008/09 to 2011/12 are opened once, for a fixed list of finished versions, to confirm them.
+- `curve` is scored there exactly as it stands, as an independent check on the pattern found above.
+- These divisions differ from the nine in the project, so a good result there supports an idea but does not prove it for these nine. The sealed seasons remain the final test and stay unopened.
+- The details, including the pass rule, will be recorded before the first fresh forecast is scored.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
