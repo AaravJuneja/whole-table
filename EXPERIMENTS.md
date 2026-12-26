@@ -1631,6 +1631,15 @@ The corrected file of hashes for the unchanged model's locked forecasts, `lock.j
 - `toptail` ranks clubs by last season's points share, not official standings, so points deductions and playoffs are ignored.
 - Ciudad de Murcia was sold and moved to Granada in 2007 as Granada 74. The two are kept as separate clubs.
 
+### One combination, plan of 27 December 2026
+
+Written before this was fitted, at the owner's request to try mixing ideas. The second-round plan allows combinations only of ideas that gained at least 0.0002 on their own. `curve` and `toptail` did, by 0.00050 and 0.00028 over the first-round candidate. `long` and `movers` did not, and `poisson` made forecasts worse, so none of those is mixed in.
+
+- `curve+toptail` keeps the first-round candidate and gives a continuing club both effects, each with its own top-flight and second-tier coefficient, all four normal(0, 0.1).
+- The two effects overlap, because both describe clubs far from the middle, so a large extra gain is unlikely.
+- The second-round rule applies unchanged. Because more settings need a reason, the combination is preferred to `curve` alone only if it also gains more than 0.0002 over it.
+- It is the fifteenth option compared on these eight seasons. Meeting the rule would make it a candidate for a test on unseen seasons, not evidence that it works.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
