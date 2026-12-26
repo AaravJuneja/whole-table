@@ -1476,6 +1476,28 @@ The registered run and the bridge had two, three and four earlier seasons to lea
 
 **Sealed seasons.** Once a revised model and its rules are registered, an earlier sealed season may join the training data for a later one, with no tuning in between. They are unused by this model, not wholly unseen, because of the Elo and match-context experiments above.
 
+### Older league seasons, result of 27 December 2026
+
+**Unclear.** Under the rule above, this does not justify a change aimed at the thirds. Sol checked the locked forecasts and the scoring code before they were scored, and the scoring script applied the rule to unrounded values.
+
+| 27,220 matches, 2004/05 to 2011/12 | Top | Middle | Bottom |
+| --- | --- | --- | --- |
+| Gap, points | +0.82 | -0.79 | +0.11 |
+| Standard error used by the rule | 0.75 | 0.48 | |
+
+Both gaps have the same sign as the original miss but are less than half its size. The top gap is within two standard errors of zero, and neither gap reaches one point. The data also do not rule out gaps of one point.
+
+The groups below were set to be reported but decide nothing. Standard errors are the largest of the same three.
+
+| Group | Top | Middle | Bottom |
+| --- | --- | --- | --- |
+| Seven top flights | +1.98 (0.49) | -1.23 (0.38) | -0.48 (0.57) |
+| Championship and Segunda | -1.79 (0.74) | +0.36 (1.40) | +1.41 (1.19) |
+
+The pooled top gap hides two opposite patterns: top thirds of top flights did better than forecast, and top thirds of second tiers did worse. On 2022/23 to 2024/25 the same method gave +2.71 and +0.40. This is an idea for a future model, not a finding: it was noticed after scoring, and no rule was set for it. Giving each division its own club spread did not remove the pooled gaps in the 2022/23 to 2024/25 shortcut fits.
+
+The 2012/13 to 2018/19 scores have not been downloaded and stay sealed.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
