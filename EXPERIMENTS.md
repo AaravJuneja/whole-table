@@ -1498,6 +1498,26 @@ The pooled top gap hides two opposite patterns: top thirds of top flights did be
 
 The 2012/13 to 2018/19 scores have not been downloaded and stay sealed.
 
+### Tier model, exploration plan of 27 December 2026
+
+The top flights and second tiers missed in opposite directions, so the next idea is that they need different settings. This is a new hypothesis suggested by scores already seen. It is not a consequence of the older-season test, whose rule gave no support for a change aimed at the thirds. None of the candidates below uses thirds.
+
+| Candidate | Change for the Championship and Segunda | Prior |
+| --- | --- | --- |
+| `tierspread` | Their own club spread | Log ratio to the top flights, normal(0, 0.25) |
+| `tierrho` | Their own carry-over from one season to the next | Logit difference from the top flights, normal(0, 0.6) |
+| `tierspread+tierrho` | Both | Both |
+
+A club that changes tier takes the settings of the division it joins. Everything else stays the same, with the same lock and score steps on 2004/05 to 2011/12.
+
+**Choosing.** Take the candidate with the lowest log loss over the 27,220 older matches. It goes forward only if:
+
+- its log loss is below the unchanged model's;
+- the top gap is closer to zero in both the top flights and the second tiers; and
+- its log loss on 2022/23 to 2024/25, using all inputs, is no more than 0.0005 worse than the unchanged model's.
+
+If none qualifies, stop, open no sealed season, and keep the published result. If one qualifies, register it with a pass rule and simulations before downloading 2012/13 to 2018/19.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
