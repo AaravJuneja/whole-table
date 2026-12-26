@@ -1518,6 +1518,18 @@ A club that changes tier takes the settings of the division it joins. Everything
 
 If none qualifies, stop, open no sealed season, and keep the published result. If one qualifies, register it with a pass rule and simulations before downloading 2012/13 to 2018/19.
 
+### Goal margins, exploration plan of 27 December 2026
+
+Written before any of these candidates was fitted, and before the tier results were read.
+
+The model learns only from win, draw or loss, so a 5-0 win counts the same as 1-0. With less to go on, it pulls strong and weak clubs toward the middle. Goal margins may measure club strength better. This change does not refer to thirds.
+
+**Change.** For each match the model sees one of seven results: away by 3 or more, 2 or 1, a draw, or home by 1, 2 or 3 or more. The chance that a side wins by at least 2, or at least 3, uses the same strength gap as the chance that it wins, with a higher cutoff. The two extra steps between cutoffs are shared by all divisions, each with a normal(1.1, 0.3) prior. Win, draw and loss chances keep the same formula, so forecasts and scores stay comparable with the unchanged model. Goals are used only for matches before each cutoff.
+
+**Candidates.** `margin` alone, then with each of: `tierspread`, `tierrho`, both tier settings, `spread` (a club spread for each division) and `anchor` (a lasting level for each club). The last two are defined above.
+
+**Choosing.** One candidate goes forward from the tier and margin candidates together: the one with the lowest log loss over the 27,220 older matches. It must meet the three conditions in the tier plan, and its pooled top and middle gaps on those matches must each be closer to zero than the unchanged model's. If it misses a condition, the next lowest is considered. With this many candidates tried on seen scores, the choice proves nothing by itself. The sealed seasons decide.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
