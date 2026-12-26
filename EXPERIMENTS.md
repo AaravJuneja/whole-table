@@ -1530,6 +1530,21 @@ The model learns only from win, draw or loss, so a 5-0 win counts the same as 1-
 
 **Choosing.** One candidate goes forward from the tier and margin candidates together: the one with the lowest log loss over the 27,220 older matches. It must meet the three conditions in the tier plan, and its pooled top and middle gaps on those matches must each be closer to zero than the unchanged model's. If it misses a condition, the next lowest is considered. With this many candidates tried on seen scores, the choice proves nothing by itself. The sealed seasons decide.
 
+### Amended choosing rule, 27 December 2026
+
+GPT-6.2 Sol searched the research literature and reviewed the plan. This rule replaces both "Choosing" paragraphs above. The tier results had been read when it was written: the best, `tierspread+tierrho`, improved log loss by 0.0004. No margin result had been read.
+
+- **Paired comparison.** Compare each candidate with the unchanged model match by match. The standard error is the larger of two: clustered by division-season, and clustered by season.
+- **Worthwhile gain.** A candidate needs a mean gain of at least 0.0005 in log loss, more than two standard errors from zero.
+- **Same groups.** Measure top and middle gaps with the unchanged model's thirds, so every candidate is judged on the same clubs. The pooled top gap and pooled middle gap must each be closer to zero than the unchanged model's, and so must the top gap in the top flights and in the second tiers. Gaps by each model's own thirds are reported too.
+- **Simplest first.** Among candidates that qualify, find the lowest log loss, then take the candidate with the fewest added settings within 0.0002 of it.
+- **Recent seasons.** The chosen candidate may not be more than 0.0005 worse than the unchanged model on 2022/23 to 2024/25 with all inputs.
+- **Draws.** Report the forecast and observed draw rate, because points share can hide a draw error.
+
+**One added candidate, `movers`.** Clubs changing tier get their own mean shift, one for promotion and one for relegation, each normal(0, 0.5), and their own summer volatility, as a log ratio to other clubs with a normal(0, 0.4) prior. It is tried on top of the best margin candidate.
+
+**Not covered by this test.** League results say nothing about how divisions compare with each other. A better domestic forecast does not make the comparison between leagues safer, and that keeps its own checks.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
