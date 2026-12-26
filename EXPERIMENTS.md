@@ -1464,7 +1464,7 @@ Only a repeat justifies a change aimed at the thirds. Neither other result prove
 
 **Fix before scoring.** The first lock stopped at 2009/10 because one of the 2,000 draws put the UEFA draw threshold below zero. League matches never use that threshold, so without UEFA data it stays at its wide prior. The check now covers only the thresholds the forecast matches use. The seeds and draws did not change, and the five seasons already locked came out byte-identical. All eight seasons were locked on 27 December 2026 before any was scored. SHA-256 of the lock file: `4c5b7a2a9c05a66b20de43336e3487576002b32729c971c5f3863d179bf81070`.
 
-**Bridge check on seasons already seen.** The same code was run on 2022/23 to 2024/25 to see what league-only inputs change. Differences from the locked forecasts are small, so the older seasons are a fair test of the same behavior.
+**Bridge check on seasons already seen.** The same code was run on 2022/23 to 2024/25 to see what league-only inputs change. The pooled gaps stay close to the registered ones in these three seasons. That does not show that seasons from another era, or with a different training window, are fully comparable.
 
 | Inputs | Top | Middle | Bottom |
 | --- | --- | --- | --- |
