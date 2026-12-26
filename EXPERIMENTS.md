@@ -1663,6 +1663,28 @@ Written before this was fitted, at the owner's request to try mixing ideas. The 
 - These divisions differ from the nine in the project, so a good result there supports an idea but does not prove it for these nine. The sealed seasons remain the final test and stay unopened.
 - The details, including the pass rule, will be recorded before the first fresh forecast is scored.
 
+### Fresh development set, rules of 27 December 2026
+
+Written after checking the files' structure and before fitting or scoring any forecast on them. GPT-6.2 Sol reviewed the split and the order of work.
+
+**Data.** The owner downloaded the 2000/01 to 2011/12 files by hand, within Football-Data.co.uk's terms. The raw files stay private. The 13 fresh divisions hold 34,442 matches from 2004/05 on, all with scores. Three clubs appear under two spellings and are joined: Raith and Raith Rvs, Yiannina and Giannina, Kalithea and Kallithea. AFC Wimbledon and Wimbledon stay separate, and so do Airdrie and Airdrie Utd.
+
+**Forecasts.** Each July forecast learns from the four earlier seasons. The English, German, Italian and French divisions used before are included for learning only, because clubs move between them and the fresh ones. Only fresh divisions are scored. The fifth English tier starts in 2005/06 and is scored only once it has two earlier seasons. Settings for "second tiers" apply to every division below the top flight.
+
+**Split.** Forecasts for 2004/05 to 2007/08 are for development and may be scored repeatedly. Forecasts for 2008/09 to 2011/12 are for confirmation. They are fitted and scored once, together, for at most five frozen versions: the unchanged model, `margin+tierspread+tierrho`, that candidate with `curve` exactly as above, and up to two new versions.
+
+**Confirmation rule.** The standard error is the largest of three: clustered by division-season, by country-season, and by season. A version is confirmed if all of these hold:
+
+- its log loss gain over the unchanged model is at least 0.0005 and more than two standard errors
+- the gain averaged over the eight countries with equal weight is positive, so the many lower English and Scottish matches cannot carry it alone
+- its pooled top and middle gaps, on the unchanged model's thirds, are both closer to zero than the unchanged model's
+
+`curve` is the reference. A new version replaces it only if it is confirmed and also gains at least 0.0005 more than `curve`, by more than two standard errors. If `curve` is not confirmed and no new version is, there is no candidate for the sealed test.
+
+**Order of work.** First a goals model with separate attack and defence strengths and a correction for low-scoring draws. Then clubs that change tier. Then longer memory. `curve` is not tuned.
+
+**What this can show.** These are other divisions, mostly smaller or lower ones. A confirmed version has earned the one-time test on the sealed seasons, and nothing more. None of this validates a comparison between leagues.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
