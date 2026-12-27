@@ -8,6 +8,8 @@ The [research plan](PLAN.md#pilot-before-the-full-audit) defines four batches. *
 
 ### Inputs and reuse
 
+Keep Git sources in `refs/<owner>/<repo>/`, which this repository ignores. For example, `git clone --depth=1 --revision=abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef https://github.com/openfootball/champions-league.git refs/openfootball/champions-league` fetches the UEFA files. Example data and ratings in those copies have their own terms.
+
 | Input | Licence and role |
 | --- | --- |
 | OpenFootball [England](https://github.com/openfootball/england/tree/6e4993ec11ef5f5951ad0d6406f2c98eafa57c34) and [Spain](https://github.com/openfootball/espana/tree/2a585f770010c88d2bd9875f7ab9ecbcf8a9d5dd) | **Checked:** each repository publishes its data under CC0 1.0. No share-alike condition in that licence. The season directories contain the cited Football.TXT files. Upstream rights were not checked row by row. |

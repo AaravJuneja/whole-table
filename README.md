@@ -1,34 +1,52 @@
-# Whole Table
+<img src=".github/banner.webp" alt="Whole Table: which football league is strongest when every club counts?" width="100%">
 
-Research on men's domestic football league strength. Every eligible club counts equally, and estimates come with uncertainty ranges. The goal is to cover smaller markets, lower tiers, and as much history as the match evidence supports.
+Which football league is strongest? Whole Table counts every club equally, from the champions to last place, and shows how sure each answer is.
 
-**Site:** [league.squeakyfiddlepro.me](https://league.squeakyfiddlepro.me/)
+**[See the ranking](https://league.squeakyfiddlepro.me/)** · [How it works](https://league.squeakyfiddlepro.me/method/) · [How each check went](https://league.squeakyfiddlepro.me/checks/)
 
-**Status (27 December 2026):** the site shows a [provisional ranking](EXPERIMENTS.md#provisional-ranking-27-december-2026) of nine divisions. Its model failed one release check, so this isn't the final version. The Premier League stands alone, then come La Liga, Serie A, the Bundesliga and Ligue 1, then the Eredivisie, Primeira Liga, Championship and Segunda. The results can't order the leagues within a group. The research repository is public for [Hack Club SLOP](https://slop.hackclub.com/). An [early approximation](EXPERIMENTS.md#how-wide-are-the-ranges) could not separate about half the pairs among nine European divisions. The revised model has since passed its [simulations with invented results](EXPERIMENTS.md#known-answer-checks), and passed them [again](EXPERIMENTS.md#identity-amendment-26-december-2026) after a fix to two clubs that the data had split in two. On 508 matches between divisions from 2022/23 to 2024/25, its forecasts had a lower pooled log loss than Elo and simple base rates. They still [failed one release check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026): over the three seasons together, clubs in the top third of every division did better than forecast. The rules set beforehand allowed no ranking from this run. We later chose to publish it as provisional, and the check still counts as failed.
+> [!NOTE]
+> This is an experiment, and the ranking is provisional. The model behind it failed one of our checks, so [it isn't the final version](EXPERIMENTS.md#provisional-ranking-27-december-2026).
 
-[OpenLigaDB match snapshots, checked every three hours](https://github.com/AaravJuneja/whole-table/tree/live-results) · [Report a problem (needs a GitHub account)](https://github.com/AaravJuneja/whole-table/issues/new?template=report-a-problem.yml)
+## The ranking so far
 
-**Research update (27 December 2026):** [Try the experimental domestic model](research/) or [compare the forecasts](EXPERIMENTS.md#weekly-updates-27-december-2026). On the same 10,206 league matches, the new version lowered log loss from 1.00426 to 1.00235 with July forecasts and to 0.98654 with weekly updates. A simple Elo rating updated during the season scored 0.99550, and a [tougher one tuned on older seasons](EXPERIMENTS.md#a-stronger-elo-result-of-27-december-2026) scored 0.98943. The weekly version beat that tougher Elo clearly on 17,388 older matches, but not on the recent ones. The new version underestimates draws. We had already seen those results. The July version then [failed its confirmation test](EXPERIMENTS.md#july-confirmation-result-of-27-december-2026) on 17,388 older matches in 13 other divisions: it beat the original model, but not clearly enough over a simpler version, and it was further off for top and middle clubs. The weekly version has not had its own test. The provisional label comes off only if a revised model passes its own simulations and [release checks](PLAN.md#first-release).
+Nine European divisions in 2024/25:
 
-| Document | What it covers |
-| --- | --- |
-| [DESIGN.md](DESIGN.md) | Working identity, how weak evidence is shown, the evidence each league-season must carry, visual direction, and the project decisions taken so far. |
-| [FINDINGS.md](FINDINGS.md) | Phase 1 conclusions in the original A to P order, including La Liga, the peer leagues, and the global comparison problem. |
-| [PLAN.md](PLAN.md) | The current path, the first release, the evidence needed to close each decision, and the public documentation commitments. |
-| [PILOT.md](PILOT.md) | Competition-season coverage, source rights, and match links checked in the offline pilot. |
-| [EXPERIMENTS.md](EXPERIMENTS.md) | Frozen methods, input manifests, and findings from the offline ranking experiments, plus the December review. |
-| [DATA.md](DATA.md) | Provider terms, public records, coverage checks, open datasets, and ten separate sourcing assessments. |
-| [METHODOLOGY.md](METHODOLOGY.md) | The lead model, which factors to add or leave out, how clubs become a league figure, and the release checks. |
-| [RANKING-SYSTEMS.md](RANKING-SYSTEMS.md) | How existing rankings calculate scores, link leagues, and handle historical comparisons. |
-| [HOSTING.md](HOSTING.md) | The free hosting direction and the alternatives, all without billing. |
+| Possible rank | Division | Expected points share |
+| --- | --- | ---: |
+| 1st | Premier League | 69.9% |
+| 2nd to 5th | La Liga | 57.7% |
+| 2nd to 5th | Serie A | 57.6% |
+| 2nd to 5th | Bundesliga | 56.9% |
+| 2nd to 5th | Ligue 1 | 55.7% |
+| 6th to 8th | Eredivisie | 41.7% |
+| 6th to 9th | Primeira Liga | 39.5% |
+| 6th to 9th | Championship | 36.8% |
+| 7th to 9th | Segunda | 34.3% |
 
-Keep Git sources in `refs/<owner>/<repo>/`, which is ignored by this repository. The pilot links to the commit for each pinned input. For example, run `git clone --depth=1 --revision=abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef https://github.com/openfootball/champions-league.git refs/openfootball/champions-league` for the UEFA files. Local copies are for research; example data and ratings carry their own reuse and attribution requirements.
+A win counts as one point, a draw as half and a loss as zero, so 50% is an even contest. There are three groups: the Premier League, the next four, and the last four. The results can't put the leagues inside a group in order.
 
-## Try it
+## How it works
 
-Open [the site](https://league.squeakyfiddlepro.me/). There's nothing to install. Start with the home page, then see [how each check went](https://league.squeakyfiddlepro.me/checks/) or play with the [posters](https://league.squeakyfiddlepro.me/posters/).
+- **Every club counts.** A league's figure is the average of all its clubs, not just the ones that play in Europe.
+- **Matches link the leagues.** European and cup games show how clubs from different divisions compare. League games show how clubs compare inside their own division.
+- **Uncertainty stays visible.** Each division gets a range of possible ranks. We only call one stronger when the evidence is clear.
+- **Checks come first.** We write down the limits before scoring forecasts, then publish what happened, including the failures.
 
-To run the site yourself, install [Bun](https://bun.sh/), then:
+On 508 matches between divisions, the forecasts scored better than Elo ratings. They [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026) because clubs in the top third of their division did better than forecast. A [newer model that updates every week](research/README.md) is doing well inside leagues, but can't compare them yet.
+
+## The posters
+
+The main pages open with animated football posters, drawn for this project and animated with CSS alone. [Play all nine](https://league.squeakyfiddlepro.me/posters/).
+
+<p>
+  <a href="https://league.squeakyfiddlepro.me/posters/knit/"><img src="site/public/art/knit-print.webp" width="32%" alt="Away days: knitted football scarves, one reading Whole Table"></a>
+  <a href="https://league.squeakyfiddlepro.me/posters/arch/"><img src="site/public/art/arch-print.webp" width="32%" alt="Over the wall: arched Whole Table lettering above a football"></a>
+  <a href="https://league.squeakyfiddlepro.me/posters/ultra/"><img src="site/public/art/ultra-print.webp" width="32%" alt="World in motion: Whole Table lettering wrapped around a globe"></a>
+</p>
+
+## Run it
+
+You don't need to install anything to [use the site](https://league.squeakyfiddlepro.me/). To run it yourself, install [Bun](https://bun.sh/), then:
 
 ```sh
 git clone https://github.com/AaravJuneja/whole-table.git
@@ -38,9 +56,24 @@ bun run build
 bunx astro preview
 ```
 
-This version uses made-up results and labels them as fictional. To try the forecast model, follow the [example with invented matches](research/README.md#try-it-with-invented-matches).
+This version uses made-up results and labels them as fictional. To try the weekly model, follow the [example with invented matches](research/README.md#try-it-with-invented-matches).
 
-The site is built with Astro, HTML and CSS, with no JavaScript in the browser. The models are written in Python and C.
+The site is Astro, HTML and CSS, with no JavaScript in the browser. The models are Python and C.
+
+## Read more
+
+| File | What's in it |
+| --- | --- |
+| [EXPERIMENTS.md](EXPERIMENTS.md) | Every plan, test and result, in order |
+| [METHODOLOGY.md](METHODOLOGY.md) | How clubs become a league figure, and what we left out |
+| [DATA.md](DATA.md) | Where the match data comes from and what we can share |
+| [PLAN.md](PLAN.md) | What has to happen before the ranking is final |
+| [FINDINGS.md](FINDINGS.md) | What we learned before building the model |
+| [RANKING-SYSTEMS.md](RANKING-SYSTEMS.md) | How other rankings work |
+| [PILOT.md](PILOT.md) | Which seasons and matches we checked first |
+| [DESIGN.md](DESIGN.md) and [HOSTING.md](HOSTING.md) | Design and hosting decisions |
+
+The [`live-results`](https://github.com/AaravJuneja/whole-table/tree/live-results) branch holds OpenLigaDB match results, checked every three hours. Found a mistake? [Report a problem](https://github.com/AaravJuneja/whole-table/issues/new?template=report-a-problem.yml).
 
 ## Licence
 
