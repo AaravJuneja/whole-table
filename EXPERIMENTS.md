@@ -1918,6 +1918,53 @@ The whole procedure was rehearsed on the four development seasons with the code 
 | --- | --- |
 | Freeze | `9dd6b08d7ab77d068b52b51fb7a15b92a7da1f98b5a5e5b7313732d442a46167` |
 | Locked forecasts | `ad5829c3dde1a6e4ea7ae20002f405949efea92b09c3e829a9c9d4122ee31767` |
+| Results | `1d515a4a0346c780458fe735742e02c1b7c384081736cc6f6ae5c97754fede61` |
+
+#### July confirmation, result of 27 December 2026
+
+**No version passed, so there is no candidate.** The test ran as published. All 20 fits succeeded and the forecasts were scored once. A separate script using only the sealed files gave the same losses, gains, standard errors and gaps.
+
+`clue` had the lowest log loss, and its gain over `base` was 2.40 standard errors. It failed because its gain over `curve` was only 1.33 standard errors, and because its top and middle gaps were both further from zero than those of `base`.
+
+| Version | Log loss | Gain over `base` | SE | Gain over `curve` | SE | Top gap | Middle gap |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `base` | 1.04633 | | | | | -0.101 | -0.267 |
+| `C` | 1.04493 | 0.00140 | 0.00060 | | | +0.373 | -0.399 |
+| `curve` | 1.04506 | 0.00127 | 0.00089 | | | +0.352 | -0.408 |
+| `N` | 1.04395 | 0.00238 | 0.00104 | 0.00111 | 0.00094 | -0.348 | -0.273 |
+| `clue` | **1.04383** | **0.00250** | 0.00104 | 0.00123 | 0.00092 | -0.421 | -0.270 |
+
+Gaps are observed minus forecast points share, in percentage points, on the thirds from `base`.
+
+| Check | `C`, reported only | `curve` | `N` | `clue` |
+| --- | --- | --- | --- | --- |
+| 1. Gain over `base` | Passed | Failed | Passed | Passed |
+| 2. Equal-country gain | Passed | Passed | Passed | Passed |
+| 3. Top gap | Failed | Failed | Failed | Failed |
+| 3. Middle gap | Failed | Failed | Failed | Failed |
+| 4. Gain over `curve` | | | Failed | Failed |
+| 5. Every altered sample | Failed | Failed | Failed | Failed |
+
+Condition 5 failed in every altered sample for all four, so no single match caused the result.
+
+**How to read it.** `clue` gained 0.00344 in development and 0.00250 here, so part of the improvement carried over. It lowered log loss in each of the four seasons and in five of the eight countries. We cannot show that its extra parts beat the simpler `curve`.
+
+The gap checks compared small numbers. `base` was already close to zero in these divisions, and every top and middle gap here is within about 1.4 standard errors of zero if matches are treated as independent. The middle check for `clue` missed by 0.003 points. We worked this out after scoring, and it does not change the result: the rule was fixed first, and the gain over `curve` fails without it.
+
+**Reported only.**
+
+| Group | Matches | `base` | `C` | `curve` | `N` | `clue` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Four divisions with consistent shot records | 7,490 | 1.05299 | 1.05210 | 1.05236 | 1.04907 | 1.04899 |
+| Other nine | 9,898 | 1.04129 | 1.03950 | 1.03954 | 1.04008 | 1.03993 |
+| 2008/09 | 4,424 | 1.03827 | 1.03860 | 1.03960 | 1.03755 | 1.03766 |
+| 2009/10 | 4,248 | 1.04980 | 1.04761 | 1.04783 | 1.04776 | 1.04757 |
+| 2010/11 | 4,358 | 1.04721 | 1.04507 | 1.04479 | 1.04233 | 1.04213 |
+| 2011/12 | 4,358 | 1.05025 | 1.04861 | 1.04818 | 1.04835 | 1.04817 |
+
+`N` and `clue` gain most where shots are recorded. In the other nine divisions, `C` had the lowest loss. Forecast minus observed draw rate was -0.29 points for `base` and -0.62 for `clue`, so `clue` still predicts too few draws. Leaving out one season at a time, the gain of `clue` over `base` ranged from 0.00163 to 0.00314.
+
+**What follows.** The sealed 2012/13 to 2018/19 seasons stay closed, and rankings stay withheld. These four seasons are now development data and cannot confirm a later version. Weekly forecasting was not tested here and still needs its own published rule.
 
 ### Running the simulations
 

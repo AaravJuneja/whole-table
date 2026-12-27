@@ -2,7 +2,7 @@
 
 `clue` is our leading development model for league matches. It estimates home win, draw and away win probabilities. The [benchmark and recheck](../EXPERIMENTS.md#domestic-forecast-recheck-27-december-2026) explain why we chose it and where it still misses. The [original ranking engine](../model) and its publication rules are unchanged.
 
-**Status:** research preview. The benchmark used the exploratory implementation. The public implementation uses sparse matrix factorisation during fitting. Reproducing the full development run with this code and registering the final selection procedure are prerequisites for opening confirmation.
+**Status:** experimental, not confirmed. This code reproduced the full development run, then [failed its registered July test](../EXPERIMENTS.md#july-confirmation-result-of-27-december-2026). `clue` had the lowest log loss, but its lead over the simpler `curve` was not clear, and its forecasts for top and middle clubs were further off than the original model's.
 
 ## Try it with invented matches
 
