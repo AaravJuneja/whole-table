@@ -2360,10 +2360,10 @@ The leads had to be at least 0.0005. No single match, removed or changed, came c
 
 **What it still gets wrong**
 
-- **Small biases are real.** Every interval above leaves out zero. It gives strong home sides slightly too much, weak ones slightly too little, and forecasts slightly too few draws. They are inside the limits, not absent.
+- **Small biases are likely.** Every approximate interval above leaves out zero. It seems to give strong home sides slightly too much, weak ones slightly too little, and to forecast slightly too few draws. They are inside the limits, not absent.
 - **Elo was better in two countries,** Belgium by 0.0017 and Turkey by 0.0023, and in the Scottish top division by 0.0011. The lead over Elo was largest in Scotland's third and fourth tiers.
 - **Weekly `base` was better calibrated,** with smaller errors in the weakest and strongest thirds and on draws, although its log loss was worse.
-- **The lead is modest.** Even the best forecast here is a small improvement in log loss over a simple Elo.
+- **The lead is modest.** Even the best forecast here is a small improvement in log loss over the retuned Elo.
 
 **Before and after shots.** Over 2012/13 to 2016/17 the lead over Elo was 0.0042, and from 2017/18 it was 0.0040.
 
@@ -2372,3 +2372,12 @@ The leads had to be at least 0.0005. No single match, removed or changed, came c
 **Check.** All 1,045 files sealed with no failure, and scoring ran once. A separate script then read the raw files again and reproduced the losses, leads, lower bounds, equal-country leads, seasons left out and accuracy figures. It didn't repeat the single-match condition.
 
 SHA-256 of the full results: `17f482dcce13410ead082ebf5f4c060da0abc88ab6f8ca44e0ef80f249e31780`. These seasons are now development data and can't confirm a later version.
+
+#### Clarifications after review, 28 December 2026
+
+Two reviewers checked the result. No forecast, score or decision changed.
+
+- **Single matches.** A second independent recalculation also covered condition 5, with all 143,658 removals and changed results per opponent. The smallest leads were 0.00404 over all matches and 0.00285 with countries weighted equally, both against Elo.
+- **Wording.** The result above first said the small biases "are real" and called the opponent "a simple Elo". The intervals are approximate, and the opponent was the retuned Elo.
+- **A club we treated as one.** Kerkyra merged with Kassiopi [in July 2013](https://en.wikipedia.org/wiki/PAE_Kerkyra). Our files use one name, so forecasts from 2014/15 carry over the older club's record. The name appears in 94 scored matches from then on, out of 47,886. We didn't measure the effect of splitting them.
+- **What was published when.** The digest of all forecasts was public before scoring. The 1,045 files themselves stayed on our computer, so the record can't prove what anyone had seen.
