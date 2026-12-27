@@ -1,0 +1,49 @@
+# Experimental domestic forecasts
+
+`clue` is our leading development model for league matches. It estimates home win, draw and away win probabilities. The [benchmark and recheck](../EXPERIMENTS.md#domestic-forecast-recheck-27-december-2026) explain why we chose it and where it still misses. The [original ranking engine](../model) and its publication rules are unchanged.
+
+**Status:** research preview. The benchmark used the exploratory implementation. The public implementation uses sparse matrix factorisation during fitting. Reproducing the full development run with this code and registering the final selection procedure are prerequisites for opening confirmation.
+
+## Try it with invented matches
+
+From the repository root, with Python 3.13 and [uv](https://docs.astral.sh/uv/):
+
+```sh
+uv run --python 3.13 --with numpy==2.5.5 --with scipy==1.18.1 python - <<'PY'
+from datetime import date
+from math import log
+from model.inputs import Fixture
+from research.domestic import forecast
+
+def fixture(year, day, home, away):
+    return Fixture(year, date(year, 9, day), 'L', 'Regular', 'XX:' + home, 'XX:' + away,
+                   'L', 'L', 'nominal', 'main')
+
+train = []
+for year in range(2000, 2004):
+    for day, (home, away, goals, hs, away_shots) in enumerate([
+        ('A', 'B', 2, 15, 6), ('B', 'C', 0, 9, 7), ('C', 'A', -1, 10, 14),
+        ('B', 'A', 0, 8, 10), ('C', 'B', 1, 11, 9), ('A', 'C', 1, 13, 7),
+    ], 1):
+        train.append((fixture(year, day, home, away), goals, log((hs + .5) / (away_shots + .5))))
+targets = [fixture(2004, i, h, a) for i, (h, a) in enumerate(['AB', 'BC', 'CA', 'BA', 'CB', 'AC'], 1)]
+probabilities, thirds, settings, gradient = forecast(train, targets, {'L': 1}, 2004, 'clue')
+print(probabilities.round(4))
+PY
+```
+
+Each training row has a fixture, the home goal difference capped at ±3 and the log shot ratio, or `None` if either count is missing or both are zero. Supply only earlier seasons. For the forecast season supply fixtures without results, in the order you want predictions. Club IDs start with a country code and a colon. Include each division in the tier dictionary. Thirds use mean expected points share over the supplied league schedule, so pass a whole season for that comparison. A win counts as one and a draw as half. The settings are fitted values; the final number is the largest absolute gradient at the solution.
+
+Run the tests without downloading match data:
+
+```sh
+uv run --python 3.13 --with numpy==2.5.5 --with scipy==1.18.1 python -m unittest research.test_domestic
+```
+
+## What the code does
+
+- [domestic.py](domestic.py) fits all five versions. `base` uses the original win, draw and loss model with an approximate fit. `C` adds capped goal margins and different spread and persistence below the top flight. `curve` adds a quadratic term for continuing clubs. `N` starts from `C`, remembers returning clubs, uses shots jointly with margins and allows a January change. `clue` adds a fitted coefficient for a club's summer Elo relative to its division.
+- [decision.py](decision.py) checks the original sample and every one-match change. Its output distinguishes passing the three original baseline comparisons (`confirmed`) from surviving the further requirements (`robust`). Only `candidate` identifies a version eligible for the separate domestic test.
+- [fresh.py](fresh.py) is the project runner for the private Football-Data.co.uk files. It requires Linux, Bubblewrap, the pinned environment, and our saved development forecasts for the parity check. It does not fetch data. Each fit runs in a child with the project's private directory hidden and its network disabled. The child receives one training window and one score-free schedule. Preparation can read outcomes, as can the scorer after every forecast is locked. Later training windows include earlier test seasons.
+
+These are retrospective forecasts conditional on the actual fixtures and dates. Their uncertainty uses 2,000 joint draws with settings held at the fitted values. Selection on development matches, uncertainty in the settings and uncertainty about the schedule are outside those draws. The code makes no league placements.

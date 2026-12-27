@@ -1685,6 +1685,82 @@ Written after checking the files' structure and before fitting or scoring any fo
 
 **What this can show.** These are other divisions, mostly smaller or lower ones. A confirmed version has earned the one-time test on the sealed seasons, and nothing more. None of this validates a comparison between leagues.
 
+### Domestic forecast recheck, 27 December 2026
+
+**The original release still fails.** We rebuilt the public findings from the saved draws in a clean checkout of `2fa737e`. The result matched the published input byte for byte (SHA-256 `292a2824fcd35ba05ab14d45f0e203d3cf8f41cd245c859507895cc394cf21c2`). This replay checked simulation clearance, placement decisions, forecasts, calibration and tables. It reused the fits. All files in the placement completion record matched their hashes. Nine removals across six divisions remain unresolved. None of the refitted shifts differed from its original by more than 2.12 Elo-equivalent points at two decimals.
+
+We independently matched every locked outcome to the frozen records, including the separate 2025/26 diagnostic, and recomputed log loss from the probabilities. For 2022/23 to 2024/25 the 508 cross-division matches gave 0.96374 for the model, 1.00814 for Elo and 1.04764 for base rates. The top and middle residuals were +2.825 and -2.812 against a limit of 2.360. Even changing one result as far as possible could only bring their magnitudes down to 2.802 and 2.789 respectively, holding the forecasts fixed. The 2025/26 diagnostic reproduced its passes, including the reversal of the top gap to -0.76 percentage points. It decides nothing.
+
+**Correction to the older subgroup table.** Replaying the 27,220 older matches still gives “Unclear”. The corrected subgroup table above inadvertently included season clustering when taking the largest standard error in two cells. Using only the three specified measures, the top-flight top gap is +1.88 (0.46) and the second-tier top gap is -1.79 (0.74). Their season-clustered errors were 0.62 and 0.94. The pooled decision used the right errors. Rechecking all 15 locked alternatives leaves the older selection unchanged: no version met both comparison hurdles.
+
+#### What the original model missed
+
+Keep the **exact July groups from the registered run**. In games within a third, one club's points gain cancels the other's loss. Of the top third's 123.1 excess points, 83.5 came against middle clubs and 39.6 against bottom clubs. This identifies the fixtures behind the miss without establishing a cause.
+
+| First group vs second, 2022/23 to 2024/25 | Matches | Original gap | N gap | `clue` gap |
+| --- | ---: | ---: | ---: | ---: |
+| Top vs middle | 2,472 | +3.38 | +3.20 | +2.15 |
+| Top vs bottom | 2,190 | +1.81 | +1.80 | +0.57 |
+| Middle vs bottom | 2,470 | -1.76 | -1.50 | -1.88 |
+
+Gaps are observed minus forecast points share for the first group, in percentage points. Each game counts once. A win is worth one and a draw half. `clue` improves both rows involving top clubs but makes the third a little worse.
+
+| 10,206 league matches, original groups | Log loss | Top | Middle | Bottom | Draws, forecast minus actual |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Registered model, full fit | 1.00426 | +1.89 | -1.72 | +0.06 | -0.22 |
+| Registered Elo benchmark | 1.01254 | +2.35 | -1.88 | -0.21 | -0.65 |
+| Same model, approximate fit (`base`) | 1.00466 | +2.03 | -1.72 | -0.07 | -0.32 |
+| Margin and tier effects (`C`) | 1.00377 | +2.02 | -1.74 | -0.05 | -0.52 |
+| C with `curve` | 1.00423 | +1.30 | -0.93 | -0.24 | -0.85 |
+| N | 1.00277 | +1.82 | -1.57 | -0.04 | -0.73 |
+| N with lasting club level | 1.00339 | +1.46 | -1.47 | +0.21 | -0.79 |
+| **N with summer Elo (`clue`)** | **1.00235** | **+1.01** | **-1.35** | **+0.52** | **-1.07** |
+
+`clue` gains 0.00191 over the full fit, 0.00186 weighting the nine divisions equally. It improves six divisions. By season the gains are +0.00359, +0.00260 and **-0.00050**. The gain over the approximate fit is 0.00231 (SE 0.00149). Neither comparison establishes a reliable improvement. On the 3,377 separate 2025/26 matches, the registered model scored 1.02344, N 1.01749 and `clue` 1.01752. The top gap for `clue` was -1.28, worse than the original. All four seasons were seen during development. A previous comparison saying N won three out of three used `base`; it wins two out of three against the full fit.
+
+For context, on 3,452 matched league games in 2022/23, [FiveThirtyEight's club forecasts](https://github.com/fivethirtyeight/data/tree/master/soccer-spi) scored 0.9884 against 1.0072 for `base`. The first three appearances of both teams gave 0.9917 and 1.0128 across 266 games. FiveThirtyEight updated during the season. This comparison suggests a reason to test more frequent updates, but cannot isolate their effect. We matched all home teams, away teams and scores, excluding the promotion playoffs. Calculations from FiveThirtyEight's SPI match file under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtered and aggregated here. No SPI ratings enter our model.
+
+#### Development benchmark on other divisions
+
+These are the 16,040 league matches from 2004/05 to 2007/08. Gain is the reduction in mean log loss against `base`. We hold `base` groups fixed here. They are formed from expected points share over each club's own schedule, so they differ from the registered groups used above. The SE takes the largest of the three estimates in the fresh-set rules.
+
+| Version | Loss | Gain | SE | Equal-country gain | Top | Middle |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `base` | 1.03266 | | | | +0.5253 | -0.7728 |
+| `C` | 1.03176 | +0.00090 | 0.00080 | +0.00061 | +0.9322 | -0.8320 |
+| `curve` | 1.03170 | +0.00096 | 0.00099 | +0.00058 | +1.0030 | -0.8917 |
+| N before the missing-shot correction | 1.02951 | +0.00316 | 0.00116 | +0.00193 | +0.75 | -0.83 |
+| N | 1.02934 | +0.00332 | 0.00116 | +0.00226 | +0.6925 | -0.8031 |
+| N with lasting club level | 1.02915 | +0.00351 | 0.00125 | +0.00216 | +0.57 | -0.86 |
+| **`clue`** | **1.02922** | **+0.00344** | **0.00115** | **+0.00249** | **+0.4347** | **-0.7669** |
+
+`clue` is the lead because it improves the fixed groups and scores well across both panels. The development middle gap improves by only 0.006 percentage points. It gains 0.00248 (SE 0.00086) over `curve`. The gain over `base` is +0.00388, +0.00492, +0.00294 and +0.00220 by season and stays at least +0.00297 if any one season is omitted. Removing any one match or changing its outcome to either alternative left **all 48,120** comparisons eligible, with gain at least 0.00338. These checks hold the forecasts fixed. They do not remove selection bias, test changes to training history or establish that a future season will improve.
+
+There are limits to the transfer. The four fresh divisions with consistent shot records (E2, E3, EC and SC0) account for 5,880 games. `clue` gains 0.00612 there and 0.00189 on the other 10,160. Some other divisions have partial records. These splits are descriptive. Redrawing divisions within the same four seasons gave unstable decisions for the earlier candidates. Those redraws omitted the `curve` hurdle and treated divisions as countries in the recent panel. They cannot estimate the chance of confirmation.
+
+**Other attempts.** Separate attack and defence with a low-score correction scored 1.03325, or 1.03277 with `curve`. Returning-club memory alone on C gained 0.00125 over `base`, extending the history gained 0.00148, and adding shot style and total shots to the four-season version gained 0.00224. Using just shots on target with style gained 0.00159, weighting on-target and other shots gained 0.00181, and adding a temporary finishing effect to total shots gained 0.00221. January movement made a larger difference. The first mover experiment classified moves between lower tiers incorrectly; accounting for direction in a second version gained only 0.00077 over `base`. Two early lasting-level fits with returns counted some prior history twice and are discarded. The N row with a lasting level uses the fix. Averaging N with 25% Elo gained 0.00325 and reduced both development gaps, but this average only supplies match probabilities. The fitted Elo term retains joint club states.
+
+#### Model and data
+
+The [experimental implementation](research/) uses a Laplace approximation. It fits settings by penalised evidence, checks that the largest absolute gradient is at most 0.5, and uses 2,000 joint draws at the fitted settings. This leaves out uncertainty in those settings. The model is conditional on the **realised fixture list and dates**. This includes postponements and Scottish pairings decided after the split. It is a retrospective comparison, not a record of predictions available in July.
+
+- N starts from C. Clubs returning after an absence carry their last tracked strength relative to the destination division, discounted by persistence raised to the number of seasons away. A tracked club can change strength on 1 January. The next season carries that change forward. A postponed game uses its played date.
+- Shots depart from the original results-only plan. In earlier league matches, `log((HS + 0.5) / (AS + 0.5))` has a normal model with mean equal to a multiple of the match strength gap plus a country term and a club-season style difference. The seven-category margin then uses the gap plus a fitted multiple of the unexpected part of the log ratio. This accounts for dependence between shots and goals. See [Heuer (2020)](https://arxiv.org/abs/2003.03774) for the distinction between measuring strength and explaining a single match.
+- Missing counts or two zero counts leave the shots unobserved. Training approximates integration with a scaled logistic curve on every such row, including cup and UEFA rows in the recent comparison. Forecasts integrate by drawing fresh noise. The earlier version omitted the scale adjustment and required both shots-on-target fields. A numerical spot check at noise SD 0.30 found a discrepancy of about 0.001 in cumulative probability. This is an approximation, not an error bound.
+- `clue` adds a coefficient with normal(0, 0.3) prior for earlier-results Elo, centred on known clubs in each July division and divided by 174. It resets at the start of each training window. Ratings start at 1,500 less 150 per level below the first. Later newcomers start 40 below the returning mean where available. Updates use K 15, home 65 and a multiplier of `log2(1 + max(1, abs(capped margin)))`. The benchmark constants came from 2001/02 to 2003/04. The coefficient is estimated jointly. This reuses results and can indirectly affect division estimates. A simulation would need to regenerate the feature from its own history.
+
+Source: [Football-Data.co.uk](https://football-data.co.uk/data), [usage policy](https://football-data.co.uk/contact.php). We use dates, identifiers, full-time goals, HS and AS for non-commercial research. No prices, halftime results or target-season shots enter these fits. We publish aggregate findings and code; raw records stay private. Development input SHA-256 over the sorted JSON filename-to-hash map: `a3a46316bca36ae2f42277b1153d699401a595d359bc8a42b6869ae62d22657e`. The recent comparison used 45 additional files, checksum list `16c268fb795cf5fb27f158f28236c4a149172fa45dca1eab484dfe4f88bfd016`, name map `94c376744311a1234c9cfd37d7bf5cb81d0995c7c7223152a9cae7ebb54d25d6`. All 17,106 eligible league fixtures from 2020/21 to 2024/25 had shots and matching scores after the six existing exclusions. Groningen vs Ajax used 16 May 2023 in our results and 14 May in the shot file. Matching by season, division and both clubs resolves that discrepancy.
+
+| Training matches with both shot counts, by July origin | 2004 | 2005 | 2006 | 2007 |
+| --- | ---: | ---: | ---: | ---: |
+| E0 / E1, learning only | 1,520 / 2,208 | 1,520 / 2,208 | 1,520 / 2,208 | 1,520 / 2,208 |
+| D1 / I1 / F1, learning only | 918 / 0 / 0 | 918 / 0 / 0 | 918 / 366 / 379 | 1,224 / 746 / 759 |
+| E2 / E3 / EC | 2,206 / 2,204 / 0 | 2,206 / 2,204 / 0 | 2,206 / 2,204 / 462 | 2,208 / 2,208 / 1,014 |
+| SC0 / SC1 / SC2 / SC3 | 910 / 350 / 360 / 359 | 911 / 175 / 180 / 180 | 911 / 0 / 0 / 0 | 912 / 0 / 0 / 0 |
+| D2 | 447 | 303 | 0 | 306 |
+| I2, F2, B1, T1, G1 | 0 each | 0 each | 0 each | 0 each |
+| Total with shots / training matches | 11,482 / 22,788 | 10,805 / 23,018 | 11,174 / 23,768 | 13,105 / 24,510 |
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
