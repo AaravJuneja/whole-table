@@ -1763,7 +1763,9 @@ Source: [Football-Data.co.uk](https://football-data.co.uk/data), [usage policy](
 
 ### Weekly updates, 27 December 2026
 
-**Updating during the season helps far more than any July feature we tried.** The July versions never learn from the season they forecast. [`research/weekly.py`](research/weekly.py) keeps the settings fitted in July and refits every club's strength at seven-day intervals from 1 July. Each forecast uses only matches played before its update day. We ran one interval, seven days, and did not tune it.
+**Weekly forecasts scored far better than any July version we tried, on both sets of seasons.** The July versions never learn from the season they forecast. [`research/weekly.py`](research/weekly.py) keeps the settings fitted in July and refits every club's strength at seven-day intervals from 1 July. Each forecast uses only matches played before its update day. We ran one interval, seven days, and did not tune it.
+
+This is a replay, not a record of forecasts we could have issued. It uses the realised fixture list and played dates, including postponements and Scottish pairings decided after the split, and rosters read from the finished season. Domestic rosters are settled before the season starts. Results and shots count as known from the day after the match, without checking when the source published them.
 
 All of these seasons had already been seen, and we tried weekly updates after comparing with FiveThirtyEight on 2022/23. These are development results. They confirm nothing.
 
@@ -1801,6 +1803,33 @@ The gap for top clubs shrinks by about four fifths. Bottom clubs and draws are w
 On the same 3,452 matches in 2022/23, FiveThirtyEight scored 0.9884, still ahead of weekly `clue` at 0.9906 and updated Elo at 0.9963.
 
 **Checks for leakage.** The public code reproduced the exploratory weekly `clue` forecasts exactly for 2022/23, 2023/24 and 2024/25. In each of those seasons we replaced every result and shot count from the 30 December update onwards with random values. Every forecast made up to and including that update was bit for bit unchanged. A synthetic version of this check runs with the tests.
+
+Scrambling results cannot test the join between the shot file and our results, because the join first matched club names using dates and final scores. We rebuilt all 896 season entries from kickoff dates alone, and again from matches before November alone. Both gave the same clubs, and all 234 source names refer to one club in every season.
+
+The July forecasts average 2,000 draws, while the weekly ones integrate directly. Computing the July `clue` forecasts the weekly way changes each recent season's loss by at most 0.00005, so the method does not explain the gain.
+
+**Is Elo too easy to beat?** Refitting its probability map on the older set lowers its recent loss from 0.99550 to 0.99437, still 0.0078 behind weekly `clue`. The reverse transfer makes it worse. We have not tested better rating updates, so a stronger Elo remains a fair challenge.
+
+#### Leaving out one match at a time
+
+We also hid each match in turn and learned from every other match, including later ones. Settings stayed at their July values. We removed each match with one Newton step. On 210 random matches, 15 per version and season, the probabilities were within 0.00011 of a full refit.
+
+| Log loss | July | Weekly | All other matches |
+| --- | ---: | ---: | ---: |
+| Recent, `base` | 1.00466 | 0.99213 | 0.98449 |
+| Recent, `clue` | 1.00235 | 0.98654 | 0.97921 |
+| Older, `base` | 1.03266 | 1.01927 | 1.01150 |
+| Older, `clue` | 1.02922 | 1.01687 | 1.00948 |
+
+Hindsight improves the score by 0.0073 (SE 0.0013) on the recent set and 0.0074 (SE 0.0007) on the older one. Early in the season the advantage is 0.017 in both, and it falls to 0.002 and 0.003 from March. That is the expected pattern when later matches inform earlier forecasts. [Bürkner, Gabry and Vehtari](https://arxiv.org/abs/1902.06281) describe the same bias, and [Cerqueira and colleagues](https://arxiv.org/abs/1905.11744) find that evaluation in time order is more accurate when conditions change.
+
+Both methods agree on which version is better. `clue` beats `base` by 0.00529 (SE 0.00105) recently and 0.00202 (SE 0.00058) in the older set when leaving out one match, against 0.00560 and 0.00239 week by week. We use this as a second check. The weekly score stays the headline because it only learns from the past. Leaving out one match would also be unfair to compare with Elo or FiveThirtyEight, which never see later results.
+
+#### Why it predicts too few draws
+
+Weekly `clue` forecasts 0.91 points too few draws on the recent set (SE 0.47) and 0.09 too many on the older one (SE 0.44). The recent miss alone is compatible with noise. The difference from `base` is not: it spreads clubs further apart and barely moves the draw threshold. That improves wins and losses, but real draws fall by only about half as much as the forecast says.
+
+Moving the threshold could gain at most 0.0002, and it made both sets worse when tuned on the other. Averaging in the draw chance from `base`, with the weight chosen on the older set, gained 0.00094 (SE 0.00029) recently. The reverse gained only 0.00015 (SE 0.00019), and the same idea lost 0.00013 on July forecasts for 2025/26. That was the best of 14 adjustments. We are not adopting any of them.
 
 **What comes next.** Weekly forecasting is a different task from the registered July comparison, so it stays out of that confirmation. It needs its own published rule before we score it on any unseen match. It forecasts matches within a division and gives no evidence about how divisions compare.
 
