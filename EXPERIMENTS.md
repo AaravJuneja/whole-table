@@ -2150,3 +2150,126 @@ python -m model.simulate S3 .pilot-local/europe-history/registered-hmc-20261226-
 ```
 
 Use the same `uv run` prefix as for S0. The output contains synthetic diagnostics only.
+
+### Weekly confirmation, final rule of 28 December 2026
+
+#### Question
+
+Does weekly `clue` forecast matches within a division better than a simpler weekly model, its own July forecasts and a strong Elo, in division-seasons where, as far as our search shows, no model here has been scored?
+
+A pass reads: "Weekly `clue` cleared the registered retrospective test against the three named opponents on these matches." It does not prove live accuracy, says nothing about strength between leagues and releases no ranking.
+
+Anything else is a failure, including beating all three opponents but missing condition 6. We would report which conditions held, but would not call weekly `clue` confirmed. Once scored, these seasons are development data and cannot confirm any later version.
+
+#### What we had already seen
+
+No Football-Data.co.uk file for these 13 divisions after 2011/12 has been downloaded. Copies of other open datasets on our disk include results for some of them. We searched the project's scripts and found no model fitted, tuned or scored on those league results. 2022/23 to 2025/26 in nine other divisions were seen during development, so those seasons are not new to us even though these divisions are. See the [correction of 27 December](#correction-what-we-had-already-downloaded-27-december-2026).
+
+#### Data
+
+- E2, E3, EC, SC0, SC1, SC2, SC3, D2, I2, F2, B1, T1 and G1 from Football-Data.co.uk.
+- **Scored:** 2012/13 to 2018/19 and 2022/23 to 2025/26, 11 seasons.
+- **History only:** 2008/09 to 2011/12, already held, and 2019/20 to 2021/22, the pandemic and the reopening after it. This was settled before download. 2021/22 will not be added later to settle a close result.
+- **No other division is used.** E0, E1, D1, I1 and F1 from 2012/13 to 2018/19 are sealed for the later test between leagues, and training on them would open them.
+- Each of the 182 files (13 divisions, 14 seasons) is downloaded by its own address. Season zips are not used, because they contain sealed divisions.
+
+#### Forecasts
+
+| Name | What it is | Role |
+| --- | --- | --- |
+| Weekly `clue` | July settings, club strengths refitted every seven days from 1 July | The only candidate |
+| Weekly `base` | The same with the `base` version | Opponent |
+| July `clue` | The same settings and integration, with no result from the season | Opponent |
+| Goals and shots Elo | Retuned for these 13 divisions, updated after every match day | Opponent |
+| Earlier goals and shots Elo | The settings published before, tuned with 18 divisions | Reported, decides nothing |
+
+- Weekly `base` and both `clue` forecasts learn from the four seasons before. Settings are fitted once per season, before its first match. Elo runs once from 2008/09 to the end and is the exception.
+- `clue` remembers a club seen in the four seasons. `base` remembers only the previous season. Elo remembers every season since 2008/09.
+- **Why Elo was retuned.** Without the five divisions above, the locked Elo treats clubs relegated into E2, D2, I2 and F2 as weak newcomers. That made it 0.0011 worse on 2008/09 to 2011/12 in development, over a quarter of the lead we had measured. The new version gives newcomers to those four divisions their own entry level. It was tuned on 2002/03 to 2007/08 only. This changes our published plan, which named the earlier settings as the opponent. We chose the separate entry level after seeing the earlier Elo's results on 2008/09 to 2011/12. The earlier version is still reported.
+- Blends, daily refits and extra shift dates are not tested, because the last round did not support them.
+
+#### Passing
+
+Gain is the opponent's log loss minus that of weekly `clue`, match by match. All of these must hold.
+
+Against **each** of the three opponents:
+
+1. **Size:** the gain over all matches is at least 0.0005.
+2. **Not luck:** the one-sided 95% lower bound from the 11 season means (t, 10 degrees of freedom, seasons weighted equally) is above zero.
+3. **Not one country's weight:** the gain with the eight countries weighted equally is above zero.
+4. **Not one season:** the gain is still at least 0.0005 after leaving out any one season.
+5. **Not one match:** 1 and 3 still hold after removing any one match, and after changing any one result to either alternative, with the forecasts held fixed.
+
+And for weekly `clue` itself:
+
+6. **Accurate on average:** sort the locked forecasts into thirds by the home side's expected share of points. Observed minus forecast share must be within 2 percentage points in each third, and forecast minus observed draw rate within 1.5 points. The thirds are formed once, over all scored matches. Each error is worked out per season, and the 11 values are averaged equally. Its 90% interval uses the same t method as condition 2 and must lie wholly inside the limit. An interval across the limit means unclear, which does not pass.
+
+The bound in 2 is approximate, because neighbouring seasons share history. Beating all three opponents needs no correction for multiple tests, but the individual intervals are not simultaneous.
+
+**Chance of passing.** We drew 11 seasons like the rehearsal's four, letting gains vary between seasons with an SD of at least 0.0023, the figure from seven development seasons. If the rehearsal's averages were exactly right, conditions 1, 2 and 4 would pass together 99% of the time and condition 6 94%. With true gains a quarter smaller, the first figure is 90%, and at half the size it is 52%. Four seasons cannot fix those averages. Allowing for that, conditions 1, 2 and 4 pass about 87% of the time and condition 6 about 60% to 75%, using our development seasons. Overall we expect somewhere between an even chance and two in three. Condition 6 is the likeliest to fail, because weekly `clue` gives strong home sides too much. Condition 5 is not simulated.
+
+**Also reported, deciding nothing:** the standard errors clustered by division-season, country-season and season, gains by season, country and division, 2012/13 to 2016/17 and 2017/18 onwards separately (Football-Data.co.uk has shots for all these divisions only from 2017/18), and calibration of every forecast.
+
+#### Steps
+
+1. **Rehearse** on 2008/09 to 2011/12 with the same code. It checks the procedure and tells us what leaving out five divisions costs. It cannot change the candidate, opponents or limits.
+2. **Publish** this rule and the code.
+3. **Download** once, each file by its own address. The code refuses to start until the hash of all the test's code is in this file on `main`, and stops at a file holding any other division.
+4. **Audit.** A script prints counts, dates, shot coverage and club names, never scores. An empty file, a missing column, an unreadable value or two overlapping seasons in one country stops it. Fixes to reading the files and to club names are allowed only here, from names and public club records. If the code changed, we rehearse again and publish the reason and new hashes. We then publish the hashes of all 234 files, the list of joined names and the exact match counts. After that nothing changes.
+5. **Prepare** and publish the digest.
+6. **Lock.** Every `clue` and `base` update runs in its own process with no network. It receives the earlier seasons, results from before its update day, that week's fixtures without results, and the season's club list. Publish the digest of all forecasts.
+7. **Score** everything once. Publish either way.
+
+#### Rules for the data
+
+- All 182 files are required. If one cannot be downloaded, the test does not start. A file with fewer matches than its format suggests is used as it stands, and the audit lists it. No division or season is dropped after download.
+- Every league row in a file counts, including split rounds and play-offs.
+- Rows missing a club or a full-time score are left out and counted.
+- Matches of a club whose first match in that division-season is after 31 December are left out and counted.
+- 2019/20 may finish by 31 August 2020. Every other season runs from 1 July to 30 June.
+- Awarded matches cannot be told apart in this source, so they stay.
+- A repeated fixture or a club in two divisions in one season stops the run until it is resolved in the audit.
+
+#### Failures
+
+- An interrupted step continues at the first unsealed forecast with the same code and inputs.
+- Before scoring starts, an error in running the steps may be fixed if nobody has seen a result from these seasons. We publish the reason and the new code hash first. Files, club names, matches, models, settings, limits and scoring cannot change. Forecasts already sealed must be reproduced to within 0.000001, and sealed failures stay failures.
+- A numerical failure is sealed and never retried. If any forecast needed for the decision fails, no result is read, and we publish that the test could not be evaluated. The seasons then remain unused.
+- After scoring starts, only an identical rerun is allowed, and only if no result has been seen. Any other error ends the test without a decision.
+
+#### Limits
+
+Forecasts use the final club lists and the dates on which matches were really played. Updates fall on the weekday of 1 July, so in some seasons Sunday forecasts include Saturday's results. Elo always uses results up to the day before, which favours Elo.
+
+#### Rehearsal
+
+Run on 28 December 2026 with the code below, on seasons that were already open, so it is not evidence.
+
+- **Same forecasts as before.** With all 18 divisions and the saved July settings, the new code reproduced every saved weekly forecast for 2008/09 to 2011/12 to within 2e-14.
+- **Complete.** 17,388 matches, 368 forecast files plus eight settings files, no numerical failures. After the last reviews we added the download step and stricter checks, and ran it again with identical forecasts and results. We also ran every real step after the download on 2008/09 and 2009/10.
+
+| Forecast | Log loss | Lead of weekly `clue` | Lower bound | Equal countries |
+| --- | --- | --- | --- | --- |
+| Weekly `clue` | 1.02901 | | | |
+| Elo, retuned | 1.03200 | 0.00299 | 0.00152 | 0.00206 |
+| Weekly `base` | 1.03331 | 0.00430 | 0.00122 | 0.00293 |
+| Elo, earlier settings | 1.03333 | 0.00432 | 0.00263 | 0.00329 |
+| July `clue` | 1.04626 | 0.01725 | 0.01273 | 0.01487 |
+
+- **It would not have passed.** Weekly `clue` met conditions 1 to 5 against all three opponents and missed condition 6. In the top third its error was -1.02 points, with an interval of -2.11 to 0.07 against a limit of 2. Eleven seasons should give a narrower interval, but they will not remove a real bias, and earlier seasons lean the same way. The limits were committed before this rehearsal, and we are not changing them or the model because of it.
+- **The lead over Elo is uneven.** It comes from Scotland, France, Italy and England. Elo was better in Belgium, Germany, Greece and Turkey, by 0.0006 to 0.0014, and in five of the 13 divisions. The lead was smaller where shots were recorded, 0.0022 against 0.0036, and Football-Data.co.uk has shots for every division from 2017/18.
+- **Retuning helped Elo** by 0.0013, and leaves it slightly stronger on these matches than the version tuned and run with 18 divisions (1.03200 against 1.03224).
+- **Cost of leaving out five divisions.** Loss rose by 0.00074 for weekly `clue`, 0.00072 for weekly `base` and 0.00109 for the earlier Elo. It rose by 0.00243 for July `clue`, part of which may come from the change of integration method.
+
+#### Digests
+
+The code is [`research/confirm.py`](https://github.com/AaravJuneja/whole-table/blob/ecaba460be9d2206cb3c8bb36b9a5011f188c623/research/confirm.py) at commit `ecaba460be9d2206cb3c8bb36b9a5011f188c623`. Each step runs as `OPENBLAS_NUM_THREADS=2 uv run --no-project --with-requirements requirements-nuts.txt --python 3.13 python -m research.confirm <step> [digest] --jobs 3`.
+
+| What | SHA-256 |
+| --- | --- |
+| All the test's code, checked before any download | `3faaceaf733189015c78341cf0023e33ace69a62fc7ab2dc87588dd80daf942d` |
+| `research/confirm.py` | `e12979127dac558b9e7533df8669ac6e5729caed249343f253db1c262b141d3c` |
+| `research/elo.py` | `cc41626b8039d91d659b6374396efb978d74a8fc5531bc97737e4afa97f52034` |
+| `research/elo.json` | `d8ddfac22ec91658a8c1f558a68fb31a37ca64910f77c1c34202ceb40f88396d` |
+| Rehearsal, locked forecasts | `619fceae540774e90b0fff945a27cee685dd0c5cb6c25ab75f6e0d8165de9b2d` |
+| Rehearsal, results | `08e9dbc5a06b8a951f94b25c565d558cef659e049001b1c8beb61878539296e5` |
