@@ -19,6 +19,14 @@ const words = title.split(' ');
 const cues: Partial<Record<Cover, string>> = {bend: isFindings ? 'See the ranking' : 'Compare leagues',
   orbit: 'Compare leagues', rush: 'Match predictions'};
 const [, nextUrl, nextTitle] = openings[(openings.findIndex(([id]) => id === cover) + 1) % openings.length];
+// Phone browsers tint their own bars with this, so it has to match the opening.
+const ground = !film ? '--paper' : strip ? `[data-strip="${strip}"]` : `[data-cover=${cover}]`;
+const styles = readFileSync('src/site.css', 'utf8') + readFileSync('public/art/motion.css', 'utf8');
+const colour = (from: string): string => {
+  const found = styles.slice(styles.indexOf(from)).match(from.startsWith('--') ? /:(#\w+)/ : /--ground:(#\w+|var\((--\w+)\))/);
+  if (!found) throw new Error(`No colour for ${from}`);
+  return found[2] ? colour(found[2]) : found[1];
+};
 const league = strip ? data.divisions[strip - 1] : undefined;
 ---
 <!doctype html>
@@ -26,6 +34,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content={colour(ground)} />
     <meta name="robots" content="noindex" />
     {!isExample && !missing && <link rel="canonical" href={new URL(path, Astro.site)} />}
     <title>{isExample ? 'Example: ' : ''}{pageTitle} | Whole Table</title>

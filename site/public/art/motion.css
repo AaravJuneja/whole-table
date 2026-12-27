@@ -7,6 +7,11 @@
 [data-cover=orbit] { --ground:#fff1da; --print:#1f121b }
 [data-cover=rush] { --ground:#170721; --print:#ff5520 }
 [data-cover] header,.camera { background:var(--ground); color:var(--print) }
+@media screen {
+  body[data-cover] { background:var(--ground) }
+  [data-cover] main { background:var(--paper); padding-bottom:clamp(50px,7vw,110px) }
+  [data-cover] footer { margin-top:0 }
+}
 [data-cover] header .bar { width:93%; border:0 }
 [data-cover] header a,.cue a { color:inherit; outline-color:currentColor }
 .camera { overflow:clip; position:relative; isolation:isolate; padding-top:1svh }
