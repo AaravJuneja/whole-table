@@ -207,7 +207,6 @@ function validateFindings({checks, divisions, accuracy: {scores, differences, ca
   requireValid(checks.some(c => c.status === 'fail'), 'No failed check: build a release');
 }
 
-// The order from a failed run. It must come from the same run as the findings that explain the failure.
 export function loadPredictions(value: unknown, data: Export): Predictions {
   const result = predictions.parse(value);
   requireValid(result.missed <= result.counted && result.counted <= result.goal, 'Predictions: impossible counts');
@@ -216,6 +215,7 @@ export function loadPredictions(value: unknown, data: Export): Predictions {
   return result;
 }
 
+// The order from a failed run. It must come from the same run as the findings that explain the failure.
 export function loadProvisional(raw: unknown, {model, divisions, pairs}: Export): Provisional {
   const data = provisional.parse(raw);
   requireValid(data.commit === model.commit && data.draws === model.draws, 'The provisional order comes from another run');

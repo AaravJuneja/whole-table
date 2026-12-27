@@ -28,15 +28,15 @@ const extra = Math.round(weekly.matches * weekly.drawGapPoints / 100);
   {predictions ? <>
     <section class="schedule" id="next">
       <h2>Next matches</h2>
-      <p>Kickoffs in UK time. <span>Updated <time datetime={predictions.updated}>{update}</time>.</span></p>
+      <p>Kickoffs in UK time, as listed when we made each forecast. <span>Updated <time datetime={predictions.updated}>{update}</time>.</span></p>
       {next.length ? <Fixtures matches={next} /> : <p class="empty">No forecasts for upcoming matches yet.</p>}
     </section>
     <section class="schedule" id="results">
       <h2>What happened last time?</h2>
       {played.length ? <>
-        <p>These are the forecasts from the last eight days. We’ve circled the result of each match.</p>
+        <p>These are the forecasts from the last eight days. We’ve circled the result of each match. Results can take a few days to arrive. Until then, find the forecast in the <a href={record}>public record</a>.</p>
         <Fixtures matches={played} played />
-      </> : <p>No recent results to show. We’ll keep each forecast here for eight days after the match.</p>}
+      </> : <p>No recent results yet. They can take a few days to arrive, then stay here until eight days after the match.</p>}
     </section>
     <section class="prose" id="test">
       <h2>{predictions.counted.toLocaleString('en-GB')} of {goal} matches played</h2>

@@ -33,7 +33,7 @@ function percentages(chances: number[]) {
     </h3>
     {[...Map.groupBy(list, m => m.league)].map(([id, fixtures]) => <table>
       <thead><tr>
-        <th scope="col">{data.divisions.find(d => d.id === id)!.name}</th>
+        <th scope="col">{data.divisions.find(d => d.id === id)!.name}{played && <small>Result circled</small>}</th>
         {labels.map((label,i) => <th scope="col"><i data-key={i} aria-hidden="true" />{label}</th>)}
       </tr></thead>
       <tbody>{fixtures.map(m => {
@@ -45,7 +45,7 @@ function percentages(chances: number[]) {
               <span>{m.home} <span class="v">v</span> {m.away}</span>
               <svg class="chances" width="100%" height="12" aria-hidden="true">
                 <rect width={`${values[0]}%`} height="100%" />
-                <rect x={`${100-values[2]}%`} width={`${values[2]}%`} height="100%" />
+                <rect x={`${100-values[2]}%`} width="100%" height="100%" />
               </svg>
             </div>
           </th>
@@ -79,6 +79,7 @@ function percentages(chances: number[]) {
   th,td { text-align:center; padding:12px 0 }
   thead th { border-bottom:2px solid; font-size:15px }
   thead th:first-child { width:67%; font:var(--display); font-size:clamp(26px,2.3vw,34px); overflow-wrap:anywhere }
+  thead small { font:14px/1.2 DM,sans-serif; letter-spacing:0 }
   .match { display:grid; align-items:center; grid-template-columns:3.5em 1fr 30%; gap:1em; padding-right:2em; font-size:clamp(16px,1.42vw,21px) }
   .match time { font-size:.86em; letter-spacing:0; font-weight:400 }
   .v { font-weight:400; padding:0 .1em }

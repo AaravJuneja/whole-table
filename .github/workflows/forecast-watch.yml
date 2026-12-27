@@ -22,9 +22,14 @@ jobs:
       - name: Look for a recent, signed batch
         run: |
           day=$(date -u +%m%d)
-          if [ "$day" -gt 0525 ] && [ "$day" -lt 0815 ]; then echo 'Summer break'; exit; fi
+          if [ "$day" -gt 0525 ] && [ "$day" -lt 0808 ]; then echo 'Summer break'; exit; fi
           newest=$(ls batches | tail -n 1)
           age=$(( ($(date +%s) - $(git log -1 --format=%ct -- "batches/$newest")) / 3600 ))
           echo "$newest is $age hours old"
           if [ "$age" -gt 192 ]; then echo '::error::No new forecasts for eight days'; exit 1; fi
-          if [ "$age" -gt 6 ] && [ ! -e "signatures/${newest%.json}.jsonl" ]; then echo "::error::$newest was never signed"; exit 1; fi
+          for batch in batches/*.json; do
+            name=$(basename "$batch" .json)
+            [ -e "signatures/$name.jsonl" ] && continue
+            age=$(( ($(date +%s) - $(git log -1 --format=%ct -- "$batch")) / 3600 ))
+            if [ "$age" -gt 6 ]; then echo "::error::Batch $name has no saved signature"; exit 1; fi
+          done
