@@ -21,7 +21,7 @@ import numpy as np
 from scipy.stats import t as student
 
 from model.inputs import Fixture, digest
-from research.confirm import ALIAS, records
+from research.confirm import ALIAS as KNOWN, records
 from research.domestic import Domestic, forecast
 from research.elo import elo
 from research.fresh import RAW, ROOT, write
@@ -32,6 +32,7 @@ TIERS = dict(E0=1, E1=2, E2=3, E3=4, EC=5, SC0=1, SC1=2, SC2=3, SC3=4, D1=1, D2=
              I1=1, I2=2, F1=1, F2=2, P1=1, N1=1, B1=1, T1=1, G1=1)
 NINE = ('E0', 'E1', 'SP1', 'SP2', 'D1', 'I1', 'F1', 'P1', 'N1')
 COUNTRY = dict(E='ENG', EC='ENG', SC='SCO', D='GER', SP='ESP', I='ITA', F='FRA', P='POR', N='NED', B='BEL', T='TUR', G='GRE')
+ALIAS = {**KNOWN, 'Waasland-Beveren': 'Beveren', 'Erzurum BB': 'Erzurumspor'}  # both renamed in 2022
 SITE = 'https://football-data.co.uk'
 AGENT = 'WholeTableResearch/1.0 (https://github.com/AaravJuneja/whole-table)'
 STORE = RAW / 'live'

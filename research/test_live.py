@@ -28,6 +28,7 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual(live.kickoff(date(2026, 12, 20), '20:00').hour, 20)
         with self.assertRaisesRegex(ValueError, 'Unexpected columns'):
             live.results(b'Div,Date,HT,AT,HG,AG\nE0,15/08/2026,X,Y,1,0\n', 'E0', 2026)
+        self.assertEqual(live.club('B1', 'Waasland-Beveren'), live.club('B1', 'Beveren'))
         self.assertEqual({live.country(d) for d in ('E0', 'EC')} | {live.country('SC0')}, {'ENG', 'SCO'})
 
     def test_fixtures_keep_no_odds_and_no_other_division(self):
