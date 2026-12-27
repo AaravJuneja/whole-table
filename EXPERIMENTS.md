@@ -1917,6 +1917,7 @@ The whole procedure was rehearsed on the four development seasons with the code 
 | Step | SHA-256 |
 | --- | --- |
 | Freeze | `9dd6b08d7ab77d068b52b51fb7a15b92a7da1f98b5a5e5b7313732d442a46167` |
+| Locked forecasts | `ad5829c3dde1a6e4ea7ae20002f405949efea92b09c3e829a9c9d4122ee31767` |
 
 ### Running the simulations
 
