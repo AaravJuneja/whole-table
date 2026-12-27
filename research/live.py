@@ -47,6 +47,7 @@ SIGNED = timedelta(minutes=10)
 MOVED = 7
 START = '2027-01-01T00:00Z'
 SIZE, MINIMUM, COVERAGE = 8000, .0005, .9
+SETTLED = timedelta(days=30)
 LIMITS = dict(weak=2., middle=2., strong=2., draws=1.5)
 
 
@@ -76,6 +77,8 @@ def results(data, div, year):
     """One division's finished matches as [day, division, home, away], capped home margin, log shot ratio, kickoff."""
     rows, seen = [], set()
     for line, row in records(data, div, f'{div} {year}'):
+        if not {'HomeTeam', 'AwayTeam', 'FTHG', 'FTAG'} <= set(row):
+            raise ValueError(f'Unexpected columns in {div} {year}')
         cell = lambda name: (row.get(name) or '').strip()
         goals, shots = [cell('FTHG'), cell('FTAG')], [cell('HS'), cell('AS')]
         if not cell('HomeTeam') or not cell('AwayTeam') or not all(goals):
@@ -175,14 +178,19 @@ def predict(history, year, current, targets, rosters, settings, ratings):
         # Targets go in last and one day at a time, so their placeholder margin can't move a rating anyone uses.
         rows = [*past, *(r for r in now if r[0].day < day), *((fixture(year, key(targets[i])), 0, None) for i in index)]
         p['elo'][index] = elo(rows, TIERS, ratings, clubs={year: rosters})[-len(index):]
-    for name in NAMES:
-        if not np.isfinite(p[name]).all() or not (p[name] > 0).all() or not np.allclose(p[name].sum(1), 1):
+    p = {name: np.round(v, 8) for name, v in p.items()}
+    for name, v in p.items():
+        if not np.isfinite(v).all() or not (v > 0).all() or not np.allclose(v.sum(1), 1, atol=1e-7):
             raise ArithmeticError(f'Invalid {name} forecast')
-    return {name: np.round(p[name], 8).tolist() for name in NAMES}
+    return {name: v.tolist() for name, v in p.items()}
 
 
 def identity():
     return {file: digest(ROOT / file) for file in CODE}
+
+
+def latest_code():
+    return max((BRANCH / 'code').glob('*.json'))
 
 
 def text(value):
@@ -231,8 +239,24 @@ def past_file(year, div):
     return folder / f'{div}-{year % 100:02d}{(year + 1) % 100:02d}.csv'
 
 
-def past(years, path=past_file):
-    return {y: [r for div in TIERS for r in results(path(y, div).read_bytes(), div, y)] for y in years}
+def season_file(year, div):
+    return f'mmz4281/{year % 100:02d}{(year + 1) % 100:02d}/{div}.csv'
+
+
+def fetch_season(year):
+    """Keep every division's file for one season and return their hashes."""
+    return {div: keep(path.read_bytes() if (path := past_file(year, div)).exists() else download(season_file(year, div))[0]) for div in TIERS}
+
+
+def stored(year, files):
+    """All matches of one season, read from the files with these hashes."""
+    rows = []
+    for div, sha in files.items():
+        path = STORE / f'{sha}.csv'
+        if digest(path) != sha:
+            raise ValueError(f'Changed file for {div} {year}')
+        rows += results(path.read_bytes(), div, year)
+    return rows
 
 
 def rosters_of(rows):
@@ -243,7 +267,9 @@ def rosters_of(rows):
 
 
 def git(*command):
-    return subprocess.run(['git', '-C', str(BRANCH), *command], check=True, text=True, stdout=subprocess.PIPE).stdout.strip()
+    if not (BRANCH / '.git').is_file():  # without it Git would act on the main checkout
+        raise ValueError(f'{BRANCH} is not a worktree')
+    return subprocess.run(['git', '-C', str(BRANCH), *command], check=True, text=True, stdout=subprocess.PIPE, timeout=300).stdout.strip()
 
 
 def publish(name, content, message):
@@ -255,19 +281,21 @@ def publish(name, content, message):
         git('add', '--', name)
         git('commit', '-q', '-m', message)
         git('push', '-q', 'origin', 'HEAD:forecasts')
-    except subprocess.CalledProcessError:
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
         git('reset', '-q', '--hard', 'origin/forecasts')
         raise
 
 
 def update():
+    """Forecast new matches, then save any missing signatures, even if the first part fails."""
+    try:
+        return extend()
+    finally:
+        save_signatures()
+
+
+def extend():
     """Forecast every newly listed match and push the batch. Does nothing if the fixture list hasn't changed."""
-    STORE.mkdir(parents=True, exist_ok=True)
-    gate = (STORE / 'running').open('w')
-    fcntl.flock(gate, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    git('fetch', '-q', 'origin', 'forecasts')
-    git('reset', '-q', '--hard', 'origin/forecasts')
-    save_signatures()
     tag_file = STORE / 'fixtures.etag'
     body, tag, clock = download('fixtures.csv', tag_file.read_text() if tag_file.exists() else None)
     now = datetime.now(timezone.utc)
@@ -277,74 +305,98 @@ def update():
         return 'Nothing new'
     batches, previous = load_batches(BRANCH)
     targets = wanted(fixtures(body), batches, now)
-    if targets:
-        year = season(date.fromisoformat(targets[0]['date']))
-        frozen = json.loads((BRANCH / f'season-{year}.json').read_text())
-        if json.loads((BRANCH / 'code.json').read_text()) != identity():
-            raise ValueError('The code differs from the published version')
-        files = {div: keep(download(f'mmz4281/{year % 100:02d}{(year + 1) % 100:02d}/{div}.csv')[0]) for div in TIERS}
-        current = [r for div, sha in files.items() for r in results((STORE / f'{sha}.csv').read_bytes(), div, year)]
-        known = [m for m in targets if season(date.fromisoformat(m['date'])) == year
-                 and {m['home'], m['away']} <= set(frozen['rosters'][m['division']])]
-        p = predict(past(range(FIRST, year)), year, current, known, frozen['rosters'], frozen['settings'],
-                    json.loads((ROOT / 'research' / 'elo.json').read_text())['elo'])
-        batch = dict(number=len(batches) + 1, previous=previous, made=stamp(now), season=digest(BRANCH / f'season-{year}.json'), code=digest(BRANCH / 'code.json'),
-                     sources=files | {'fixtures': keep(body)}, matches=[m | {name: p[name][i] for name in NAMES} for i, m in enumerate(known)])
-        publish(f'batches/{batch["number"]:04d}.json', text(batch), f'forecasts: batch {batch["number"]}, {len(known)} matches')
-        save_signatures()
-        skipped = [m for m in targets if m not in known]
+    if not targets:
         tag_file.write_text(tag)
-        return f'Published batch {batch["number"]} with {len(known)} matches' + (f'. Unknown clubs: {skipped}' if skipped else '')
+        return 'No new matches'
+    year = season(date.fromisoformat(targets[0]['date']))
+    frozen = json.loads((BRANCH / f'season-{year}.json').read_text())
+    if json.loads(latest_code().read_text()) != identity():
+        raise ValueError('The code differs from the published version')
+    known = [m for m in targets if season(date.fromisoformat(m['date'])) == year
+             and {m['home'], m['away']} <= set(frozen['rosters'][m['division']])]
+    if known:
+        files = {div: keep(download(season_file(year, div))[0]) for div in TIERS}
+        made = datetime.now(timezone.utc)
+        history = {int(y): stored(int(y), kept) for y, kept in frozen['history'].items()}
+        p = predict(history, year, stored(year, files), known, frozen['rosters'], frozen['settings'],
+                    json.loads((ROOT / 'research' / 'elo.json').read_text())['elo'])
+        batch = dict(number=len(batches) + 1, previous=previous, made=stamp(made),
+                     season=digest(BRANCH / f'season-{year}.json'), code=digest(latest_code()),
+                     sources=files | {'fixtures': keep(body)}, matches=[m | {name: p[name][i] for name in NAMES} for i, m in enumerate(known)])
+        if known[0]['kickoff'] < stamp(datetime.now(timezone.utc) + SIGNED):  # the computer may have slept
+            raise ValueError('Too close to kickoff, trying again without the first matches')
+        publish(f'batches/{batch["number"]:04d}.json', text(batch), f'forecasts: batch {batch["number"]}, {len(known)} matches')
+    if len(known) < len(targets):  # keep the old tag, so the next run tries these again
+        raise ValueError(f'Published {len(known)} matches. Unknown clubs: {[m for m in targets if m not in known]}')
     tag_file.write_text(tag)
-    return 'No new matches'
+    return f'Published batch {batch["number"]} with {len(known)} matches'
 
 
 def save_signatures(wait=300):
     """Keep a copy of each signature beside its batch, so the proof doesn't depend on GitHub."""
+    end, unsigned = time.monotonic() + wait, []
     for path in sorted((BRANCH / 'batches').glob('*.json')):
-        name, end = f'signatures/{path.stem}.jsonl', time.monotonic() + wait
+        name = f'signatures/{path.stem}.jsonl'
         while not (BRANCH / name).exists():
             try:
                 moment = signed_at(path)
-            except subprocess.CalledProcessError:
+            except subprocess.CalledProcessError as error:
+                if error.returncode == 4:
+                    raise ValueError('GitHub CLI is logged out') from error
                 if time.monotonic() > end:
-                    raise
+                    unsigned.append(path.stem)
+                    break
                 time.sleep(10)
                 continue
             with tempfile.TemporaryDirectory() as folder:
-                subprocess.run(['gh', 'attestation', 'download', str(path), '--repo', REPO], check=True, cwd=folder, stdout=subprocess.DEVNULL)
+                subprocess.run(['gh', 'attestation', 'download', str(path), '--repo', REPO], check=True, cwd=folder, stdout=subprocess.DEVNULL, timeout=60)
                 publish(name, next(Path(folder).glob('*.jsonl')).read_text(), f'forecasts: signature of batch {int(path.stem)}, {stamp(moment)}')
+    if unsigned:
+        run = json.loads(subprocess.run(['gh', 'run', 'list', '--repo', REPO, '--workflow', 'sign.yml', '--branch', 'forecasts', '--limit', '1',
+                                         '--json', 'databaseId,conclusion'], check=True, text=True, stdout=subprocess.PIPE, timeout=60).stdout)
+        if run and run[0]['conclusion'] not in ('', 'success'):
+            subprocess.run(['gh', 'run', 'rerun', str(run[0]['databaseId']), '--repo', REPO], check=True, timeout=60)
+        raise ValueError(f'Not signed yet: {unsigned}')
 
 
-def signed_at(path):
+def signed_at(path, bundle=None):
     """When the public log recorded a batch. Our own clock and commit dates don't count."""
     found = subprocess.run(['gh', 'attestation', 'verify', str(path), '--repo', REPO, '--source-ref', 'refs/heads/forecasts',
-                            '--signer-workflow', f'{REPO}/.github/workflows/sign.yml', '--format', 'json'],
-                           check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
+                            '--signer-workflow', f'{REPO}/.github/workflows/sign.yml', '--format', 'json', *(['--bundle', str(bundle)] if bundle else [])],
+                           check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60).stdout
     times = [t['timestamp'] for a in json.loads(found) for t in a['verificationResult']['verifiedTimestamps']]
     return min(datetime.fromisoformat(t).astimezone(timezone.utc) for t in times)
 
 
+def moment_of(text):
+    return datetime.strptime(text, '%Y-%m-%dT%H:%MZ').replace(tzinfo=timezone.utc)
+
+
 def ledger(batches, signed, played, start=START):
-    """Every league match from `start`, in order of kickoff, with its first valid forecast or None."""
+    """Every league match from `start`, in order of kickoff, with its first valid forecast or None. A batch never signed has None as its time."""
     offers = defaultdict(list)
     for batch, moment in zip(batches, signed, strict=True):
         for m in batch['matches']:
-            offers[m['division']].append((moment, m))
+            if moment is not None:
+                offers[m['division']].append((moment, m))
     rows = []
     for (day, div, home, away), margin, _, began in sorted(played, key=lambda r: (r[3], r[0][1:])):
         if began < start:
             continue
-        found = [m for moment, m in offers[div] if covers(m, home, away, date.fromisoformat(day))
-                 and stamp(moment + SIGNED) <= min(began, m['kickoff'])]
-        rows.append(dict(kickoff=began, division=div, home=home, away=away, outcome=0 if margin > 0 else 1 if margin == 0 else 2,
-                         forecast=found[0] if found else None))
+        found = [offer for offer in offers[div] if covers(offer[1], home, away, date.fromisoformat(day))
+                 and offer[0] + SIGNED <= min(moment_of(began), moment_of(offer[1]['kickoff']))]
+        if found:
+            offers[div].remove(found[0])  # one forecast, one result
+        rows.append(dict(kickoff=began, date=day, division=div, home=home, away=away, outcome=0 if margin > 0 else 1 if margin == 0 else 2,
+                         forecast=found[0][1] if found else None))
     return rows
 
 
 def interval(values, weeks, level):
     """Mean and half-width. The variance is the larger of weekly clusters and the same with four weeks of carry-over."""
     values, weeks = np.asarray(values, float), np.asarray(weeks)
+    if len(set(weeks)) < 2:
+        return float(values.mean()) if len(values) else 0., float('inf')
     sums = np.bincount(weeks - weeks.min(), values - values.mean())
     clusters, square = len(set(weeks)), sums @ sums
     carried = square + 2 * sum((1 - lag / 5) * (sums[lag:] @ sums[:-lag]) for lag in range(1, 5) if lag < len(sums))
@@ -358,7 +410,8 @@ def judge(rows):
     have = np.array([r['forecast'] is not None for r in rows])
     y = np.array([r['outcome'] for r in rows])
     p = {n: np.array([r['forecast'][n] if r['forecast'] else [1 / 3] * 3 for r in rows]) for n in NAMES}
-    loss = {n: -np.log(v[np.arange(len(y)), y] / v.sum(1)) for n, v in p.items()}
+    p = {n: v / v.sum(1, keepdims=True) for n, v in p.items()}
+    loss = {n: -np.log(v[np.arange(len(y)), y]) for n, v in p.items()}
     report = dict(matches=len(rows), coverage=float(have.mean()), against={}, calibration={})
     for name in ('elo', 'base'):
         mean, half = interval(loss[name] - loss['clue'], weeks, .95)
@@ -375,26 +428,68 @@ def judge(rows):
     return report
 
 
+def cohort(played, now):
+    """The first matches that count, once the last of them is old enough for its result to be settled."""
+    rows = sorted((r for r in played if r[3] >= START), key=lambda r: (r[3], r[0][1:]))[:SIZE]
+    if len(rows) < SIZE or moment_of(rows[-1][3]) > now - SETTLED:
+        raise ValueError(f'Too early to decide: {len(rows)} of {SIZE} matches')
+    return rows
+
+
+def decide(years):
+    """Freeze the matches and the source files, publish that choice, then score it once."""
+    if (BRANCH / 'decision.json').exists():
+        raise ValueError('Already decided')
+    frozen = BRANCH / 'cohort.json'
+    if not frozen.exists():
+        files = {str(y): {div: keep(download(season_file(y, div))[0]) for div in TIERS} for y in years}
+        rows = cohort([r for y, kept in files.items() for r in stored(int(y), kept)], datetime.now(timezone.utc))
+        publish(frozen.name, text(dict(files=files, matches=[[r[3], *r[0]] for r in rows])), 'forecasts: the matches that decide the test')
+    chosen = json.loads(frozen.read_text())
+    listed = {tuple(m) for m in chosen['matches']}
+    rows = [r for y, kept in chosen['files'].items() for r in stored(int(y), kept) if (r[3], *r[0]) in listed]
+    batches, _ = load_batches(BRANCH)
+    signed = []
+    for batch in batches:
+        name = f'{batch["number"]:04d}'
+        bundle = BRANCH / 'signatures' / f'{name}.jsonl'
+        signed.append(signed_at(BRANCH / 'batches' / f'{name}.json', bundle) if bundle.exists() else None)
+    report = judge(ledger(batches, signed, rows))
+    publish('decision.json', text(report), 'forecasts: the decision')
+    return text(report)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('step', choices=['season', 'update'])
+    parser.add_argument('step', choices=['season', 'update', 'code', 'decide'])
     parser.add_argument('--year', type=int)
+    parser.add_argument('--clubs', type=Path, help='full club lists by division, for a season that has not begun')
     args = parser.parse_args()
     if not os.environ.get('OPENBLAS_NUM_THREADS'):
         raise ValueError('Set OPENBLAS_NUM_THREADS')
+    STORE.mkdir(parents=True, exist_ok=True)
+    gate = (STORE / 'running').open('w')
+    fcntl.flock(gate, fcntl.LOCK_EX | fcntl.LOCK_NB)  # one step at a time
+    git('fetch', '-q', 'origin', 'forecasts')
+    git('reset', '-q', '--hard', 'origin/forecasts')
+    git('clean', '-fdq')
     if args.step == 'update':
         print(update())
-        return
-    # Before a season's first forecast: its club lists and the settings fitted from the four seasons before.
-    STORE.mkdir(parents=True, exist_ok=True)
-    code = f'{args.year % 100:02d}{(args.year + 1) % 100:02d}'
-    files = {div: keep(download(f'mmz4281/{code}/{div}.csv')[0]) for div in TIERS}
-    rosters = rosters_of([r for div, sha in files.items() for r in results((STORE / f'{sha}.csv').read_bytes(), div, args.year)])
-    if not (BRANCH / 'code.json').exists():
-        publish('code.json', text(identity()), 'forecasts: hashes of the code')
-    settings = settle(past(range(args.year - 4, args.year)), args.year, rosters)
-    publish(f'season-{args.year}.json', text(dict(year=args.year, rosters=rosters, settings=settings, code=identity())),
-            f'forecasts: clubs and settings for {args.year}')
+    elif args.step == 'code':
+        number = len(list((BRANCH / 'code').glob('*.json'))) + 1
+        publish(f'code/{number:04d}.json', text(identity()), f'forecasts: hashes of the code, version {number}')
+    elif args.step == 'decide':
+        print(decide(range(2026, args.year + 1)))
+    else:
+        # Before a season's first forecast: its club lists, the files it learns from and the settings fitted on the last four seasons.
+        history = {y: fetch_season(y) for y in range(FIRST, args.year)}
+        rosters = json.loads(args.clubs.read_text()) if args.clubs else rosters_of(stored(args.year, {
+            div: keep(download(season_file(args.year, div))[0]) for div in TIERS}))
+        if set(rosters) != set(TIERS):
+            raise ValueError('A division has no clubs')
+        settings = settle({y: stored(y, history[y]) for y in range(args.year - 4, args.year)}, args.year, rosters)
+        publish(f'season-{args.year}.json', text(dict(year=args.year, rosters=rosters, history=history, settings=settings)),
+                f'forecasts: clubs and settings for {args.year}')
 
 
 if __name__ == '__main__':

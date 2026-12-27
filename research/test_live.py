@@ -26,6 +26,8 @@ class ReadingTests(unittest.TestCase):
         rows = live.results((HEAD + 'SP1,15/08/2026,20:00,X,Y,5,1,9,4\nSP1,20/12/2026,20:00,Y,X,,,,\n').encode(), 'SP1', 2026)
         self.assertEqual([(r[0], r[1], r[3]) for r in rows], [(['2026-08-15', 'SP1', 'ESP:X', 'ESP:Y'], 3, '2026-08-15T19:00Z')])
         self.assertEqual(live.kickoff(date(2026, 12, 20), '20:00').hour, 20)
+        with self.assertRaisesRegex(ValueError, 'Unexpected columns'):
+            live.results(b'Div,Date,HT,AT,HG,AG\nE0,15/08/2026,X,Y,1,0\n', 'E0', 2026)
         self.assertEqual({live.country(d) for d in ('E0', 'EC')} | {live.country('SC0')}, {'ENG', 'SCO'})
 
     def test_fixtures_keep_no_odds_and_no_other_division(self):
@@ -106,11 +108,35 @@ class RecordTests(unittest.TestCase):
             played = [[[day, 'E2', 'ENG:A', 'ENG:B'], 1, None, began]]
             return live.ledger([dict(matches=[forecast])], [moment], played, '2027-01-01T00:00Z')[0]['forecast']
         self.assertEqual(first(signed), forecast)
-        self.assertIsNone(first(signed + timedelta(minutes=1)))
+        self.assertIsNone(first(signed + timedelta(seconds=1)))
+        self.assertIsNone(first(None))
         self.assertIsNone(first(signed, began='2027-01-02T14:30Z'))
         self.assertEqual(first(signed, '2027-01-09', '2027-01-09T15:00Z'), forecast)
         self.assertIsNone(first(signed, '2027-01-10', '2027-01-10T15:00Z'))
         self.assertIsNone(first(signed + timedelta(hours=2), '2027-01-09', '2027-01-09T15:00Z'))
+
+
+    def test_one_forecast_counts_for_one_result(self):
+        forecast = game('2027-01-05') | {n: [.4, .3, .3] for n in live.NAMES}
+        played = [[[day, 'E2', 'ENG:A', 'ENG:B'], 1, None, f'{day}T15:00Z'] for day in ('2027-01-06', '2027-01-11')]
+        rows = live.ledger([dict(matches=[forecast])], [datetime(2027, 1, 1, tzinfo=timezone.utc)], played)
+        self.assertEqual([r['forecast'] is not None for r in rows], [True, False])
+
+    def test_without_its_worktree_nothing_touches_the_main_folder(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(live, 'BRANCH', Path(folder)), \
+                mock.patch.object(live.subprocess, 'run') as run, self.assertRaisesRegex(ValueError, 'not a worktree'):
+            live.git('reset', '--hard')
+        run.assert_not_called()
+
+    def test_the_matches_that_decide_are_the_first_settled_ones(self):
+        day = lambda i: (date(2027, 1, 1) + timedelta(i // 4)).isoformat()
+        played = [[[day(i), 'E2', f'ENG:{i % 4}', 'ENG:Z'], 0, None, day(i) + 'T15:00Z'] for i in range(40)]
+        early = [['2026-12-31', 'E2', 'ENG:0', 'ENG:Z'], 0, None, '2026-12-31T23:59Z']
+        with mock.patch.object(live, 'SIZE', 38):
+            rows = live.cohort([early, *reversed(played)], datetime(2027, 3, 1, tzinfo=timezone.utc))
+            self.assertEqual(rows, played[:38])
+            with self.assertRaisesRegex(ValueError, 'Too early'):
+                live.cohort(played, datetime(2027, 2, 8, tzinfo=timezone.utc))
 
 
 class JudgeTests(unittest.TestCase):
@@ -133,6 +159,9 @@ class JudgeTests(unittest.TestCase):
         self.assertLess(some['against']['elo']['lead'], full['against']['elo']['lead'])
         self.assertTrue(some['passed'])
         self.assertTrue(many['against']['elo']['passed'] and not many['passed'])
+
+    def test_no_forecasts_at_all_is_a_failure(self):
+        self.assertFalse(live.judge(self.rows(1, .6, live.SIZE))['passed'])
 
     def test_a_clear_bias_fails(self):
         rows = self.rows(1, .6)
