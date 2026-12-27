@@ -3,7 +3,7 @@ import {mkdtempSync, writeFileSync, rmSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {load} from './src/export.ts';
+import {load, loadProvisional} from './src/export.ts';
 import {example} from './example.ts';
 
 const release = () => ({...example(), kind: 'release'});
@@ -205,4 +205,20 @@ test('the pooled score is found by name, not position', () => {
   const data = findings();
   data.accuracy.scores.reverse();
   expect(() => load(data, 'findings')).not.toThrow();
+});
+
+const order = data => ({commit: data.model.commit, draws: data.model.draws, pairs: data.pairs.map(({a, b}) =>
+  ({a, b, status: 'not_separated', gap: {value: 0, low: -.1, high: .1}, aAhead: .5, bAhead: .5})),
+divisions: data.divisions.map(d => ({id: d.id, whole: {value: .5, low: .4, high: .6}, rank: {best: 1, worst: 9, of: 9},
+  unresolved: d.checks.some(c => c.status !== 'pass')}))});
+
+test('the provisional order must match the failed run', () => {
+  const data = findings();
+  expect(loadProvisional(order(data), data).divisions).toHaveLength(9);
+  for (const change of [d => d.commit = 'other', d => d.draws++, d => d.divisions.pop(), d => d.pairs.pop(), d => d.divisions[0].rank.of = 8,
+    d => d.divisions[0].unresolved = !d.divisions[0].unresolved, d => d.pairs[0].aAhead = .99]) {
+    const wrong = order(data);
+    change(wrong);
+    expect(() => loadProvisional(wrong, data)).toThrow();
+  }
 });

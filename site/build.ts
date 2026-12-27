@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, rmSync } from 'node:fs';
-import { load } from './src/export.ts';
+import { load, loadProvisional } from './src/export.ts';
 import { example } from './example.ts';
 import { covers } from './src/posters.ts';
 
@@ -10,12 +10,13 @@ if (extra.length || !(((kind === 'release' || kind === 'findings') && file) || (
 }
 const input = file ? JSON.parse(readFileSync(file, 'utf8')) : example();
 const data = load(input, kind);
+const provisional = kind === 'findings' ? loadProvisional(JSON.parse(readFileSync(new URL('provisional.json', import.meta.url), 'utf8')), data) : null;
 
 process.env.ASTRO_TELEMETRY_DISABLED = '1';
 const { build } = await import('astro');
 try {
   // Pass the validated snapshot to the templates once. Never copy the export to dist.
-  await build({vite: {define: {__WHOLE_TABLE__: JSON.stringify(data)}}});
+  await build({vite: {define: {__WHOLE_TABLE__: JSON.stringify(data), __PROVISIONAL__: JSON.stringify(provisional)}}});
   const required = new Set(['_headers', 'index.html', 'method/index.html', 'data/index.html', '404.html',
     'checks/index.html', 'posters/index.html',
     ...covers.flatMap(c => [`posters/${c}/index.html`, `art/${c}.css`, `art/${c}-print.webp`]),

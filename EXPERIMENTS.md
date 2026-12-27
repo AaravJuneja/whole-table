@@ -2012,6 +2012,54 @@ The starting constants use a slightly different goal margin rule from the update
 
 Goals and shots Elo becomes the Elo opponent in the weekly test rule whatever happens here. All these seasons have been opened before, so the result is exploratory. It cannot confirm a model or release a ranking.
 
+#### A stronger Elo, result of 27 December 2026
+
+**Weekly `clue` is clearly ahead in the main comparison, by the rule above.** Its gain over the goals and shots Elo is 0.00397, or 4.37 SE. The equal-country gain is positive and it leads in all four seasons. On the recent matches it has the lower loss in all three seasons, but the gain is only 1.52 SE.
+
+| Log loss | 2008/09 to 2011/12, 13 divisions | 2022/23 to 2024/25, nine divisions |
+| --- | ---: | ---: |
+| Matches | 17,388 | 10,206 |
+| `clue`, July | 1.04383 | 1.00235 |
+| Elo, starting constants | 1.03407 | 0.99398 |
+| Elo, tuned on goals | 1.03378 | 0.99402 |
+| `base`, weekly | 1.03259 | 0.99213 |
+| Elo, tuned on goals and shots | 1.03224 | 0.98943 |
+| **`clue`, weekly** | **1.02827** | **0.98654** |
+
+| Gain of weekly `clue` (SE) | Older | Divisions better | Recent | Divisions better |
+| --- | ---: | ---: | ---: | ---: |
+| Over Elo, goals and shots | 0.00397 (0.00091) | 12 of 13 | 0.00289 (0.00190) | 8 of 9 |
+| Over Elo, goals | 0.00551 (0.00114) | 11 of 13 | 0.00748 (0.00228) | 9 of 9 |
+| Over `base`, weekly | 0.00432 (0.00127) | 11 of 13 | 0.00560 (0.00143) | 9 of 9 |
+
+Equal-country gains over the goals and shots Elo are 0.00314 and 0.00269. By season the gain is 0.00278, 0.00388, 0.00625 and 0.00299 in the older set, and 0.00026, 0.00659 and 0.00189 in the recent one. Elo does better in Turkey and in the Bundesliga.
+
+A separate calculation from the saved forecasts gave the same gains and errors. Removing any one match or changing its result leaves the older gain at 0.00389 or more. Repeating that for the 40 matches with the largest effect leaves it at least 4.28 SE. The recent gain falls to 0.00278 and 1.40 SE. These checks hold the forecasts fixed.
+
+Shots explain most of what the tougher Elo gained. It beats weekly `base`, which has no shots, in both sets. The recent lead of `clue` is small enough that Elo stays a serious opponent. Nothing here confirms the weekly model or compares leagues.
+
+### Provisional ranking, 27 December 2026
+
+**We changed our minds about showing a ranking.** The [release rule](#release-scope-addition-25-december-2026) said that one failed release-wide check meant no rankings, and the [result](#result-the-release-check-failed-26-december-2026) said the strength estimates would stay unpublished. After seeing that result, the project owner decided to publish them as provisional, because they are the best comparison we have. The check still counts as failed and its limit has not moved. This is not a release and confirms nothing.
+
+[`research/provisional.py`](research/provisional.py) reads the 2,000 joint draws saved by the registered run at `2fa737e`. It uses the registered estimate, rank range and 95.5% pair rule, and refits nothing. It places all nine divisions, including the six that the registered rules would have withheld. The figures are in [`site/provisional.json`](site/provisional.json).
+
+| Division | Expected points share | 90% range | Rank range | Own checks |
+| --- | ---: | --- | --- | --- |
+| Premier League | 69.9% | 66.2% to 73.7% | 1 | Link removal unresolved |
+| La Liga | 57.7% | 53.4% to 62.2% | 2 to 5 | Link removal unresolved |
+| Serie A | 57.6% | 52.7% to 62.0% | 2 to 5 | Passed |
+| Bundesliga | 56.9% | 51.9% to 61.8% | 2 to 5 | Link removal unresolved |
+| Ligue 1 | 55.7% | 50.6% to 60.7% | 2 to 5 | Passed |
+| Eredivisie | 41.7% | 36.4% to 47.4% | 6 to 8 | Link removal unresolved |
+| Primeira Liga | 39.5% | 34.0% to 45.2% | 6 to 9 | Link removal unresolved |
+| Championship | 36.8% | 30.9% to 42.6% | 6 to 9 | Passed |
+| Segunda | 34.3% | 28.7% to 39.9% | 7 to 9 | Link removal unresolved |
+
+The pair rule separates 24 of the 36 pairs, and they form three groups: the Premier League, then La Liga, Serie A, the Bundesliga and Ligue 1, then the other four. No pair inside a group is separated. Every separated pair has one side ahead in at least 99.7% of draws, and no other pair goes above 91.9%. Those shares describe the model's own uncertainty and leave out the failed check.
+
+Weekly `clue` cannot replace this yet, because it only forecasts matches within a division. A new ranking model still needs its own registration, simulations and checks. Whatever it finds will replace this table.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:

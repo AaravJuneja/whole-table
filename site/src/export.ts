@@ -78,7 +78,12 @@ const schema = object({
     .refine(s => Boolean(s.licence) === Boolean(s.licenceUrl), 'Incomplete licence')).min(1),
 });
 
+const provisional = object({commit: text, draws: positive,
+  divisions: z.array(object({id, whole: absolute, rank: object({best: positive, worst: positive, of: positive}), unresolved: z.boolean()})),
+  pairs: z.array(pair)});
+
 export type Export = z.infer<typeof schema>;
+export type Provisional = z.infer<typeof provisional>;
 export type Division = Export['divisions'][number];
 export type Rated = Exclude<Division, {state: 'not_rated'}>;
 export type Placed = Extract<Division, {state: 'placed'}>;
@@ -145,6 +150,12 @@ const checkNames: Record<string, string> = {
   'starting-strength': 'Starting strength', 'direct-links': 'Direct links', 'link-removal': 'Link removal', 'calibration-cup': 'Cup calibration',
 };
 
+function validatePair(p: Export['pairs'][number]) {
+  if (p.status !== 'withheld') requireValid(p.aAhead + p.bAhead <= 1 + 1e-12 &&
+    (p.status === 'a_stronger') === (p.aAhead >= .955) && (p.status === 'b_stronger') === (p.bAhead >= .955),
+    'Pair disagrees with draw shares');
+}
+
 // A failed run may only show the statuses and figures that its own accuracy results produce.
 function validateFindings({checks, divisions, accuracy: {scores, differences, calibration, limits}}: Export) {
   requireValid(divisions.every(d => d.state === 'not_rated'), 'Findings must not place a division');
@@ -189,6 +200,20 @@ function validateFindings({checks, divisions, accuracy: {scores, differences, ca
   requireValid(checks.some(c => c.status === 'fail'), 'No failed check: build a release');
 }
 
+// The order from a failed run. It must come from the same run as the findings that explain the failure.
+export function loadProvisional(raw: unknown, {model, divisions, pairs}: Export): Provisional {
+  const data = provisional.parse(raw);
+  requireValid(data.commit === model.commit && data.draws === model.draws, 'The provisional order comes from another run');
+  requireValid(data.divisions.map(d => d.id).join() === divisions.map(d => d.id).join(), 'Provisional divisions disagree');
+  requireValid(data.pairs.map(p => `${p.a}/${p.b}`).sort().join() === pairs.map(p => `${p.a}/${p.b}`).sort().join(), 'Provisional pairs disagree');
+  for (const [i, {id, rank, unresolved}] of data.divisions.entries()) {
+    requireValid(rank.best <= rank.worst && rank.worst <= rank.of && rank.of === divisions.length, `${id}: invalid provisional rank`);
+    requireValid(unresolved === divisions[i]!.checks.some(c => c.status !== 'pass'), `${id}: wrong check status`);
+  }
+  for (const p of data.pairs) validatePair(p);
+  return data;
+}
+
 export function load(raw: unknown, kind: Export['kind']): Export {
   const data = schema.parse(raw);
   requireValid(data.kind === kind, `Expected ${kind} data, received ${data.kind}`);
@@ -229,9 +254,7 @@ export function load(raw: unknown, kind: Export['kind']): Export {
     const a = divisions.find(d => d.id === p.a), b = divisions.find(d => d.id === p.b);
     requireValid(a && b && p.a < p.b, `Invalid pair ${p.a}/${p.b}`);
     requireValid((p.status === 'withheld') === (a.state !== 'placed' || b.state !== 'placed'), 'Pair disagrees with placement');
-    if (p.status !== 'withheld') requireValid(p.aAhead + p.bAhead <= 1 + 1e-12 &&
-      (p.status === 'a_stronger') === (p.aAhead >= .955) && (p.status === 'b_stronger') === (p.bAhead >= .955),
-      'Pair disagrees with draw shares');
+    validatePair(p);
   }
   unique(data.accuracy.scores.map(s => s.group), 'forecast group');
   unique(data.accuracy.differences.map(d => d.against), 'benchmark');

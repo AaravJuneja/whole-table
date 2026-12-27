@@ -8,8 +8,8 @@ const failed = data.checks.filter(c => c.status === 'fail').length;
 const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
 const worst = Math.max(...calibration.flatMap(r => r.kind === 'third' && 'standardized' in r ? [Math.abs(r.standardized)] : []));
 ---
-<section class="block first">
-  <h2>What stopped us</h2>
+<section class="block">
+  <h2>Why it’s provisional</h2>
   <p>We went back to each July and forecast the season ahead using only earlier results. We also split every league into thirds by estimated strength at that point, not by final position. The top third went on to earn more than the model expected, and the middle third earned less.</p>
   <Thirds />
   <p class="note">A win counts as one point, a draw as half and a loss as zero. Each match gives one result per club. Gaps are in percentage points. They look small, but across thousands of matches the largest was {worst.toFixed(2)} standard deviations from the forecast. Our limit was {limits.third!.toFixed(2)}.</p>
@@ -17,15 +17,15 @@ const worst = Math.max(...calibration.flatMap(r => r.kind === 'third' && 'standa
 <section class="block">
   <h2>What held up</h2>
   <p>We also forecast {cross.matches} matches between clubs from different divisions. The model scored {cross.model.toFixed(3)}, better than Elo at {cross.elo.toFixed(3)} and simple base rates at {cross.baseRates.toFixed(3)}. Lower is better on this score, called log loss.</p>
-  <p>{words[failed]} of the {words[data.checks.length].toLowerCase()} publication checks failed. We locked the limits before scoring the forecasts, so we can’t move them now. <a href="/checks/">See every check</a> or <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#result-the-release-check-failed-26-december-2026">read the full record</a>.</p>
-  <p><strong>New experiment:</strong> We tried updating an improved model every week. It beat the original forecasts in all nine leagues, on seasons we’d already seen. It hasn’t had its own test yet, and the version that only forecasts in July failed one on older matches. <a href="/checks/#experiment">See the comparison</a>.</p>
+  <p>{words[failed]} of the {words[data.checks.length].toLowerCase()} publication checks failed. We locked the limits before scoring the forecasts, so we can’t move them now. Our rule said one failure meant no ranking at all. We later decided to show it anyway, labelled as provisional. <a href="/checks/">See every check</a> or <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#result-the-release-check-failed-26-december-2026">read the full record</a>.</p>
+  <p><strong>New experiment:</strong> We tried updating an improved model every week. It beat the original forecasts in all nine leagues, on seasons we’d already seen, and a tougher Elo rating on older ones. It only forecasts matches within a league, so it can’t improve this ranking yet. <a href="/checks/#experiment">See the comparison</a>.</p>
 </section>
 <section class="block">
   <h2>The nine leagues</h2>
   <p>This list is alphabetical. Open a league for its final table and the matches that link it to the others.</p>
   <table class="leagues"><caption>{data.season}</caption>
     <thead><tr><th scope="col">League</th><th scope="col">Country</th><th scope="col">Clubs</th><th scope="col">Links to other divisions</th></tr></thead>
-    <tbody>{data.divisions.map(d => <tr id={`division-${d.id}`}>
+    <tbody>{data.divisions.map(d => <tr>
       <th scope="row"><a href={`/leagues/${d.id}/`}><img src={`/art/scarf-${d.id}.webp`} alt={d.name} loading="lazy" width="1550" height="230" /></a></th>
       <td>{d.country}</td>
       <td><strong>{d.clubs.length}</strong><span class="mobile" aria-hidden="true"> clubs</span></td>

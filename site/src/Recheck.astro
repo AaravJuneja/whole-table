@@ -3,7 +3,8 @@
 const scores = [
   ['Original, July', 1.00426],
   ['New model, July', 1.00235],
-  ['Elo, every match day', .9955],
+  ['Simple Elo, daily', .9955],
+  ['Tuned Elo, daily', .98943],
   ['New model, weekly', .98654],
 ] as const;
 const gaps = [
@@ -23,7 +24,7 @@ const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).t
     <figcaption>Forecast score (log loss) on 10,206 league matches, 2022/23 to 2024/25. Lower is better.</figcaption>
     <div class="comparison scores">
       <div class="line labels"><span>Forecast</span><span class="scale ends" aria-hidden="true"><i>0.98</i><i>1.01</i></span><span>Score</span></div>
-      {scores.map(([label, value], i) => <div class:list={['line', {best: i === 3}]}>
+      {scores.map(([label, value], i) => <div class:list={['line', {best: i === 4}]}>
         <strong>{label}</strong>
         <svg width="100%" height="42" aria-hidden="true">
           <circle cx={place(value)} cy="21" r="7" />
@@ -33,6 +34,7 @@ const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).t
     </div>
   </figure>
   <p>The weekly forecast beat the original in <strong>all nine leagues</strong>. It also beat a simple Elo rating that updates after every match day, in all nine leagues and all three seasons.</p>
+  <p><strong>Then we built a tougher Elo.</strong> We tuned every setting on older seasons and let it learn from shots. On 17,388 matches from 2008/09 to 2011/12, the weekly model still beat it clearly, 1.028 to 1.032, and led in all four seasons. On the recent matches above its lead is too small to be sure of, and the tuned Elo did better in the Bundesliga.</p>
   <figure>
     <figcaption>Actual minus forecast, in percentage points. Closer to zero is better.</figcaption>
     <div class="comparison gaps">
@@ -50,16 +52,16 @@ const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).t
   </figure>
   <p>The original model’s biggest miss was top clubs, who did better than it expected. The weekly model closes most of that gap. It’s worse for bottom clubs, and it predicts draws too rarely.</p>
   <p><strong>The July version failed its first proper test.</strong> We locked its forecasts for 17,388 older matches in 13 other divisions, then scored them once. It beat the original, 1.044 to 1.046, but its lead over a simpler version was too small to be sure of. It was also further off for top and middle clubs. <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#july-confirmation-result-of-27-december-2026">Read the full result</a>.</p>
-  <p><strong>The weekly version hasn’t had a fair test yet.</strong> We had already seen these seasons when we chose what to try. We also replayed the real fixture dates, including postponements nobody could have known in advance. The weekly model still has to prove itself on matches nobody has looked at. It also forecasts games within a league, so it can’t tell us which league is stronger.</p>
+  <p><strong>The weekly version hasn’t had a fair test yet.</strong> We had already opened all of these seasons. We also replayed the real fixture dates, including postponements nobody could have known in advance. The weekly model still has to prove itself on matches nobody has looked at. It also forecasts games within a league, so it can’t tell us which league is stronger.</p>
   <details><summary>Could one match have made the difference?</summary>
-    <p>No. We removed each match in turn, then tried both of its other possible results. The weekly model stayed clearly ahead of Elo in all 30,618 cases. It also did in all 48,120 cases from an older set of 16,040 matches in 13 other divisions. We kept the forecasts fixed, so this tests the scoring and not the training.</p>
+    <p>No. We removed each match in turn, then tried both of its other possible results. The weekly model stayed clearly ahead of the simple Elo in all 30,618 cases. It also did in all 48,120 cases from an older set of 16,040 matches in 13 other divisions. We kept the forecasts fixed, so this tests the scoring and not the training.</p>
   </details>
   <details><summary>Why not hide one match and learn from all the others?</summary>
     <p>We tried that too. Hiding each match in turn gives a better-looking score of 0.979, but the model gets to learn from March before it forecasts October. Most of the extra gain comes early in the season, where there’s the most future to borrow from.</p>
     <p>Both methods agree that the new model beats the original approach. Our headline score only learns from the past.</p>
   </details>
   <details><summary>Where does it still lose?</summary>
-    <p>FiveThirtyEight’s club forecasts were slightly better on the 3,452 matches we could compare from 2022/23, at 0.988 against our 0.991. In the older set, Elo beat the weekly model in 3 of the 13 divisions.</p>
+    <p>FiveThirtyEight’s club forecasts were slightly better on the 3,452 matches we could compare from 2022/23, at 0.988 against our 0.991. In the older set, the simple Elo beat the weekly model in 3 of the 13 divisions.</p>
     <p>FiveThirtyEight figures calculated from its <a href="https://github.com/fivethirtyeight/data/tree/master/soccer-spi">match data</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
   </details>
   <p class="note"><a href="https://github.com/AaravJuneja/whole-table/tree/main/research">Try the experimental model</a> or <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#weekly-updates-27-december-2026">read the benchmark and sources</a>. Shots and historical league data: <a href="https://football-data.co.uk/data">Football-Data.co.uk</a>.</p>

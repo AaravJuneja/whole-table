@@ -26,13 +26,12 @@ import { data, isFindings } from '../data';
     <h2>Decide what to publish</h2>
     <p>Before scoring any forecast, we wrote down five checks. The model had to recover known strengths in simulations, score at least as well as Elo and better than simple base rates on matches between divisions, and pass two comparisons of forecast and actual points shares.</p>
     <p>One comparison looked at each top division’s clubs in UEFA matches. The other looked at league matches, with clubs split into thirds by their estimated strength each July.</p>
-    <p>It failed the second comparison. Clubs in the top third did better than forecast, and clubs in the middle did worse. We don’t know why yet, so we are keeping this run’s league estimates private.</p>
-    <p>Changing the limit now would make the check meaningless. A new model will need new simulations and its own checks. We will also have to say that we have already seen these seasons.</p>
-    </> : <>
+    <p>It failed the second comparison. Clubs in the top third did better than forecast, and clubs in the middle did worse. We don’t know why yet.</p>
+    <p>Our rule said a failure meant no ranking. After seeing the result we chose to show it anyway, marked as provisional, because it’s the best comparison we have. Changing the limit would make the check meaningless, so it still counts as failed. A new model will need new simulations and its own checks. We will also have to say that we have already seen these seasons.</p>
+    </> : null}
     <h2>Read the range</h2>
     <p>The model gives us {data.model.draws.toLocaleString('en-GB')} possible sets of strengths, called draws. The dot shows the middle estimate. The line covers the central 90% of draws. A long line means more uncertainty.</p>
     <p>We compare two leagues within each draw. One must come out ahead in at least 95.5% of draws for us to call it stronger. Otherwise we say “The results do not separate these leagues.” They could still differ. Overlap between the two lines alone cannot tell us.</p>
-    </>}
     <p><a href="/checks/">See how the forecasts performed</a> or <a href="/data/">inspect the sources</a>.</p>
   </article>
 </Layout>

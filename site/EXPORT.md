@@ -97,6 +97,8 @@ A release build stops if a release-wide check is missing, repeated, or not `"pas
 - At least one release-wide check is `"fail"`, and each forecast check must agree with the figures in `accuracy`.
 - Every division is `"not_rated"` and every pair is `"withheld"`, so the file cannot hold a strength estimate.
 
+`site/provisional.json` holds the order from that run, written by [`research/provisional.py`](../research/provisional.py). It has the run's `commit` and `draws`, a `whole` estimate, `rank` and `unresolved` flag for each division, and all 36 `pairs`. The findings build reads it, and stops if it comes from a different run. The pages label every figure from it as provisional.
+
 ## Source
 
 `{ "name", "url", "licence", "licenceUrl", "credit", "use" }`. `licence` and `licenceUrl` are absent when the source has no open licence.

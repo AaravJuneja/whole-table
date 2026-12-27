@@ -1,31 +1,37 @@
 ---
 import Layout from '../Layout.astro';
-import { data, isExample, isFindings } from '../data';
+import { data, provisional, isExample, isFindings } from '../data';
 import Findings from '../Findings.astro';
 import Ranges from '../Ranges.astro';
 
-const placed = data.divisions.filter(d => d.state === 'placed')
-  .sort((a, b) => b.figures.whole.value - a.figures.whole.value);
+const league = (d: typeof data.divisions[number]) => ({id: d.id, name: d.name, note: `${d.country} · ${d.clubs.length} clubs`, strip: data.divisions.indexOf(d) + 1});
+const rows = (provisional
+  ? provisional.divisions.map((p, i) => ({...league(data.divisions[i]!), rank: p.rank, estimate: p.whole}))
+  : data.divisions.flatMap(d => d.state === 'placed' ? [{...league(d), rank: d.rank, estimate: d.figures.whole}] : [])
+).sort((a, b) => b.estimate.value - a.estimate.value);
 const withheld = data.divisions.filter(d => d.state !== 'placed');
-const rows = placed.map(d => ({id: d.id, name: d.name, rank: d.rank, estimate: d.figures.whole,
-  note: `${d.country} · ${d.clubs.length} clubs`, strip: data.divisions.indexOf(d) + 1}));
+const open = provisional?.divisions.filter(d => d.unresolved).length;
+const name = (id: string) => data.divisions.find(d => d.id === id)!.name;
+const cleared = provisional?.divisions.filter(d => !d.unresolved).map(d => name(d.id));
 ---
-<Layout title={isFindings ? 'No order yet' : 'League strength'} cover="bend">
-  <Fragment slot="intro">{isFindings ? <>
-    <p>We tried to compare nine European leagues, counting every club from champions to last place.</p>
-    <p>Our forecasts beat Elo ratings on matches between divisions, but failed another check we set beforehand. So we are not publishing a ranking.</p>
-  </> : <>
+<Layout title={isFindings ? 'Provisional ranking' : 'League strength'} cover="bend">
+  <Fragment slot="intro">
     <p>How would each league fare against the same opponents? We give every club equal weight, from champions to last place.</p>
-    <p>These estimates are still being tested, and the ranges show how uncertain they are.</p>
-  </>}</Fragment>
-  {isFindings && <Findings />}
-  {placed.length > 0 && <section aria-label="League strength estimates">
-    <Ranges column="Division" rows={rows} caption={`${isExample ? 'Example' : 'Europe'} · ${placed.length} of ${data.divisions.length} divisions compared`} />
+    {isFindings ? <p><strong>This isn’t the final version.</strong> The model beat Elo ratings on matches between divisions, but failed one of the checks we set beforehand. This is our best answer so far, and we’re still working on it.</p>
+      : <p>These estimates are still being tested, and the ranges show how uncertain they are.</p>}
+  </Fragment>
+  {rows.length > 0 && <section aria-label="League strength estimates">
+    <Ranges column="Division" rows={rows} caption={provisional ? `Provisional · failed 1 of ${data.checks.length} checks` : `${isExample ? 'Example' : 'Europe'} · ${rows.length} of ${data.divisions.length} divisions compared`} />
+    {provisional && <>
+      <p class="note"><strong>We can separate three groups, but not the leagues inside them.</strong> The Premier League stands alone. La Liga, Serie A, the Bundesliga and Ligue 1 are too close to order. So are the Eredivisie, Primeira Liga, Championship and Segunda.</p>
+      <p class="note">Treat this as a draft. Only the {cleared!.slice(0, -1).join(', ')} and {cleared!.at(-1)} cleared every check on their own place in the table. The other {['no','one','two','three','four','five','six','seven','eight','nine'][open!]} still have one open, and a better model could move any of them.</p>
+    </>}
     <p class="note">A win counts as one point, a draw as half and a loss as zero. The middle line marks 50%, an even contest. Open a division to see which others the results can separate.</p>
     <details><summary>Why can two divisions have the same rank range?</summary>
       <p>Each model draw gives a possible order. We show the central 90% of positions for each division. We only call one stronger if it comes out ahead in at least 95.5% of the same draws. Overlapping ranges alone cannot settle that question. <a href="/method/">Read the method</a>.</p>
     </details>
   </section>}
+  {isFindings && <Findings />}
   {!isFindings && withheld.length > 0 && <section class="block">
     <h2>Outside the comparison</h2>
     {withheld.map(d => <article class="entry" id={`division-${d.id}`}>
