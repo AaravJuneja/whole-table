@@ -36,22 +36,25 @@ def enter(ratings, last, rosters, tiers, s, below):
     last.update((c, div) for div, clubs in rosters.items() for c in clubs)
 
 
-def elo(rows, tiers, settings, below=()):
+def elo(rows, tiers, settings, below=(), clubs=None):
     """Home, draw and away chances before each league match, in the order given.
 
     `rows` hold (Fixture, capped home margin, log shot ratio or None). A forecast uses results from earlier days only.
     New clubs in the divisions named in `below` mostly come down from a stronger one that `rows` leave out.
+    `clubs` adds full club lists by season and division, for a season that has only just begun.
     """
     s = {**PLAIN, **settings}
     if any(not league(f) for f, _, _ in rows):
         raise ValueError('Expected league matches')
     order = sorted(range(len(rows)), key=lambda i: (rows[i][0].season, rows[i][0].day))
     ratings, last, p = {}, {}, np.empty((len(rows), 3))
-    for _, season in groupby(order, key=lambda i: rows[i][0].season):
+    for year, season in groupby(order, key=lambda i: rows[i][0].season):
         season = list(season)
         rosters, played = defaultdict(dict), defaultdict(int)
         for f in sorted((rows[i][0] for i in season), key=lambda f: f.key):
             rosters[f.competition].update({f.home: None, f.away: None})
+        for div, names in (clubs or {}).get(year, {}).items():
+            rosters[div].update(dict.fromkeys(names))
         enter(ratings, last, rosters, tiers, s, below)
         for _, day in groupby(season, key=lambda i: rows[i][0].day):
             changes = []
