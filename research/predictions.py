@@ -1,0 +1,77 @@
+"""Write the site's match predictions from the signed batches. It never changes the record that live.py keeps."""
+
+import argparse
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from research import live
+
+
+LEAGUES = dict(E0='premier-league', E1='championship', SP1='la-liga', SP2='segunda', D1='bundesliga', I1='serie-a',
+               F1='ligue-1', P1='primeira-liga', N1='eredivisie')
+# The source shortens these. Every other name is used as it stands.
+NAMES = {
+    'ENG:Brighton': 'Brighton & Hove Albion', 'ENG:Coventry': 'Coventry City', 'ENG:Hull': 'Hull City', 'ENG:Ipswich': 'Ipswich Town',
+    'ENG:Leeds': 'Leeds United', 'ENG:Man City': 'Manchester City', 'ENG:Man United': 'Manchester United', 'ENG:Newcastle': 'Newcastle United',
+    "ENG:Nott'm Forest": 'Nottingham Forest', 'ENG:Tottenham': 'Tottenham Hotspur', 'ENG:Birmingham': 'Birmingham City',
+    'ENG:Blackburn': 'Blackburn Rovers', 'ENG:Bolton': 'Bolton Wanderers', 'ENG:Cardiff': 'Cardiff City', 'ENG:Charlton': 'Charlton Athletic',
+    'ENG:Derby': 'Derby County', 'ENG:Lincoln': 'Lincoln City', 'ENG:Norwich': 'Norwich City', 'ENG:Preston': 'Preston North End',
+    'ENG:QPR': 'Queens Park Rangers', 'ENG:Stoke': 'Stoke City', 'ENG:Swansea': 'Swansea City', 'ENG:West Brom': 'West Bromwich Albion',
+    'ENG:West Ham': 'West Ham United', 'ENG:Wolves': 'Wolverhampton Wanderers',
+    'ESP:Alaves': 'Deportivo Alavés', 'ESP:Ath Bilbao': 'Athletic Club', 'ESP:Ath Madrid': 'Atlético de Madrid', 'ESP:Betis': 'Real Betis',
+    'ESP:Celta': 'Celta Vigo', 'ESP:La Coruna': 'Deportivo La Coruña', 'ESP:Malaga': 'Málaga', 'ESP:Santander': 'Racing Santander',
+    'ESP:Sociedad': 'Real Sociedad', 'ESP:Vallecano': 'Rayo Vallecano', 'ESP:Almeria': 'Almería', 'ESP:Cadiz': 'Cádiz',
+    'ESP:Castellon': 'Castellón', 'ESP:Celta B': 'Celta Fortuna', 'ESP:Cordoba': 'Córdoba', 'ESP:Leganes': 'Leganés',
+    'ESP:Oviedo': 'Real Oviedo', 'ESP:Sociedad B': 'Real Sociedad B', 'ESP:Sp Gijon': 'Sporting Gijón', 'ESP:Valladolid': 'Real Valladolid',
+    'GER:Bayern Munich': 'Bayern München', 'GER:Dortmund': 'Borussia Dortmund', 'GER:Ein Frankfurt': 'Eintracht Frankfurt', 'GER:FC Koln': 'FC Köln',
+    'GER:Hamburg': 'Hamburger SV', 'GER:Leverkusen': 'Bayer Leverkusen', "GER:M'gladbach": 'Borussia Mönchengladbach', 'GER:Mainz': 'Mainz 05',
+    'GER:Stuttgart': 'VfB Stuttgart', 'ITA:Inter': 'Inter Milan', 'ITA:Milan': 'AC Milan', 'FRA:Paris SG': 'Paris Saint-Germain',
+    'POR:Academico Viseu': 'Académico Viseu', 'POR:Estoril': 'Estoril Praia', 'POR:Estrela': 'Estrela da Amadora', 'POR:Famalicao': 'Famalicão',
+    'POR:Guimaraes': 'Vitória Guimarães', 'POR:Maritimo': 'Marítimo', 'POR:Sp Braga': 'Braga', 'POR:Sp Lisbon': 'Sporting CP',
+    'NED:AZ Alkmaar': 'AZ', 'NED:Den Haag': 'ADO Den Haag', 'NED:For Sittard': 'Fortuna Sittard', 'NED:Nijmegen': 'NEC Nijmegen',
+    'NED:PSV Eindhoven': 'PSV', 'NED:Zwolle': 'PEC Zwolle',
+}
+
+
+def export(batches, signed, played, now):
+    """Our nine leagues' next matches and last week's, and how many matches count so far in all 22 divisions."""
+    rows = live.ledger(batches, signed, played, start='')
+    counted = [r for r in rows if r['kickoff'] >= live.START]
+    outcome = {(r['division'], r['home'], r['away'], r['forecast']['date']): r['outcome'] for r in rows if r['forecast']}
+    matches, latest = [], live.stamp(now - timedelta(days=8))
+    for batch, moment in zip(batches, signed, strict=True):
+        for m in batch['matches']:
+            known = outcome.get((m['division'], m['home'], m['away'], m['date']))
+            if moment is None or m['division'] not in LEAGUES or m['kickoff'] < latest or moment + live.SIGNED > live.moment_of(m['kickoff']):
+                continue
+            if m['kickoff'] < live.stamp(now) and known is None:  # playing now, or no result yet
+                continue
+            clock = live.moment_of(m['kickoff']).astimezone(live.LONDON)
+            matches.append(dict(league=LEAGUES[m['division']], date=clock.date().isoformat(), time=clock.strftime('%H:%M'), batch=batch['number'],
+                                home=NAMES.get(m['home'], m['home'][4:]), away=NAMES.get(m['away'], m['away'][4:]), chances=m['clue'])
+                           | ({} if known is None else {'outcome': known}))
+    matches.sort(key=lambda m: (m['date'], m['time'], m['league'], m['home']))
+    return dict(updated=live.stamp(now), goal=live.SIZE, counted=min(len(counted), live.SIZE),
+                missed=sum(r['forecast'] is None for r in counted[:live.SIZE]), matches=matches)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    batches, _ = live.load_batches(live.BRANCH)
+    signed = []
+    for batch in batches:
+        path = live.BRANCH / 'batches' / f'{batch["number"]:04d}.json'
+        bundle = live.BRANCH / 'signatures' / f'{path.stem}.jsonl'
+        signed.append(live.signed_at(path, bundle) if bundle.exists() else None)
+    latest = {}
+    for batch in batches:
+        latest[live.season(live.date.fromisoformat(batch['matches'][0]['date']))] = {k: v for k, v in batch['sources'].items() if k != 'fixtures'}
+    played = [r for year, files in latest.items() for r in live.stored(year, files)]
+    args.output.write_text(json.dumps(export(batches, signed, played, datetime.now(timezone.utc)), indent=1, ensure_ascii=False) + '\n')
+
+
+if __name__ == '__main__':
+    main()
