@@ -246,7 +246,10 @@ def conditional(net, x, start=None):
         hessian = precision
         for design, weight in ((u, p * (1-p)), (v, r * (1-r)), (w, e * (1+e))):
             hessian = hessian + design.T @ design.multiply(weight[:, None])
-        factor = splu(hessian.tocsc(), permc_spec='MMD_AT_PLUS_A', diag_pivot_thresh=0)
+        try:
+            factor = splu(hessian.tocsc(), permc_spec='MMD_AT_PLUS_A', diag_pivot_thresh=0)
+        except RuntimeError as error:  # SciPy's report of an exactly singular matrix
+            raise ArithmeticError(str(error)) from error
         diagonal = factor.U.diagonal()
         if not np.all(diagonal > 0) or not np.array_equal(factor.perm_r, factor.perm_c):
             raise ArithmeticError('Invalid precision factor')

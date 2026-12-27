@@ -8,6 +8,7 @@ import os
 import platform
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
@@ -32,7 +33,7 @@ FRESH = ('E2', 'E3', 'EC', 'SC0', 'SC1', 'SC2', 'SC3', 'D2', 'I2', 'F2', 'B1', '
 TIERS = dict(zip(CONTEXT + FRESH, (1, 2, 1, 1, 1, 3, 4, 5, 1, 2, 3, 4, 2, 2, 2, 1, 1, 1), strict=True))
 COUNTRY = dict(E='ENG', S='SCO', D='GER', I='ITA', F='FRA', B='BEL', T='TUR', G='GRE')
 ALIAS = {'Raith': 'Raith Rvs', 'Yiannina': 'Giannina', 'Kalithea': 'Kallithea'}
-COVERAGE = {DEV: (16040, 8, 49), CONFIRM: (18402, 8, 52)}  # matches, countries, division-seasons
+COVERAGE = {DEV: (16040, 8, 49), CONFIRM: (17388, 8, 52)}  # matches, countries, division-seasons
 SHOT_DIVISIONS = ('E2', 'E3', 'EC', 'SC0')
 TOLERANCE = 1e-6
 SOURCES = ('model/inputs.py', 'model/strength.py', 'research/domestic.py', 'research/decision.py',
@@ -40,8 +41,13 @@ SOURCES = ('model/inputs.py', 'model/strength.py', 'research/domestic.py', 'rese
 
 
 def write(path, value):
-    with path.open('x') as stream:
-        json.dump(value, stream, sort_keys=True, allow_nan=False)
+    """Create a file whole or not at all, and never replace one."""
+    text = json.dumps(value, sort_keys=True, allow_nan=False)
+    with tempfile.NamedTemporaryFile('w', dir=path.parent) as part:
+        part.write(text)
+        part.flush()
+        os.fsync(part.fileno())
+        os.link(part.name, path)
 
 
 def read(path, expected):
@@ -106,9 +112,18 @@ def parse(path, year, div):
         yield key, max(-3, min(3, goals[0] - goals[1])), shots
 
 
+def check_coverage(schedules, origins):
+    seasons = {(y, key[1]) for y in origins for key in schedules[y]}
+    found = sum(len(schedules[y]) for y in origins), len({COUNTRY[d[0]] for _, d in seasons}), len(seasons)
+    if found != COVERAGE[origins]:
+        raise ValueError(f'Unexpected coverage {found}')
+
+
 def prepare(folder, years, frozen):
     """The only process that opens raw CSVs. No matches or numerical observations are printed."""
     folder.mkdir(parents=True, exist_ok=True)
+    if (folder / 'prepared.json').exists():
+        raise ValueError('Already prepared')
     history = {y: [] for y in range(2000, max(years) + 1)}
     seen, membership = set(), {}
     for year, div, path in raw_files(max(years)):
@@ -119,15 +134,19 @@ def prepare(folder, years, frozen):
                 raise ValueError('Duplicate match or conflicting membership')
             seen.add(tuple(key))
             history[year].append((key, margin, shots))
-    hashes = {}
+    contents = {}
     for year in years:
         train = [(s, *r) for s in range(year - 4, year) for r in history[s]]
         targets = [(key, 1 - int(np.sign(g))) for key, g, _ in history[year]
                    if key[1] in FRESH and (key[1] != 'EC' or year >= 2007)]
         for kind, content in [('train', train), ('fixtures', [key for key, _ in targets]), ('scores', targets)]:
-            path = folder / f'{year}-{kind}.json'
-            write(path, content)
-            hashes[path.name] = digest(path)
+            contents[f'{year}-{kind}.json'] = content
+    check_coverage({y: contents[f'{y}-fixtures.json'] for y in years}, years)
+    hashes = {}
+    for file, content in contents.items():
+        (folder / file).unlink(missing_ok=True)  # left by an interrupted run
+        write(folder / file, content)
+        hashes[file] = digest(folder / file)
     write(folder / 'prepared.json', dict(frozen=frozen, files=hashes))
     return digest(folder / 'prepared.json')
 
@@ -139,7 +158,7 @@ def predict(rows, keys, year, name):
     targets = [fixture(year, k) for k in keys]
     try:
         p, thirds, hyper, gradient = forecast(train, targets, TIERS, year, name)
-    except ArithmeticError as error:
+    except (ArithmeticError, np.linalg.LinAlgError) as error:
         # A numerical failure is a recorded result. Fits are deterministic, so it is never retried.
         return dict(keys=keys, failed=str(error))
     return dict(keys=keys, third=thirds, p=p.tolist(), hyper=hyper.tolist(), gradient=gradient)
@@ -153,7 +172,8 @@ def isolated_fit(folder, hashes, year, name):
         bundle.append(read(path, hashes[path.name]))
     visible = ['/usr', sys.base_prefix, Path.home() / '.cache' / 'uv', ROOT / 'model', ROOT / 'research',
                ROOT / 'requirements-nuts.txt']
-    cmd = ['bwrap', '--unshare-all', '--die-with-parent', '--dev', '/dev', '--proc', '/proc',
+    cmd = ['bwrap', '--unshare-all', '--die-with-parent', '--clearenv',
+           '--setenv', 'OPENBLAS_NUM_THREADS', os.environ['OPENBLAS_NUM_THREADS'], '--dev', '/dev', '--proc', '/proc',
            '--symlink', 'usr/lib64', '/lib64', '--symlink', 'usr/lib', '/lib']
     for path in visible:
         cmd += ['--ro-bind', str(path), str(path)]
@@ -199,6 +219,7 @@ def score(folder, hashes, locked, origins=CONFIRM):
     schedules = {y: read(folder / f'{y}-fixtures.json', hashes[f'{y}-fixtures.json']) for y in origins}
     if any(r['keys'] != schedules[y] or len(r.get('p', r['keys'])) != len(r['keys']) for (y, _), r in forecasts.items()):
         raise ValueError('Unaligned forecast')
+    check_coverage(schedules, origins)
     failed = {v: r['failed'] for (_, v), r in forecasts.items() if 'failed' in r}
     if not (folder / 'scoring.json').exists():
         write(folder / 'scoring.json', locked)
@@ -220,8 +241,6 @@ def score(folder, hashes, locked, origins=CONFIRM):
             thirds.append([forecasts[year, 'base']['third'][c] for c in (home, away)])
             outcomes.append(outcome)
     countries = [COUNTRY[d[0]] for d in divisions]
-    if (len(years), len(set(countries)), len(set(zip(years, divisions)))) != COVERAGE[origins]:
-        raise ValueError('Unexpected coverage')
     p = {v: np.concatenate([forecasts[y, v]['p'] for y in origins]) for v in VERSIONS if v not in failed}
     result = evaluate(p, outcomes, thirds, years, divisions, countries)
     ix = np.arange(len(years))
@@ -252,7 +271,7 @@ def rehearsal(folder):
                 raise ValueError('Changed saved development forecasts')
             change = float(abs(np.load(archive)['p'] - result['p']).max())
             print(year, name, 'largest probability change', change, flush=True)
-            if change > TOLERANCE or any(result[k] != before[k] for k in ('third', 'keys')):
+            if not change <= TOLERANCE or any(result[k] != before[k] for k in ('third', 'keys')):
                 raise ValueError('Rehearsal differs from the exploratory fit')
     result = score(folder, hashes, locked, DEV)
     if result['candidate'] != 'clue' or any(result['versions'][v]['robust'] != (v == 'clue') for v in VERSIONS if v != 'base'):
@@ -261,7 +280,8 @@ def rehearsal(folder):
 
 
 def published(token):
-    """A digest counts as published once the pushed experiment record contains it."""
+    """A digest counts as published once the experiment record on GitHub contains it."""
+    subprocess.run(['git', 'fetch', '--quiet', 'origin', 'main'], cwd=ROOT, check=True)
     text = subprocess.run(['git', 'show', 'origin/main:EXPERIMENTS.md'], cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True).stdout
     if not token or token not in text:
         raise ValueError('Publish this digest in EXPERIMENTS.md first')
@@ -297,7 +317,7 @@ def main():
         if rehearsal_inputs['frozen'] != manifest(max(DEV)) or read(dev / 'results.json', proof['results'])['candidate'] != 'clue':
             raise ValueError('Rehearsal required')
         # Hashes the confirmation files without parsing them.
-        folder.mkdir(parents=True)
+        folder.mkdir(parents=True, exist_ok=True)
         write(folder / 'frozen.json', manifest(max(CONFIRM)))
         print(digest(folder / 'frozen.json'))
     elif args.step == 'prepare':

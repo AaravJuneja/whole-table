@@ -1,6 +1,7 @@
 from datetime import date
 import json
 from pathlib import Path
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -183,6 +184,52 @@ class RunnerTests(unittest.TestCase):
             fresh.score(self.folder, self.hashes, locked, self.ORIGINS)
         with self.assertRaisesRegex(ValueError, 'already started'):
             self.lock()
+
+    def test_wrong_count_stops_before_any_score_is_read(self):
+        locked = self.lock()
+        for year in self.ORIGINS:
+            (self.folder / f'{year}-scores.json').unlink()
+        with patch.object(fresh, 'COVERAGE', {self.ORIGINS: (13, 2, 4)}), self.assertRaisesRegex(ValueError, 'coverage'):
+            fresh.score(self.folder, self.hashes, locked, self.ORIGINS)
+        self.assertFalse((self.folder / 'scoring.json').exists())
+
+    def test_interrupted_prepare_resumes_and_wrong_count_writes_nothing(self):
+        origins, tmp = range(2004, 2005), tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        source, folder = Path(tmp.name) / 'E2.csv', Path(tmp.name) / 'out'
+        source.write_text('Date,HomeTeam,AwayTeam,FTHG,FTAG\n01/09/2004,A,B,2,1\n')
+        frozen = dict(raw={source.name: digest(source)})
+        with patch.multiple(fresh, raw_files=lambda last: [(2004, 'E2', source)], COVERAGE={origins: (2, 1, 1)}):
+            with self.assertRaisesRegex(ValueError, 'coverage'):
+                fresh.prepare(folder, origins, frozen)
+            self.assertEqual(list(folder.iterdir()), [])
+            fresh.COVERAGE[origins] = 1, 1, 1
+            fresh.write(folder / '2004-train.json', [])  # as an interrupted run leaves it
+            token = fresh.prepare(folder, origins, frozen)
+            files = fresh.read(folder / 'prepared.json', token)['files']
+            self.assertEqual(files, {f: digest(folder / f) for f in files})
+            with self.assertRaisesRegex(ValueError, 'Already prepared'):
+                fresh.prepare(folder, origins, frozen)
+
+    def test_a_file_is_written_whole_and_never_replaced(self):
+        path = self.folder / 'new.json'
+        with self.assertRaises(ValueError):
+            fresh.write(path, float('nan'))
+        self.assertFalse(path.exists())
+        fresh.write(path, 1)
+        with self.assertRaises(FileExistsError):
+            fresh.write(path, 2)
+        self.assertEqual(path.read_text(), '1')
+        self.assertEqual(list(self.folder.glob('tmp*')), [])
+
+    def test_a_crash_after_linking_cannot_expose_the_file_to_a_retry(self):
+        path = self.folder / 'new.json'
+        fresh.write(path, 1)
+        for name in ('new.part', 'tmpleft'):  # a second name for the same data, as a crash would leave it
+            os.link(path, self.folder / name)
+        with self.assertRaises(FileExistsError):
+            fresh.write(path, 2)
+        self.assertEqual(path.read_text(), '1')
 
     def test_failed_fit_drops_that_version_only(self):
         self.failures['clue'] = 'no convergence'
