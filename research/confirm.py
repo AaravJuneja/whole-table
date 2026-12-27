@@ -2,16 +2,21 @@
 
 import argparse
 import csv
+import fcntl
 import io
 import json
 import os
 import platform
 import subprocess
 import sys
+import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
+from functools import cache
+from hashlib import sha256
 from pathlib import Path
+from urllib.request import Request, urlopen
 
 import numpy as np
 import scipy
@@ -36,11 +41,16 @@ TOLERANCE = dict(weak=2., middle=2., strong=2., draws=1.5)
 CODE = (*SOURCES, 'research/weekly.py', 'research/elo.py', 'research/elo.json', 'research/confirm.py')
 
 
+@cache  # one run keeps the code it started with, and every fit must match it
 def identity():
     if not os.environ.get('OPENBLAS_NUM_THREADS'):
         raise ValueError('Set OPENBLAS_NUM_THREADS')
     return dict(code={file: digest(ROOT / file) for file in CODE}, python=platform.python_version(), numpy=np.__version__,
                 scipy=scipy.__version__, threads=os.environ['OPENBLAS_NUM_THREADS'], architecture=platform.machine())
+
+
+def fingerprint(value):
+    return sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
 def raw_files(scored):
@@ -52,6 +62,44 @@ def raw_files(scored):
                 yield year, div, (RAW / '2026-12-27-fresh' if year < 2012 else NEW) / name
 
 
+def records(data, div, name):
+    """Rows of one division's file. Errors name the place and never the value, because it could be a score."""
+    try:
+        text = data.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        text = data.decode('latin-1')
+    reader = csv.DictReader(io.StringIO(text))
+    for names in (['Div'], ['Date'], ['HomeTeam', 'HT'], ['AwayTeam', 'AT'], ['FTHG', 'HG'], ['FTAG', 'AG']):
+        if not set(names) & set(reader.fieldnames or ()):
+            raise ValueError(f'{name} has no {names[0]} column')
+    rows = [(i, row) for i, row in enumerate(reader, 2) if any(isinstance(v, str) and v.strip() for v in row.values())]
+    if not rows or any((row['Div'] or '').strip() != div for _, row in rows):
+        raise ValueError(f'{name} is empty or holds another division')
+    return rows
+
+
+def download():
+    """Fetch each new file once by its own address. Season zips also hold the sealed divisions."""
+    published(fingerprint(identity()['code']))
+    NEW.mkdir(exist_ok=True)
+    for _, div, path in raw_files(SCORED):
+        if path.parent != NEW:
+            continue
+        if path.exists():
+            records(path.read_bytes(), div, path.name)
+            continue
+        request = Request(f'https://www.football-data.co.uk/mmz4281/{path.stem[-4:]}/{div}.csv',
+                          headers={'User-Agent': 'WholeTableResearch/1.0 (https://github.com/AaravJuneja/whole-table)'})
+        with urlopen(request, timeout=40) as response:
+            data = response.read()
+        records(data, div, path.name)
+        partial = path.with_suffix('.part')
+        partial.write_bytes(data)
+        partial.rename(path)
+        time.sleep(1.2)
+    print(len(list(NEW.glob('*.csv'))), 'files')
+
+
 def fixture(year, key):
     day, div, home, away = key
     return Fixture(year, date.fromisoformat(day), div, 'Regular', home, away, div, div, 'nominal', 'main')
@@ -59,11 +107,9 @@ def fixture(year, key):
 
 def parse(path, year, div, aliases=ALIAS):
     """Matches as [day, division, home, away], capped home margin, log shot ratio. Also counts dropped rows."""
-    data = path.read_bytes()
-    text = data.decode('utf-8-sig' if data.startswith(b'\xef\xbb\xbf') else 'latin-1')
     last = date(year + 1, 8, 31) if year == 2019 else date(year + 1, 6, 30)
     rows, dropped = [], 0
-    for row in csv.DictReader(io.StringIO(text)):
+    for line, row in records(path.read_bytes(), div, path.name):
         cell = lambda *names: next((v for n in names if (v := (row.get(n) or '').strip())), '')
         home, away, goals = cell('HomeTeam', 'HT'), cell('AwayTeam', 'AT'), [cell('FTHG', 'HG'), cell('FTAG', 'AG')]
         if not home and not away and not any(goals):
@@ -72,16 +118,18 @@ def parse(path, year, div, aliases=ALIAS):
             dropped += 1
             continue
         day = cell('Date')
-        day = datetime.strptime(day, '%d/%m/%Y' if len(day.split('/')[-1]) == 4 else '%d/%m/%y').date()
-        goals = [int(g) for g in goals]
-        if home == away or min(goals) < 0 or not date(year, 7, 1) <= day <= last:
-            raise ValueError(f'Invalid match in {path.name}')
         shots = [cell('HS'), cell('AS')]
+        try:
+            day = datetime.strptime(day, '%d/%m/%Y' if len(day.split('/')[-1]) == 4 else '%d/%m/%y').date()
+            goals, shots = [int(g) for g in goals], [float(s) for s in shots] if all(shots) else None
+        except ValueError:
+            raise ValueError(f'Unreadable date, goals or shots in {path.name}, row {line}') from None
+        if home == away or min(goals) < 0 or not date(year, 7, 1) <= day <= last:
+            raise ValueError(f'Invalid match in {path.name}, row {line}')
         ratio = None
-        if all(shots):
-            shots = [float(s) for s in shots]
+        if shots:
             if min(shots) < 0 or not all(s.is_integer() for s in shots):
-                raise ValueError(f'Invalid shots in {path.name}')
+                raise ValueError(f'Invalid shots in {path.name}, row {line}')
             if sum(shots):
                 ratio = float(np.log((shots[0] + .5) / (shots[1] + .5)))
         clubs = [f'{COUNTRY[div[0]]}:{aliases.get(c, c)}' for c in (home, away)]
@@ -96,9 +144,18 @@ def parse(path, year, div, aliases=ALIAS):
 
 
 def load(scored, aliases=ALIAS):
-    seasons, dropped, keys, membership = defaultdict(list), {}, set(), {}
+    """All matches by season, and what each file held."""
+    seasons, counts, keys, membership, ends = defaultdict(list), {}, set(), {}, {}
     for year, div, path in raw_files(scored):
-        rows, dropped[path.name] = parse(path, year, div, aliases)
+        rows, dropped = parse(path, year, div, aliases)
+        if not rows:
+            raise ValueError(f'No matches in {path.name}')
+        counts[path.name] = dict(matches=len(rows), **dropped)
+        first, last = min(r[0][0] for r in rows), max(r[0][0] for r in rows)
+        # Elo replays whole seasons in turn, so two seasons of one country must not overlap.
+        if first <= ends.get((year - 1, COUNTRY[div[0]]), ''):
+            raise ValueError(f'{path.name} starts before the last season ended')
+        ends[year, COUNTRY[div[0]]] = max(last, ends.get((year, COUNTRY[div[0]]), ''))
         for row in rows:
             pair = year, div, *row[0][2:], row[0][0]
             if pair in keys or any(membership.setdefault((year, c), div) != div for c in row[0][2:]):
@@ -107,12 +164,12 @@ def load(scored, aliases=ALIAS):
         seasons[year].extend(rows)
     for rows in seasons.values():
         rows.sort(key=lambda r: r[0])
-    return dict(seasons), dropped
+    return dict(seasons), counts
 
 
 def audit(scored):
     """Structure and club names only. No score, shot count or anything derived from them is printed."""
-    seasons, dropped = load(scored)
+    seasons, counts = load(scored)
     names, where = defaultdict(set), defaultdict(set)
     for year, rows in seasons.items():
         for div in FRESH:
@@ -122,7 +179,8 @@ def audit(scored):
                 for c in clubs:
                     names[c].add(year)
                     where[c].add(div)
-                gone = dropped[f'{div}-{year % 100:02d}{(year + 1) % 100:02d}.csv']
+                gone = {k: v for k, v in counts[f'{div}-{year % 100:02d}{(year + 1) % 100:02d}.csv'].items() if k != 'matches'}
+                gone['fewer than home and away'] = len(part) < len(clubs) * (len(clubs) - 1)
                 print(year, div, len(part), 'matches', len(clubs), 'clubs', sum(r[2] is not None for r in part), 'with shots',
                       min(r[0][0] for r in part), max(r[0][0] for r in part), *(f'{k} {v}' for k, v in gone.items() if v))
     for c in sorted(names):
@@ -198,17 +256,22 @@ def seal(path, token, make):
     """Write a result once. A second run reuses it, including a recorded failure."""
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        write(path, dict(token=token, **make()))
+        result = make()
+        write(path, dict(token=token, sha=fingerprint(result), **result))
     result = json.loads(path.read_text())
-    if result.pop('token') != token:
-        raise ValueError(f'{path.name} belongs to another run')
+    if result.pop('token') != token or result.pop('sha') != fingerprint(result):
+        raise ValueError(f'{path.name} changed or belongs to another run')
     return result
 
 
 def prepare(folder, scored, frozen, aliases=ALIAS):
+    if (folder / 'prepared.json').exists():
+        raise ValueError('Already prepared')
     if {p.name: digest(p) for *_, p in raw_files(scored)} != frozen['raw']:
         raise ValueError('Source changed')
-    seasons, _ = load(scored, aliases)
+    seasons, counts = load(scored, aliases)
+    if counts != frozen['counts']:
+        raise ValueError('Match counts differ from the audit')
     folder.mkdir(parents=True, exist_ok=True)
     hashes = {}
     for year, rows in seasons.items():
@@ -257,11 +320,15 @@ def lock(folder, token, scored, fit=sandbox, jobs=1):
     ratings = json.loads((ROOT / 'research' / 'elo.json').read_text())
     rows = [(fixture(y, k), g, s) for y in sorted(seasons) for k, g, s in seasons[y]]
     for name in ('elo', 'elo_18'):
-        p = elo(rows, TIERS, ratings[name], BELOW if name == 'elo' else ())
+        try:
+            p = elo(rows, TIERS, ratings[name], BELOW if name == 'elo' else ())
+        except ArithmeticError:
+            p = np.full((len(rows), 3), np.nan)
         at = {(f.season, *f.key): i for i, (f, _, _) in enumerate(rows)}
         for year in scored:
             index = [at[year, *fixture(year, r[0]).key] for r in eligible(year, seasons[year])]
-            seal(sealed / f'{year}-{name}.json', token, lambda: dict(p=p[index].tolist()))
+            valid = np.isfinite(p[index]).all() and (p[index] > 0).all()
+            seal(sealed / f'{year}-{name}.json', token, lambda: dict(p=p[index].tolist()) if valid else dict(failed='Invalid probabilities'))
     content = dict(prepared=token, forecasts={p.name: digest(p) for p in sorted(sealed.iterdir())})
     if not (folder / 'locked.json').exists():
         write(folder / 'locked.json', content)
@@ -270,25 +337,30 @@ def lock(folder, token, scored, fit=sandbox, jobs=1):
     return digest(folder / 'locked.json')
 
 
-def collect(folder, locked, scored):
-    """The locked forecasts in fixture order, or the failures that stop the test."""
+def sealed_forecasts(folder, locked):
+    """The locked files, and the failures that stop the test. The earlier Elo decides nothing, so it can't stop it."""
     content = read(folder / 'locked.json', locked)
     saved = {name: read(folder / 'forecasts' / name, sha) for name, sha in content['forecasts'].items()}
-    failed = {name: r['failed'] for name, r in saved.items() if 'failed' in r}
-    if failed:
-        return None, None, failed
-    seasons = seasons_of(folder, content['prepared'])
+    return content['prepared'], saved, {name: r['failed'] for name, r in saved.items() if 'failed' in r and 'elo_18' not in name}
+
+
+def collect(folder, locked, scored):
+    """The locked forecasts in fixture order, with the matches."""
+    prepared, saved, _ = sealed_forecasts(folder, locked)
+    seasons = seasons_of(folder, prepared)
     parts, rows = defaultdict(list), []
     for year in scored:
         targets = eligible(year, seasons[year])
         rows += [(year, *r) for r in targets]
         for name in ('july', 'elo', 'elo_18'):
-            parts[name] += saved[f'{year}-{name}.json']['p']
+            parts[name] += saved[f'{year}-{name}.json'].get('p', [])
         for name in ('clue', 'base'):
             parts[name] += [p for f in sorted(saved) if f.startswith(f'{year}-{name}-') and 'settings' not in f for p in saved[f]['p']]
+    if len(parts['elo_18']) != len(rows):
+        del parts['elo_18']  # failed, so reported as missing
     if any(len(p) != len(rows) for p in parts.values()):
         raise ValueError('Unaligned forecasts')
-    return {name: np.array(p) for name, p in parts.items()}, rows, {}
+    return {name: np.array(p) for name, p in parts.items()}, rows
 
 
 def mean_gains(delta, y, countries):
@@ -307,6 +379,13 @@ def interval(values):
     """Mean of the season values with a 90% t interval. Its lower end is the one-sided 95% bound."""
     half = student.ppf(.95, len(values) - 1) * np.std(values, ddof=1) / len(values)**.5
     return float(np.mean(values)), float(np.mean(values) - half), float(np.mean(values) + half)
+
+
+def clustered(values, keys):
+    """Standard error of the mean when matches in one cluster move together."""
+    _, label = np.unique(np.column_stack([np.asarray(k).astype(str) for k in keys]), axis=0, return_inverse=True)
+    sums = np.bincount(label.ravel(), values - values.mean())
+    return float((len(sums) / (len(sums) - 1) * (sums**2).sum())**.5 / len(values))
 
 
 def calibration(p, y, seasons):
@@ -350,18 +429,24 @@ def judge(p, y, seasons, countries):
 def score(folder, locked, scored):
     if (folder / 'results.json').exists():
         raise ValueError('Already scored')
-    p, rows, failed = collect(folder, locked, scored)
-    if failed:
-        # The outcomes stay unread by the scorer, so these seasons remain unused.
+    failed = sealed_forecasts(folder, locked)[2]
+    if failed:  # no outcome has been read, so these seasons remain unused
         return dict(failed=failed, passed=None)
     if not (folder / 'scoring.json').exists():
         write(folder / 'scoring.json', locked)
     if json.loads((folder / 'scoring.json').read_text()) != locked:
         raise ValueError('Scoring began with other forecasts')
+    p, rows = collect(folder, locked, scored)
     y = [1 - int(np.sign(margin)) for _, _, margin, _ in rows]
     seasons, divisions = np.array([r[0] for r in rows]), np.array([r[1][1] for r in rows])
-    result = judge(p, y, seasons, [COUNTRY[d[0]] for d in divisions])
+    countries = np.array([COUNTRY[d[0]] for d in divisions])
+    result = judge(p, y, seasons, countries)
     losses = {name: -np.log(q[np.arange(len(y)), y]) for name, q in p.items()}
+    for name, against in result['against'].items():
+        gain = losses[name] - losses['clue']
+        against['by_division'] = {str(d): float(gain[divisions == d].mean()) for d in FRESH if (divisions == d).any()}
+        against['standard_error'] = {label: clustered(gain, keys) for label, keys in
+                                     (('division-season', [divisions, seasons]), ('country-season', [countries, seasons]), ('season', [seasons]))}
     parts = {**{str(d): divisions == d for d in FRESH}, 'to 2016/17': seasons < 2017, 'from 2017/18': seasons >= 2017}
     result['log_loss_by_part'] = {k: dict(matches=int(m.sum()), **{n: float(v[m].mean()) for n, v in losses.items()})
                                   for k, m in parts.items() if m.any()}
@@ -371,7 +456,7 @@ def score(folder, locked, scored):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('step', choices=['rehearse', 'audit', 'freeze', 'prepare', 'lock', 'score', 'worker'])
+    parser.add_argument('step', choices=['rehearse', 'download', 'audit', 'freeze', 'prepare', 'lock', 'score', 'worker'])
     parser.add_argument('token', nargs='?', help='SHA-256 printed by the step before')
     parser.add_argument('--jobs', type=int, default=1)
     args = parser.parse_args()
@@ -380,18 +465,24 @@ def main():
         if LOCAL.exists():
             raise ValueError('Private files visible to the fit')
         print(json.dumps(dict(work(**json.load(sys.stdin)), identity=identity()), allow_nan=False))
-    elif args.step == 'rehearse':
+        return
+    RUN.mkdir(exist_ok=True)
+    gate = (RUN / 'running').open('w')
+    fcntl.flock(gate, fcntl.LOCK_EX | fcntl.LOCK_NB)  # one step at a time
+    if args.step == 'rehearse':
         folder = RUN / 'rehearsal'
-        frozen = dict(identity=identity(), raw={p.name: digest(p) for *_, p in raw_files(REHEARSED)})
+        frozen = dict(identity=identity(), raw={p.name: digest(p) for *_, p in raw_files(REHEARSED)}, counts=load(REHEARSED)[1])
         token = digest(folder / 'prepared.json') if (folder / 'prepared.json').exists() else prepare(folder, REHEARSED, frozen)
         if read(folder / 'prepared.json', token)['frozen'] != frozen:
             raise ValueError('Code or files changed since this rehearsal began')
         print(json.dumps(score(folder, lock(folder, token, REHEARSED, jobs=args.jobs), REHEARSED), indent=2))
+    elif args.step == 'download':
+        download()
     elif args.step == 'audit':
         audit(SCORED)
     elif args.step == 'freeze':
         folder.mkdir(parents=True, exist_ok=True)
-        write(folder / 'frozen.json', dict(identity=identity(), raw={p.name: digest(p) for *_, p in raw_files(SCORED)}))
+        write(folder / 'frozen.json', dict(identity=identity(), raw={p.name: digest(p) for *_, p in raw_files(SCORED)}, counts=load(SCORED)[1]))
         print(digest(folder / 'frozen.json'))
     elif args.step == 'prepare':
         frozen = read(folder / 'frozen.json', args.token)

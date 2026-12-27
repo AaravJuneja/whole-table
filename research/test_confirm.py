@@ -30,6 +30,23 @@ def direct(**task):
     return confirm.work(**task)
 
 
+class DownloadTests(unittest.TestCase):
+    def test_only_the_named_division_is_kept_and_only_after_publishing(self):
+        def reply(request, timeout):
+            div = request.full_url.split('/')[-1][:-4]
+            body = b'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG\r\n%s,1\r\n,\r\n' % (b'E0' if div == 'G1' else div.encode())
+            return mock.MagicMock(__enter__=lambda s: mock.Mock(read=lambda: body))
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(confirm, 'NEW', Path(folder)), \
+                mock.patch.object(confirm, 'urlopen', side_effect=reply) as web, mock.patch.object(confirm.time, 'sleep'):
+            with mock.patch.object(confirm, 'published', side_effect=ValueError), self.assertRaises(ValueError):
+                confirm.download()
+            web.assert_not_called()
+            with mock.patch.object(confirm, 'published'), self.assertRaisesRegex(ValueError, 'G1-1213.csv is empty or holds another division'):
+                confirm.download()
+            self.assertEqual({p.name for p in Path(folder).iterdir()}, {f'{d}-1213.csv' for d in confirm.FRESH if d != 'G1'})
+
+
 class ForecastTests(unittest.TestCase):
     def setUp(self):
         rng = np.random.default_rng(4)
@@ -71,7 +88,7 @@ class ForecastTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(confirm, 'raw_files', return_value=[]), \
                 mock.patch.object(confirm, 'load', return_value=(self.seasons, {})):
             folder = Path(folder)
-            token = confirm.prepare(folder, (2012,), dict(raw={}))
+            token = confirm.prepare(folder, (2012,), dict(raw={}, counts={}))
             calls = []
             def broken(**task):
                 calls.append(task['kind'])
@@ -82,12 +99,18 @@ class ForecastTests(unittest.TestCase):
                 confirm.lock(folder, token, (2012,), broken)
             locked = confirm.lock(folder, token, (2012,), direct)
             self.assertEqual(confirm.lock(folder, token, (2012,), broken), locked)
-            p, rows, failed = confirm.collect(folder, locked, (2012,))
-            self.assertEqual((len(rows), failed, {len(q) for q in p.values()}), (30, {}, {30}))
+            p, rows = confirm.collect(folder, locked, (2012,))
+            self.assertEqual((len(rows), confirm.sealed_forecasts(folder, locked)[2], {len(q) for q in p.values()}), (30, {}, {30}))
+            with self.assertRaisesRegex(ValueError, 'Already prepared'):
+                confirm.prepare(folder, (2012,), dict(raw={}, counts={}))
+            path = next((folder / 'forecasts').glob('2012-clue-0*.json'))
+            path.write_text(path.read_text().replace('"p": [[0.', '"p": [[0.1', 1))
+            with self.assertRaisesRegex(ValueError, 'changed or belongs'):
+                confirm.lock(folder, token, (2012,), direct)
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(confirm, 'raw_files', return_value=[]), \
                 mock.patch.object(confirm, 'load', return_value=(self.seasons, {})):
             folder = Path(folder)
-            token = confirm.prepare(folder, (2012,), dict(raw={}))
+            token = confirm.prepare(folder, (2012,), dict(raw={}, counts={}))
             locked = confirm.lock(folder, token, (2012,), lambda **t: dict(failed='x') if t['version'] == 'base' else direct(**t))
             result = confirm.score(folder, locked, (2012,))
             self.assertIsNone(result['passed'])
@@ -107,6 +130,24 @@ class ParserTests(unittest.TestCase):
         self.assertAlmostEqual(rows[0][2], np.log(9.5 / 4.5))
         self.assertIsNone(rows[1][2])
         self.assertEqual(dropped, dict(incomplete=2, late_club=0))
+
+    def test_a_bad_file_stops_the_run_without_showing_its_values(self):
+        with self.assertRaisesRegex(ValueError, 'x.csv, row 2') as error:
+            self.rows('E2,10/08/13,,A,B,2-1,0,9,4\n')
+        self.assertNotIn('2-1', str(error.exception))
+        with self.assertRaisesRegex(ValueError, 'no FTAG column'):
+            confirm.records(b'Div,Date,HomeTeam,AwayTeam,FTHG,AwayScore\nG1,1,A,B,1,0\n', 'G1', 'x.csv')
+        with self.assertRaisesRegex(ValueError, 'another division'):
+            confirm.records(b'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG\nE0,1,A,B,1,0\n', 'E2', 'x.csv')
+
+    def test_seasons_of_one_country_cannot_overlap(self):
+        files = [(2019, 'I2', Path('I2-1920.csv')), (2020, 'I2', Path('I2-2021.csv'))]
+        def parse(path, year, div, aliases):
+            day = '2020-08-20' if year == 2019 else '2020-08-15'
+            return [([day, div, 'ITA:A', 'ITA:B'], 1, None)], dict(incomplete=0, late_club=0)
+        with mock.patch.object(confirm, 'raw_files', return_value=files), mock.patch.object(confirm, 'parse', side_effect=parse), \
+                self.assertRaisesRegex(ValueError, 'starts before'):
+            confirm.load((2020,))
 
     def test_only_2019_may_finish_after_june(self):
         self.assertEqual(len(self.rows('E2,15/07/2020,,A,B,1,0,,\nE2,15/09/2019,,B,A,1,0,,\n', 2019)[0]), 2)
