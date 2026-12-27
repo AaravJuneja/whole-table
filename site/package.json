@@ -7,6 +7,7 @@
     "build": "node build.ts example",
     "release": "node build.ts release",
     "findings": "node build.ts findings",
+    "deploy": "node deploy.ts",
     "test": "bun test",
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro check"
   },

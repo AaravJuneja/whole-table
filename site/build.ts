@@ -1,4 +1,6 @@
-import { readFileSync, readdirSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { brotliCompressSync, constants } from 'node:zlib';
 import { load, loadProvisional } from './src/export.ts';
 import { example } from './example.ts';
 import { covers } from './src/posters.ts';
@@ -12,26 +14,64 @@ const input = file ? JSON.parse(readFileSync(file, 'utf8')) : example();
 const data = load(input, kind);
 const provisional = kind === 'findings' ? loadProvisional(JSON.parse(readFileSync(new URL('provisional.json', import.meta.url), 'utf8')), data) : null;
 
+// The fonts only hold these and plain English characters.
+const characters = readFileSync(new URL('characters.txt', import.meta.url), 'utf8');
+
+// Browsers keep artwork, fonts and styles for a year, so every link to one carries a version of its contents.
+const versions = new Map<string, string>();
+function versioned(path: string): string {
+  if (!versions.has(path)) {
+    if (path.endsWith('.css')) {
+      // Do the files a stylesheet names first, so changing one changes the stylesheet's version too.
+      writeFileSync(`dist${path}`, readFileSync(`dist${path}`, 'utf8')
+        .replace(/(?<=[("'])[\w./-]+\.(?:avif|webp|svg|woff2)(?=[)"'])/g, target => versioned(new URL(target, `https://site${path}`).pathname)));
+    }
+    versions.set(path, createHash('sha256').update(readFileSync(`dist${path}`)).digest('hex').slice(0, 10));
+  }
+  return `${path}?v=${versions.get(path)}`;
+}
+
 process.env.ASTRO_TELEMETRY_DISABLED = '1';
 const { build } = await import('astro');
 try {
   // Pass the validated snapshot to the templates once. Never copy the export to dist.
   await build({vite: {define: {__WHOLE_TABLE__: JSON.stringify(data), __PROVISIONAL__: JSON.stringify(provisional)}}});
-  const required = new Set(['_headers', 'index.html', 'method/index.html', 'data/index.html', '404.html',
+  const required = new Set(['_headers', 'index.html', 'method/index.html', 'data/index.html',
     'checks/index.html', 'posters/index.html', 'versus/index.html', 'predictions/index.html',
     ...data.pairs.map(({a,b}) => `versus/${a}/${b}/index.html`),
-    ...covers.flatMap(c => [`posters/${c}/index.html`, `art/${c}.css`, `art/${c}-print.webp`]),
-    ...(kind === 'findings' ? data.divisions.flatMap(d => [`art/scarf-${d.id}.webp`, `art/logo-${d.id}.svg`]) : []),
-    'art/leather.webp', 'art/dust.webp', 'art/motion.css', 'fonts/barlowcondensed0.ttf', 'fonts/barlowcondensed.txt',
-    'fonts/dmsans0.ttf', 'fonts/dmsans1.ttf', 'fonts/dmsans.txt',
+    ...covers.flatMap(c => [`posters/${c}/index.html`, `art/${c}.css`, `art/${c}-print.avif`, `art/${c}-print.webp`]),
+    ...(kind === 'findings' ? data.divisions.flatMap(d => [`art/logo-${d.id}.svg`,
+      ...['.avif', '.webp', '-1240.avif', '-1240.webp'].map(end => `art/scarf-${d.id}${end}`)]) : []),
+    'speculation.json', 'art/leather-96.webp', 'art/leather-440.webp', 'art/leather-768.avif', 'art/leather-768.webp',
+    'art/dust.avif', 'art/dust.webp', 'art/motion.css',
+    'fonts/barlowcondensed0.woff2', 'fonts/barlowcondensed.txt',
+    'fonts/dmsans0.woff2', 'fonts/dmsans1.woff2', 'fonts/dmsans.txt',
     ...data.divisions.map(d => `leagues/${d.id}/index.html`)]);
   for (const path of readdirSync('dist', {recursive: true, encoding: 'utf8'})) {
     if (/^(?:_astro|fonts|data|method|checks|art|predictions|versus(?:\/[\w-]+){0,2}|(?:posters|leagues)(?:\/[\w-]+)?)$/.test(path)) continue;
-    if (!required.delete(path) && !/^_astro\/[\w.-]+\.[\w-]+\.(woff2|css)$/.test(path) && !/^(?:fonts\/[\w-]+\.txt|art\/(?:scarf-[\w-]+|knit\d)\.webp|art\/logo-[\w-]+\.svg)$/.test(path)) {
+    if (!required.delete(path) && !/^_astro\/[\w.-]+\.[\w-]+\.(woff2|css)$/.test(path) && !/^(?:fonts\/[\w-]+\.txt|art\/(?:scarf-[\w-]+|knit\d)\.(?:avif|webp)|art\/logo-[\w-]+\.svg)$/.test(path)) {
       throw new Error(`Unexpected public file: ${path}`);
     }
     if (path.endsWith('.html') && /<script\b|<style\b|\sstyle=/i.test(readFileSync(`dist/${path}`, 'utf8'))) {
       throw new Error(`Script or inline style in ${path}`);
+    }
+    if (path.endsWith('.html') && /<img\b[^>]*\.avif/.test(readFileSync(`dist/${path}`, 'utf8'))) {
+      throw new Error(`Image without a WebP fallback in ${path}`);
+    }
+    if (path.endsWith('.html')) {
+      const text = readFileSync(`dist/${path}`, 'utf8').replace(/&#(x?)([\da-f]+);/gi, (_, hex, code) => String.fromCodePoint(parseInt(code, hex ? 16 : 10)));
+      const missing = [...new Set(text)].filter(c => c > '~' && !characters.includes(c));
+      if (missing.length) throw new Error(`The fonts lack ${missing.join(' ')} in ${path}. Add it to characters.txt and run uv run optimize.py`);
+    }
+    if (path.endsWith('.css')) versioned(`/${path}`);
+    if (path.endsWith('.html')) {
+      writeFileSync(`dist/${path}`, readFileSync(`dist/${path}`, 'utf8')
+        .replace(/(?<=["\s,])\/(?:art|fonts|_astro)\/[\w.-]+\.(?:avif|webp|svg|woff2|css)(?=["\s,])/g, versioned));
+    }
+    if (/\.(?:html|css)$/.test(path)) {
+      const file = readFileSync(`dist/${path}`);
+      writeFileSync(`dist/${path}.br`, brotliCompressSync(file, {params: {
+        [constants.BROTLI_PARAM_SIZE_HINT]: file.length, [constants.BROTLI_PARAM_LGWIN]: 22}}));
     }
   }
   if (required.size) throw new Error(`Missing files: ${[...required].join(', ')}`);
