@@ -139,7 +139,7 @@ def describe(snapshots):
     lines = [
         f'# Live football results: {SEASON_LABEL}', '',
         f'[OpenLigaDB](https://www.openligadb.de) community data, licensed under [ODbL 1.0]({LICENSE}).',
-        'GitHub Actions checks for updates daily. These snapshots have not been reconciled for rankings.',
+        'GitHub Actions checks for updates every three hours. These snapshots have not been reconciled for rankings.',
         f'[Report a problem]({REPORT}) · [View refresh runs]({REPOSITORY}/actions/workflows/refresh-results.yml)', '',
         '| Competition | Fixtures | With a 90-minute score | Flagged | Latest scored fixture (UTC) |',
         '| --- | ---: | ---: | ---: | --- |',
