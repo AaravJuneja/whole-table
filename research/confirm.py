@@ -26,7 +26,7 @@ from model.inputs import Fixture, digest
 from research.decision import scenarios
 from research.domestic import VERSIONS, Domestic, forecast
 from research.elo import elo
-from research.fresh import ALIAS, COUNTRY, FRESH, LOCAL, RAW, ROOT, SOURCES, TIERS, published, read, write
+from research.fresh import ALIAS as KNOWN, COUNTRY, FRESH, LOCAL, RAW, ROOT, SOURCES, TIERS, published, read, write
 from research.weekly import probabilities
 
 
@@ -35,6 +35,8 @@ SCORED = (*range(2012, 2019), *range(2022, 2026))
 REHEARSED = tuple(range(2008, 2012))
 NEW = RAW / 'weekly-confirmation'
 BELOW = ('E2', 'D2', 'I2', 'F2')
+ALIAS = {**KNOWN, 'Telford United': 'AFC Telford United', 'FC Edinburgh': 'Edinburgh City', 'Mouscron-Peruwelz': 'Mouscron',
+         'OFI Crete': 'OFI', 'Osmanlispor': 'Ankaraspor'}
 OPPONENTS = ('base', 'july', 'elo')
 MINIMUM = .0005
 TOLERANCE = dict(weak=2., middle=2., strong=2., draws=1.5)
