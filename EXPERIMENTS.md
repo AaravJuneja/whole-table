@@ -2273,3 +2273,15 @@ The code is [`research/confirm.py`](https://github.com/AaravJuneja/whole-table/b
 | `research/elo.json` | `d8ddfac22ec91658a8c1f558a68fb31a37ca64910f77c1c34202ceb40f88396d` |
 | Rehearsal, locked forecasts | `619fceae540774e90b0fff945a27cee685dd0c5cb6c25ab75f6e0d8165de9b2d` |
 | Rehearsal, results | `08e9dbc5a06b8a951f94b25c565d558cef659e049001b1c8beb61878539296e5` |
+
+#### Changes made while reading the files
+
+**28 December 2026, during the download.** It stopped at Turkey 2013/14 (`T1-1314.csv`). The file has 306 rows for the division, and one more that holds a single betting value and no division, date, clubs or goals. We looked only at which cells were filled. Rows like that are now ignored. The downloader also keeps going after an odd file and lists them all at the end, instead of stopping at the first. It had saved 24 files by then.
+
+We rehearsed again, with identical forecasts and results. The new code is at commit `6c1719d92f55fccf8c7b5e1cbd712ea706e5d57f`:
+
+| What | SHA-256 |
+| --- | --- |
+| All the test's code | `691f68ff4f2671b9f88d25e82829d53fbcc39fcee9d8ca4a900968b2fc259772` |
+| `research/confirm.py` | `53c3c43a77b433211c5c8faabdea93c4a1d4128c7a7907d85609fe22704dece9` |
+| Rehearsal, locked forecasts | `5b936f71a0f5342fc9046b55f8f4792551f8e25093e5d5824d43341eb3db1c40` |
