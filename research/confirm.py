@@ -69,10 +69,12 @@ def records(data, div, name):
     except UnicodeDecodeError:
         text = data.decode('latin-1')
     reader = csv.DictReader(io.StringIO(text))
-    for names in (['Div'], ['Date'], ['HomeTeam', 'HT'], ['AwayTeam', 'AT'], ['FTHG', 'HG'], ['FTAG', 'AG']):
+    needed = ['Div'], ['Date'], ['HomeTeam', 'HT'], ['AwayTeam', 'AT'], ['FTHG', 'HG'], ['FTAG', 'AG']
+    for names in needed:
         if not set(names) & set(reader.fieldnames or ()):
             raise ValueError(f'{name} has no {names[0]} column')
-    rows = [(i, row) for i, row in enumerate(reader, 2) if any(isinstance(v, str) and v.strip() for v in row.values())]
+    # Some files end with a stray betting value on an otherwise empty row.
+    rows = [(i, row) for i, row in enumerate(reader, 2) if any((row.get(n) or '').strip() for names in needed for n in names)]
     if not rows or any((row['Div'] or '').strip() != div for _, row in rows):
         raise ValueError(f'{name} is empty or holds another division')
     return rows
@@ -82,6 +84,7 @@ def download():
     """Fetch each new file once by its own address. Season zips also hold the sealed divisions."""
     published(fingerprint(identity()['code']))
     NEW.mkdir(exist_ok=True)
+    odd = []
     for _, div, path in raw_files(SCORED):
         if path.parent != NEW:
             continue
@@ -92,12 +95,18 @@ def download():
                           headers={'User-Agent': 'WholeTableResearch/1.0 (https://github.com/AaravJuneja/whole-table)'})
         with urlopen(request, timeout=40) as response:
             data = response.read()
-        records(data, div, path.name)
+        time.sleep(1.2)
+        try:
+            records(data, div, path.name)
+        except ValueError as error:
+            odd.append(str(error))
+            continue
         partial = path.with_suffix('.part')
         partial.write_bytes(data)
         partial.rename(path)
-        time.sleep(1.2)
     print(len(list(NEW.glob('*.csv'))), 'files')
+    if odd:
+        raise ValueError('Not saved: ' + '; '.join(odd))
 
 
 def fixture(year, key):

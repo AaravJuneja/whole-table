@@ -34,7 +34,7 @@ class DownloadTests(unittest.TestCase):
     def test_only_the_named_division_is_kept_and_only_after_publishing(self):
         def reply(request, timeout):
             div = request.full_url.split('/')[-1][:-4]
-            body = b'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG\r\n%s,1\r\n,\r\n' % (b'E0' if div == 'G1' else div.encode())
+            body = b'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG\r\n%s,1\r\n,\r\n,,,,,,2.5\r\n' % (b'E0' if div == 'G1' else div.encode())
             return mock.MagicMock(__enter__=lambda s: mock.Mock(read=lambda: body))
 
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(confirm, 'NEW', Path(folder)), \
@@ -44,7 +44,7 @@ class DownloadTests(unittest.TestCase):
             web.assert_not_called()
             with mock.patch.object(confirm, 'published'), self.assertRaisesRegex(ValueError, 'G1-1213.csv is empty or holds another division'):
                 confirm.download()
-            self.assertEqual({p.name for p in Path(folder).iterdir()}, {f'{d}-1213.csv' for d in confirm.FRESH if d != 'G1'})
+            self.assertEqual({p.name for p in Path(folder).iterdir()}, {f.name for y, d, f in confirm.raw_files(confirm.SCORED) if y >= 2012 and d != 'G1'})
 
 
 class ForecastTests(unittest.TestCase):
