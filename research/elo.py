@@ -10,17 +10,17 @@ from .domestic import league
 
 
 NAMES = ('step', 'home', 'slope', 'threshold', 'margin', 'early', 'carry', 'entrant', 'mover',
-         'shot_step', 'shot_home', 'shot_slope')
+         'shot_step', 'shot_home', 'shot_slope', 'relegated')
 TIER_GAP = 150 / 174
 PLAIN = dict(step=15 / 174, home=65 / 174, slope=.86, threshold=.61, margin=.6, early=0., carry=1., entrant=-40 / 174,
-             mover=0., shot_step=0., shot_home=.2, shot_slope=.5)
+             mover=0., shot_step=0., shot_home=.2, shot_slope=.5, relegated=-40 / 174)
 
 
 def logistic(x):
     return 1 / (1 + exp(-max(-30., min(30., x))))
 
 
-def enter(ratings, last, rosters, tiers, s):
+def enter(ratings, last, rosters, tiers, s, below):
     """Carry ratings over the summer, relative to the returning members of each division."""
     updated = {}
     for div, clubs in rosters.items():
@@ -28,7 +28,7 @@ def enter(ratings, last, rosters, tiers, s):
         mean = sum(ratings[c] for c in known) / len(known) if known else -TIER_GAP * (tiers[div] - 1)
         for c in clubs:
             if c not in ratings:
-                updated[c] = mean + (s['entrant'] if known else 0)
+                updated[c] = mean + (s['relegated' if div in below else 'entrant'] if known else 0)
             else:
                 moved = tiers[last[c]] - tiers[div]  # positive after promotion
                 updated[c] = mean + s['carry'] * (ratings[c] - mean) + s['mover'] * moved
@@ -36,10 +36,11 @@ def enter(ratings, last, rosters, tiers, s):
     last.update((c, div) for div, clubs in rosters.items() for c in clubs)
 
 
-def elo(rows, tiers, settings):
+def elo(rows, tiers, settings, below=()):
     """Home, draw and away chances before each league match, in the order given.
 
     `rows` hold (Fixture, capped home margin, log shot ratio or None). A forecast uses results from earlier days only.
+    New clubs in the divisions named in `below` mostly come down from a stronger one that `rows` leave out.
     """
     s = {**PLAIN, **settings}
     if any(not league(f) for f, _, _ in rows):
@@ -51,7 +52,7 @@ def elo(rows, tiers, settings):
         rosters, played = defaultdict(dict), defaultdict(int)
         for f in sorted((rows[i][0] for i in season), key=lambda f: f.key):
             rosters[f.competition].update({f.home: None, f.away: None})
-        enter(ratings, last, rosters, tiers, s)
+        enter(ratings, last, rosters, tiers, s, below)
         for _, day in groupby(season, key=lambda i: rows[i][0].day):
             changes = []
             for i in day:
