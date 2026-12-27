@@ -2285,3 +2285,46 @@ We rehearsed again, with identical forecasts and results. The new code is at com
 | All the test's code | `691f68ff4f2671b9f88d25e82829d53fbcc39fcee9d8ca4a900968b2fc259772` |
 | `research/confirm.py` | `53c3c43a77b433211c5c8faabdea93c4a1d4128c7a7907d85609fe22704dece9` |
 | Rehearsal, locked forecasts | `5b936f71a0f5342fc9046b55f8f4792551f8e25093e5d5824d43341eb3db1c40` |
+
+**28 December 2026, after the audit.** Five clubs appear under two names in the files. We joined them after checking each on Wikipedia, before reading any score:
+
+| In the files | Joined to |
+| --- | --- |
+| Telford United | AFC Telford United |
+| FC Edinburgh | Edinburgh City |
+| Mouscron-Peruwelz | Mouscron |
+| OFI Crete | OFI |
+| Osmanlispor | Ankaraspor |
+
+The Mouscron of 2008/09 was an older club that went bankrupt. The source gives both the same name, so they stay together. No forecast window covers both, except that Elo starts from 2008/09. Clubs that only look alike stay separate, such as Gaziantep and Gaziantepspor.
+
+We rehearsed again, with identical forecasts and results. The code is at commit `7c4229320cb7e38cfa28c0c7fe7fd7093bfbfdcd`:
+
+| What | SHA-256 |
+| --- | --- |
+| All the test's code | `0784eefcbb43c1b0feac94e38e3186cea9c5bc2edbe57aa886f4f3335bf27192` |
+| `research/confirm.py` | `3330f26506f333535e065eaa00ec858ddffd2ab32d84bcc999630c962f20730d` |
+| Rehearsal, locked forecasts | `bcc4f0f39877eab0cc3a83481c0e2b4e259f82a02098f54c71db6f086d91a485` |
+
+**Correction about shots.** The rule says Football-Data.co.uk has shots for all these divisions from 2017/18. It has none for the English fifth tier (EC) from 2016/17 onwards. The other 12 have them from 2017/18, apart from a few matches. This changes no forecast rule: matches without shots are forecast from goals, as before.
+
+#### Frozen files and match counts
+
+All 182 files downloaded. Nothing below changes from here.
+
+- **Freeze digest:** `b3ad77dff43a2e4ea67345cccb5d204d11028adc26b29b1dd16c2628f111274f`
+- **Files:** the hashes of all 234 are in [`research/weekly-confirmation.sha256`](research/weekly-confirmation.sha256).
+- **History only:** 29,581 matches.
+- **Scored:** 47,886 matches.
+
+| Division | Scored | Division | Scored |
+| --- | --- | --- | --- |
+| E2 | 6,072 | D2 | 3,366 |
+| E3 | 6,072 | I2 | 4,634 |
+| EC | 6,072 | F2 | 4,030 |
+| SC0 | 2,508 | B1 | 2,921 |
+| SC1 | 1,980 | T1 | 3,512 |
+| SC2 | 1,980 | G1 | 2,759 |
+| SC3 | 1,980 | | |
+
+One row without a full-time score is left out in each of F2 2025/26, G1 2014/15 and G1 2018/19. No club was left out for joining after 31 December.
