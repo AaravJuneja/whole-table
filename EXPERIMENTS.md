@@ -2482,3 +2482,7 @@ The first season file treated two clubs as newcomers that had only changed their
 Only Elo changes. Both clubs were last in these divisions in 2020/21, before the weekly models' four seasons begin.
 
 The code is now at commit `fdfe6e42ed7ad5dbc6dcbfd909abdd710c149d04`, and `research/live.py` has the SHA-256 `d797b0ded8805135317335ed1f800fa0c4f1a8c04cf49ce73cf5e504927c2dd2`. The other files are unchanged.
+
+#### First batch, 27 December 2026, 22:36 UTC
+
+The record begins with [batch 1](https://github.com/AaravJuneja/whole-table/blob/forecasts/batches/0001.json), 15 matches in the National League and Portugal. Its SHA-256 is `c36d521c59c9f781051fd34d663ccdd6d5581d8a0d54363e9dd4a20c35f0b400`. These matches kick off before 1 January 2027, so they don't count towards the test.
