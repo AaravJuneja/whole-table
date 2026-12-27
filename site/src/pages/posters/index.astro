@@ -1,4 +1,5 @@
 ---
+import Picture from '../../Picture.astro';
 import Layout from '../../Layout.astro';
 import { posters, covers, number } from '../../posters';
 ---
@@ -10,7 +11,7 @@ import { posters, covers, number } from '../../posters';
   <section class="block first">
     <h2>Selected prints</h2>
     <div class="prints">{covers.map(id => <a href={`/posters/${id}/`}>
-      <img src={`/art/${id}-print.webp`} loading="lazy" width="540" height="338" alt="" />
+      <Picture name={`${id}-print`} loading="lazy" width="540" height="338" alt="" />
       <span>{number(id)}</span> {posters[id]}
     </a>)}</div>
   </section>

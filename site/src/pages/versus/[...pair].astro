@@ -2,6 +2,7 @@
 import Layout from '../../Layout.astro';
 import Ranges from '../../Ranges.astro';
 import Connections from '../../Connections.astro';
+import Picture from '../../Picture.astro';
 import { data, isFindings, provisional } from '../../data';
 import type { Export } from '../../export';
 import { date, points, runShare, verdict, versus } from '../../format';
@@ -34,7 +35,7 @@ const meetings = opponents.find(o => o.division === b.id);
       const keep = i ? a : b;
       return <details name="league">
         <summary><span class="sr">Change {i ? 'second' : 'first'} league: </span>
-          {isFindings ? <img src={`/art/scarf-${side.id}.webp`} alt={side.name} width="1550" height="230" /> : side.name}
+          {isFindings ? <Picture name={`scarf-${side.id}`} width="1550" height="230" sizes="(max-width:740px) 70vw, 45vw" alt={side.name} /> : side.name}
         </summary>
         {divisions.map((d, j) => d !== keep && d !== side &&
           <a href={versus(keep.id,d.id)}><span class="scarf" data-strip={j+1}>{d.name}</span></a>)}
@@ -67,8 +68,8 @@ const meetings = opponents.find(o => o.division === b.id);
   .picker summary { font:var(--display); font-size:clamp(24px,3vw,42px); overflow-wrap:anywhere }
   .picker summary:after { width:14px; height:14px; margin-right:6px; border:solid currentColor; border-width:0 3px 3px 0; background:none; rotate:45deg; translate:0 -4px }
   .picker details[open] summary:after { rotate:225deg; translate:0 4px }
-  .picker img { width:calc(100% - 40px); height:auto; rotate:-1deg; filter:drop-shadow(0 4px 3px #16133440) }
-  .picker details+details img { rotate:1deg }
+  .picker :global(img) { width:calc(100% - 40px); height:auto; rotate:-1deg; filter:drop-shadow(0 4px 3px #16133440) }
+  .picker details+details :global(img) { rotate:1deg }
   .picker a { display:block; padding:12px 4px; border-top:1px solid var(--line); text-decoration:none; font-weight:700 }
   .picker .scarf:before { top:50%; translate:0 -50% }
   .picker a:hover { background:var(--sheet) }

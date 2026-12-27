@@ -1,6 +1,6 @@
-@font-face {font-family:Barlow;src:url('/fonts/barlowcondensed0.ttf');font-weight:900;font-display:swap}
-@font-face {font-family:DM;src:url('/fonts/dmsans0.ttf');font-display:swap}
-@font-face {font-family:DM;src:url('/fonts/dmsans1.ttf');font-weight:700;font-display:swap}
+@font-face {font-family:Barlow;src:url('/fonts/barlowcondensed0.woff2');font-weight:900;font-display:swap}
+@font-face {font-family:DM;src:url('/fonts/dmsans0.woff2');font-display:swap}
+@font-face {font-family:DM;src:url('/fonts/dmsans1.woff2');font-weight:700;font-display:swap}
 :root {
   --ink:#161334;
   --blue:#2618ec;
@@ -61,6 +61,10 @@ figure { margin:0 }
 .poster:has(:focus-visible) { outline:3px solid var(--blue); outline-offset:4px }
 :where(.poster) .scene { position:absolute; inset:0; overflow:hidden; isolation:isolate; display:grid; place-items:center }
 .poster .scene:after { content:''; position:absolute; inset:0; background:url('/art/dust.webp'); mix-blend-mode:overlay; opacity:var(--dust,.22); pointer-events:none }
+/* The build drops a plain fallback written next to image-set(), so the two stay apart. */
+@supports (background:image-set(url(/art/dust.avif) type("image/avif"),url(/art/dust.webp) type("image/webp"))) { .poster .scene:after { background:image-set(url(/art/dust.avif) type("image/avif"),url(/art/dust.webp) type("image/webp")) } }
+picture { display:contents }
+picture source { display:none }
 :where(.poster) :is(svg,img) { display:block }
 :where(.poster) svg { overflow:visible }
 :where(.poster) section { position:relative; container-type:inline-size; width:min(100cqw,160cqh); aspect-ratio:1.6 }

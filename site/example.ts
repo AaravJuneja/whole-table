@@ -12,9 +12,9 @@ const panel = [
 ] as const;
 const towns = 'Amberbell Bluepear Cloudsong Dewfall Everfox Firlight Glowstem Honeyfog Icebud Junemist Kitehill Lanternseed Mosswind Nightjar Opalroot Pixievale Quartzleaf Rainplum Starfinch Thistlenook Umbersky Violetbrook Wispwood Yarrowbelle'.split(' ');
 const teams = 'Comets Kites Moons Spires Sprites Sparrows Lanterns Whistles Owls'.split(' ');
-const visitors = ['Ámberbell Comets', 'Bluepear Association of Clockmakers, Stargazers and the Hidden Valley of Singing Lanterns Football Club',
-  'Čloudsong Comets', 'Dewfałl Comets', 'Evérfox Comets', 'Firlight Comets', 'Glöwstem Comets', 'Honeyfog Comets',
-  'Icebud Comets', 'June Mişt Comets', 'Kitehill Comets', 'Lãnternseed Comets'];
+const visitors = ['Ambérbell Comets', 'Bluepear Association of Clockmakers, Stargazers and the Hidden Valley of Singing Lanterns Football Club',
+  'Cloudsong Comets', 'Dewfall Comets', 'Evérfox Comets', 'Firlight Comets', 'Glöwstem Comets', 'Honeyfog Comets',
+  'Icebud Comets', 'June Míst Comets', 'Kitehill Comets', 'Lãnternseed Comets'];
 const estimate = (value: number, width: number) => ({value, low: value - width, high: value + width});
 const source = {name: 'Example results book', url: 'https://example.org/'};
 const pass = (id: string, name: string) => ({id, name, status: 'pass', summary: 'The example meets the test limit.', values: []});

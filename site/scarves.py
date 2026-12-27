@@ -1,11 +1,11 @@
-"""Knit one scarf per league: uv run --with numpy==2.5.5 --with pillow==12.3.0 site/scarves.py"""
+"""Knit one scarf per league. optimize.py turns them into the files in public/."""
 from math import cos, pi, sin
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-PUBLIC = Path(__file__).parent / 'public'
+ORIGINALS = Path(__file__).parent / 'originals'
 WIDTH, HEIGHT, FRINGE, STITCH = 292, 46, 9, 5
 # Ground, letters and trim follow the colours in site.css, in alphabetical order.
 SCARVES = [
@@ -46,7 +46,7 @@ def pattern(index, name, ground, letters, trim, points):
         star(draw, x, HEIGHT // 2, points, 14, trim)
         draw.ellipse((x - 6, HEIGHT // 2 - 6, x + 6, HEIGHT // 2 + 6), letters)
         star(draw, x, HEIGHT // 2, 5, 4, ground)
-    font = ImageFont.truetype(str(PUBLIC / 'fonts/barlowcondensed0.ttf'), 180)
+    font = ImageFont.truetype(str(ORIGINALS / 'barlowcondensed0.ttf'), 180)
     text = Image.new('L', (2000, 280))
     pen = 20
     for letter in name:
@@ -89,5 +89,6 @@ def knit(index, name, ground, letters, trim, points):
     return Image.fromarray(pixels)
 
 
-for index, (league, *design) in enumerate(SCARVES):
-    knit(index, *design).save(PUBLIC / f'art/scarf-{league}.webp', quality=72, method=6)
+def scarves():
+    for index, (league, *design) in enumerate(SCARVES):
+        yield league, knit(index, *design)
