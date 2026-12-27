@@ -2381,3 +2381,96 @@ Two reviewers checked the result. No forecast, score or decision changed.
 - **Wording.** The result above first said the small biases "are real" and called the opponent "a simple Elo". The intervals are approximate, and the opponent was the retuned Elo.
 - **A club we treated as one.** Kerkyra merged with Kassiopi [in July 2013](https://en.wikipedia.org/wiki/PAE_Kerkyra). Our files use one name, so forecasts from 2014/15 carry over the older club's record. The name appears in 94 scored matches from then on, out of 47,886. We didn't measure the effect of splitting them.
 - **What was published when.** The digest of all forecasts was public before scoring. The 1,045 files themselves stayed on our computer, so the record can't prove what anyone had seen.
+
+### Forecasts before kickoff, rule of 28 December 2026
+
+#### Question
+
+Do weekly `clue` forecasts, published before kickoff, beat a strong Elo and weekly `base` on league matches nobody has played yet?
+
+A pass reads: "Weekly `clue` beat both named opponents over the first 8,000 matches that counted, at least 90% of them forecast before kickoff." It says nothing about strength between leagues.
+
+#### What we already know
+
+- Weekly `clue` [passed a one-time test](#result-passed-28-december-2026) on past seasons of 13 of these divisions. It led Elo by 0.0041 and `base` by 0.0061.
+- This is the same kind of model fitted to 22 divisions, so its settings differ from the version that passed.
+- Files with 2026/27 results have been on our computer since 25 December 2026. We did not use them to choose this rule, the model or its opponents. When this rule is public, they become training data for the live forecasts.
+
+#### Matches
+
+- 22 divisions: E0, E1, E2, E3, EC, SC0, SC1, SC2, SC3, D1, D2, SP1, SP2, I1, I2, F1, F2, P1, N1, B1, T1 and G1. The site shows our nine leagues. All 22 count, because nine alone would need over two seasons to decide.
+- A match counts if Football-Data.co.uk's results files list it in one of these divisions with a full-time score and a kickoff from 1 January 2027, 00:00 UTC. That includes split rounds, play-offs and awarded scores where the source lists them.
+- Upcoming matches come from its fixture list. Its times are UK times.
+- **A match we miss still counts, with a lead of zero.** That covers a late forecast, a match missing from the list and a computer that was switched off. We never fill one in afterwards.
+
+#### Forecasts
+
+| Name | What it is | Results it uses |
+| --- | --- | --- |
+| Weekly `clue` | The candidate | From before the match's week began. Weeks run from 1 July |
+| Weekly `base` | Opponent, a simpler weekly model | The same |
+| Elo | Opponent, goals and shots, `elo` settings in `elo.json` | From before the match day |
+
+- Each uses only the results we hold when the forecast is made.
+- Settings for both weekly models are fitted once a season, from the four seasons before. For 2026/27 that is 2022/23 to 2025/26. Elo starts in 2020/21 and keeps its settings. We compared three versions of Elo on 2022/23 to 2025/26, seasons we had already seen. This one had the lowest log loss: 1.01001, against 1.01004 with a separate entry level for relegated clubs and 1.01094 for `elo_18`.
+- A forecast belongs to a division, home club, away club and listed date. The first one signed in time counts if the match is played within seven days of that date, by the date in the results file. If it moves further, it gets a new forecast when it is listed again. Only dates decide this, never results. One forecast counts for one result.
+- Before a season's first forecast we publish every division's club list, the settings and the hashes of the files they came from. For 2026/27 the lists come from the clubs that have already played. Later ones come from the competitions. A club that changes its name keeps its history, and a new club starts as a newcomer. A name we don't recognise blocks only that club's matches until we match it from public club records.
+- A correction in the source reaches later forecasts only.
+
+#### Proof of time
+
+Each batch holds all three forecasts for its matches. It is one file on the public [`forecasts`](https://github.com/AaravJuneja/whole-table/tree/forecasts) branch, with a number and the hash of the batch before it. When it is pushed, a GitHub workflow signs it and [Sigstore's](https://www.sigstore.dev) public log records the time.
+
+A forecast counts only if that time is at least 10 minutes before both the listed kickoff and the kickoff in the results file, to the second. Our own clock and commit dates never count. A match with no kickoff time in the results file is a miss. A copy of the signature is saved beside the batch, and anyone can check it with `gh attestation verify`.
+
+There is one record. The hash of its first batch will be added here as soon as it is signed. Forecasts published anywhere else don't count. On 27 December 2026 (UTC) we also signed invented fixtures on a test branch, to rehearse. They aren't part of the record.
+
+Results come from Football-Data.co.uk, whose files we can't share. Each batch lists the hashes of the files it used. The scoring code is public, so anyone can check our verdict with results from another source.
+
+#### Deciding
+
+We decide once, on the first 8,000 matches that count, in order of kickoff, then division, home club and away club. We wait until the last of them is at least 30 days old. Then we publish the list of matches and the hashes of the results files, and score it. Later corrections don't reopen the decision. We expect that between January and April 2028.
+
+All of these must hold:
+
+1. **Size:** weekly `clue` leads each opponent by at least 0.0005 in average log loss per match, counting missed matches as zero.
+2. **Not luck:** the one-sided 95% lower bound of each lead is above zero.
+3. **Coverage:** at least 90% of the matches have a valid forecast.
+4. **No clear bias:** sort the valid forecasts into thirds by the home side's expected points share, where a win is 1 and a draw is half. For each third, take the 90% interval for the average gap between forecast and result. The test fails if any lies wholly more than 2 percentage points from zero, or if the one for the draw rate lies wholly more than 1.5 points from zero.
+
+Bounds and intervals treat each week, Wednesday to Tuesday in UTC, as one cluster. The variance is the larger of the weekly estimate and one that also allows for carry-over across four weeks. They use a t distribution with one degree of freedom fewer than the number of weeks, and are approximate.
+
+**Condition 4 is weaker than in the past test,** which needed every interval to lie wholly inside its limit. With 8,000 matches the intervals are too wide for that. We tried both versions on ten overlapping blocks of 8,000 matches from the finished test. The version above passed in nine. The stricter one passed in none, even though the model met those limits over all 47,886 matches. So a pass here won't show that the forecasts are accurate on average, and we will publish all four intervals.
+
+If the true lead over Elo is as large as in the past test, condition 2 has about a 90% chance against Elo alone. At half that lead it is about 43%. The ten blocks overlap and come from seasons we had already scored, so they don't tell us the chance of passing.
+
+Anything short of all four conditions is a failure, and we publish it. The record may continue, but these matches can't be used for a second decision. Until then the site shows how many matches have been played, not who is ahead.
+
+#### Changes and failures
+
+- A failed run publishes nothing. Its matches are missed if they kick off first.
+- The yearly refit and new club lists are part of this rule. Any other change to a model, setting or opponent starts a new record from zero, and the old one stays public.
+- A fix to how files are read or how the job runs may continue the record if the inputs, forecasts and scoring stay as described here. We note it here and publish the new code hashes. If the source changes its format, we stop until we can read it.
+
+#### The season so far
+
+We won't score 2026/27 matches that kicked off before 1 January 2027 until the decision above is published. They can't change anything in this rule.
+
+#### Code
+
+The code is [`research/live.py`](https://github.com/AaravJuneja/whole-table/blob/2a813c9c15ca8c777a9924d80fda4b29d3c4f3f7/research/live.py) at commit `2a813c9c15ca8c777a9924d80fda4b29d3c4f3f7`. These files decide the forecasts and the score:
+
+| File | SHA-256 |
+| --- | --- |
+| `model/inputs.py` | `eea49aa90cd3fea3b1de4ac2362eb3fddf1bb3096569ab90970a78c6b047053a` |
+| `model/strength.py` | `955d6a2e13a859c3281d735350349fbd81267d3c74391a0cf4421bf06fc349b9` |
+| `research/confirm.py` | `3330f26506f333535e065eaa00ec858ddffd2ab32d84bcc999630c962f20730d` |
+| `research/domestic.py` | `af065ab5cf0b922943d1db4762267907657a5672d179feecc403dd6dfe07b3e0` |
+| `research/elo.json` | `d8ddfac22ec91658a8c1f558a68fb31a37ca64910f77c1c34202ceb40f88396d` |
+| `research/elo.py` | `42ffd6c1a54d4c5fbcc89f40754716fdcf2573e88275808b0b90504b5a509a0a` |
+| `research/fresh.py` | `db4a47d9d384daad559b7486f6c757aacf8369a840854aa9c70ddca4eb51aba9` |
+| `research/live.py` | `81a9c8ef41c40e618a9b52fdec176ccbb005a2bd994596ef34a8214c22e6718c` |
+| `research/weekly.py` | `7eef118094a0c71ea993952fd83f44a2a52707494b8720b350f8e25f913b5cf0` |
+| `requirements-nuts.txt` | `fd2659c6485a2bc274b8991bcf76322f98b9f1d0ba836defb4cf6b6e67a1960a` |
+
+Before publishing this rule we ran every step on an invented season, last season's results moved forward a year. The weekly forecasts matched the code that passed the past test to within 0.00000001.
