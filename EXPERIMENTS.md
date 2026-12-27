@@ -2332,3 +2332,43 @@ One row without a full-time score is left out in each of F2 2025/26, G1 2014/15 
 **Prepared, 28 December 2026.** Digest: `f04a0a143d3ef36ec7bae8797f51ce22fa9d38199e5c7c0cf60c9910ec8f1de2`
 
 **Locked, 28 December 2026.** Digest of every forecast: `313373a31001b55f3ff2afc7f3da22b24e6f2c83d9ea068ba711b7ab4683ffd8`. The 1045 forecast and settings files were sealed before any result was read for scoring.
+
+#### Result: passed, 28 December 2026
+
+**Weekly `clue` met every condition against all three opponents, on 47,886 matches.** It cleared the registered retrospective test against the three named opponents on these matches. This doesn't prove live accuracy, says nothing about strength between leagues and releases no ranking.
+
+Lower log loss is better. The lead is the opponent's loss minus that of weekly `clue`.
+
+| Forecast | Log loss | Lead of weekly `clue` | Lower bound | Equal countries | Worst season left out |
+| --- | --- | --- | --- | --- | --- |
+| Weekly `clue` | 1.02910 | | | | |
+| Elo, retuned | 1.03318 | 0.00408 | 0.00311 | 0.00293 | 0.00376 |
+| Weekly `base` | 1.03519 | 0.00608 | 0.00437 | 0.00620 | 0.00548 |
+| July `clue` | 1.04788 | 0.01878 | 0.01585 | 0.01785 | 0.01776 |
+| Elo, earlier settings (decides nothing) | 1.03462 | 0.00551 | 0.00438 | 0.00394 | 0.00511 |
+
+The leads had to be at least 0.0005. No single match, removed or changed, came close to altering the outcome. Weekly `clue` was ahead of all three opponents in each of the 11 seasons.
+
+**Accuracy, condition 6.** Observed minus forecast home share, and forecast minus observed draw rate, in percentage points:
+
+| Group | Error | 90% interval | Limit |
+| --- | --- | --- | --- |
+| Weakest home sides | 0.79 | 0.22 to 1.36 | 2 |
+| Middle | -0.56 | -1.10 to -0.01 | 2 |
+| Strongest home sides | -0.86 | -1.41 to -0.30 | 2 |
+| Draws | -0.44 | -0.70 to -0.19 | 1.5 |
+
+**What it still gets wrong**
+
+- **Small biases are real.** Every interval above leaves out zero. It gives strong home sides slightly too much, weak ones slightly too little, and forecasts slightly too few draws. They are inside the limits, not absent.
+- **Elo was better in two countries,** Belgium by 0.0017 and Turkey by 0.0023, and in the Scottish top division by 0.0011. The lead over Elo was largest in Scotland's third and fourth tiers.
+- **Weekly `base` was better calibrated,** with smaller errors in the weakest and strongest thirds and on draws, although its log loss was worse.
+- **The lead is modest.** Even the best forecast here is a small improvement in log loss over a simple Elo.
+
+**Before and after shots.** Over 2012/13 to 2016/17 the lead over Elo was 0.0042, and from 2017/18 it was 0.0040.
+
+**Standard errors of the lead over Elo:** 0.00058 clustered by division-season, 0.00060 by country-season and 0.00054 by season.
+
+**Check.** All 1,045 files sealed with no failure, and scoring ran once. A separate script then read the raw files again and reproduced the losses, leads, lower bounds, equal-country leads, seasons left out and accuracy figures. It didn't repeat the single-match condition.
+
+SHA-256 of the full results: `17f482dcce13410ead082ebf5f4c060da0abc88ab6f8ca44e0ef80f249e31780`. These seasons are now development data and can't confirm a later version.
