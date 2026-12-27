@@ -4,6 +4,8 @@
 [data-cover=arch] { --ground:#151064; --print:#fff6b0 }
 [data-cover=ultra] { --ground:#ff86c6; --print:#260381 }
 [data-cover=loop] { --ground:#21073e; --print:#ffed98 }
+[data-cover=orbit] { --ground:#fff1da; --print:#1f121b }
+[data-cover=rush] { --ground:#170721; --print:#ff5520 }
 [data-cover] header,.camera { background:var(--ground); color:var(--print) }
 [data-cover] header .bar { width:93%; border:0 }
 [data-cover] header a,.cue a { color:inherit; outline-color:currentColor }
@@ -11,10 +13,21 @@
 .camera .poster { width:min(96%,100svh); margin:auto; aspect-ratio:auto; height:min(46svh,90vw); pointer-events:none }
 .camera .poster .scene { background:none; overflow:visible }
 .camera .poster .scene:after { display:none }
+.camera .question { display:none }
+.camera .gyro { width:100%; height:100%; scale:none; rotate:none }
+.camera .gyro .hub { width:min(97cqw,130cqh); scale:1 .70; rotate:-14deg; position:absolute }
+.camera .gyro .hubball { width:min(10cqw,13cqh); scale:none }
+@container artwork (max-aspect-ratio:1/1) {
+  .camera .gyro .hub { scale:1 .96; rotate:10deg }
+}
+@container artwork (max-aspect-ratio:3/4) {
+  .camera .gyro .hub { scale:1 1.36; rotate:10deg }
+}
 .camera:after { content:''; position:absolute; inset:0; background:url(dust.webp); opacity:.17; mix-blend-mode:overlay; pointer-events:none }
 .stands { display:none }
 .next { display:flex; justify-content:center; align-items:center; gap:3vw; padding:5vw 0; overflow:clip; font:var(--display); font-size:min(17vw,260px); letter-spacing:-.04em; text-transform:uppercase; text-decoration:none; outline-offset:-6px; outline-color:currentColor }
 .next img { width:min(13vw,200px); height:auto; filter:sepia(.92) saturate(6) hue-rotate(319deg) }
+.next.wide { font-size:min(12vw,180px) }
 .next span span { font:700 .65em DM,sans-serif; vertical-align:middle; display:inline-block }
 .next:hover span span { transform:translate(8%,-8%) }
 [data-cover=bend] .camera .scene { --ink:var(--print) }
@@ -35,6 +48,9 @@
   .cue { font-size:13px; min-height:70px; grid-template-columns:auto auto; justify-content:space-between }
   .cue a { font-size:22px; max-width:70vw; text-align:right }
   .cue>span:last-child { display:none }
+  :is([data-cover=orbit],[data-cover=rush]) .cue { grid-template-columns:1fr auto 1fr; font-size:12px; gap:4px }
+  :is([data-cover=orbit],[data-cover=rush]) .cue>span:last-child { display:block; text-align:right }
+  :is([data-cover=orbit],[data-cover=rush]) .cue a { font-size:min(5.3vw,22px); text-align:center }
   .film .intro h1 { font-size:19vw; margin:14px 0 20px }
   .film .intro h1.broad:not(.long) { font-size:17vw }
 }
@@ -46,6 +62,7 @@
     /* Cover the screen as browser controls retract. Keep the cue and scroll distances stable. */
     .sequence { view-timeline:--kickoff; height:calc(100lvh + 116svh); margin-bottom:-88svh }
     [data-cover=bend] .sequence { height:calc(100lvh + 140svh); margin-bottom:-68svh }
+    :is([data-cover=orbit],[data-cover=rush]) .sequence { height:calc(100lvh + 160svh); margin-bottom:-74svh }
     .camera {
       position:sticky; top:0; height:100lvh; pointer-events:none;
       animation:paper linear both; animation-timeline:--kickoff; animation-range:contain 79% contain 95%;
@@ -70,6 +87,8 @@
       animation-timeline:--title; animation-range:cover 0% cover 31%;
     }
     .film h1 span:not(:first-child) { --side:1; animation-range-end:cover 34% }
+    :is([data-cover=orbit],[data-cover=rush]) .film h1 span { --side:-.45 }
+    :is([data-cover=orbit],[data-cover=rush]) .film h1 span+span { --side:.45 }
     .film h1.broad span:only-child { --side:-.25 }
     .block h2,.prose h2 {
       animation:unroll ease-out both; animation-timeline:view(); animation-range:entry 0% cover 16%;
@@ -155,7 +174,84 @@
     .camera .poster .warp { animation-name:tunnel }
     .camera .poster .rays { animation-name:vanish }
     .camera .poster :is(.warp,.rays) { animation-range-end:contain 36% }
+
+    /* The rings come to rest on red. The ball becomes the dot of the question. */
+    :is([data-cover=orbit],[data-cover=rush]) .camera:before { display:none }
+    [data-cover=orbit] .camera { animation-name:ink-change; animation-range:contain 0% contain 63% }
+    [data-cover=orbit] .camera .poster {
+      animation:dock ease-in-out both; animation-timeline:--kickoff; animation-range:contain 70% contain 100%;
+    }
+    .camera .gyro .hub {
+      animation:level ease-out both, reverse-ink steps(1) both, open-rings ease-in both;
+      animation-timeline:--kickoff; animation-range:contain 0% contain 37%, contain 0% contain 17%, contain 45% contain 62%;
+    }
+    .camera .gyro .ring {
+      animation:debate cubic-bezier(.42,0,.18,1) both; animation-timeline:--kickoff;
+      animation-range:contain 0% contain calc(37% + var(--i)*1%);
+    }
+    .camera .gyro .hubball {
+      animation:punctuate ease-in-out both; animation-timeline:--kickoff; animation-range:contain 0% contain 77%;
+    }
+    .camera .question {
+      display:block; position:absolute; width:14svh; bottom:calc(50% + 3svh); left:50%; translate:-50%; fill:var(--blue);
+      transform-origin:50% 120%; animation:ask ease-out both; animation-timeline:--kickoff; animation-range:contain 70% contain 88%;
+    }
+
+    /* Leave the vanishing point fixed as the pitch tilts up to meet the ball. */
+    [data-cover=rush] .camera { animation-range:contain 48% contain 58% }
+    [data-cover=rush] .camera .poster {
+      animation:kick-off ease-in-out both; animation-timeline:--kickoff; animation-range:contain 58% contain 100%;
+    }
+    .camera .net {
+      inset:auto; width:100vw; height:160lvh; transform:none; opacity:1; background:var(--paper); color:var(--blue);
+      animation:field ease-in-out both, halfway ease-in-out both; animation-timeline:--kickoff;
+      animation-range:contain 24% contain 46%, contain 41% contain 100%;
+    }
+    .camera .net:before {
+      content:''; position:absolute; inset:0; background:repeating-linear-gradient(#fff1 0 10svh,transparent 10svh 20svh) #006340;
+      animation:field ease-in-out reverse both; animation-timeline:--kickoff; animation-range:contain 49% contain 62%;
+    }
+    .camera .net:after {
+      content:''; position:absolute; inset:0;
+      animation:pitch-ink steps(1) both; animation-timeline:--kickoff; animation-range:contain 0% contain 59%;
+      background:radial-gradient(circle 8svh,transparent calc(100% - 4px),currentColor calc(100% - 3px) 100%,transparent calc(100% + 1px)),linear-gradient(currentColor 0 0) center/100% 4px no-repeat;
+    }
+    .camera .tube { animation:walk-out cubic-bezier(.55,0,.9,.48) both; animation-timeline:--kickoff; animation-range:contain 0% contain 47% }
+    .camera .shot { animation:run-out ease-in-out both; animation-timeline:--kickoff; animation-range:contain 6% contain 98% }
   }
+}
+@keyframes ink-change {
+  23% { background:var(--ground) }
+  31%,85% { background:#ff3618 }
+  to { background:var(--paper) }
+}
+@keyframes level { to { rotate:0deg } }
+@keyframes reverse-ink { to { color:var(--paper) } }
+@keyframes debate { to { rotate:calc(var(--spin)*360deg); scale:var(--out) } }
+@keyframes open-rings { to { transform:scale(6); opacity:0 } }
+@keyframes punctuate {
+  18% { rotate:65deg }
+  40% { --hide:#251524; color:var(--paper) }
+  51%,60% { width:min(27cqw,35cqh); rotate:370deg; --hide:#251524; color:var(--paper) }
+  73% { width:min(52cqw,53cqh); rotate:446deg; --hide:#251524; color:var(--paper) }
+  79% { color:#1f121b; --hide:#ff310d }
+  to { width:5svh; rotate:720deg }
+}
+@keyframes dock { to { translate:0 calc(100lvh - 81svh - 50%) } }
+@keyframes ask { from { transform:rotate(-70deg) scale(0) } 77% { transform:rotate(6deg) scale(1.05) } to {transform:none} }
+@keyframes walk-out { to { transform:scale(6); visibility:hidden } }
+@keyframes field { from { clip-path:inset(50%) } to { clip-path:inset(0) } }
+@keyframes halfway {
+  from { transform:scale(2.6) rotateX(70deg) }
+  42% { transform:scale(1.8) rotateX(50deg) }
+  to { transform:none }
+}
+@keyframes pitch-ink { from { color:var(--paper) } to { color:var(--blue) } }
+@keyframes kick-off { to { translate:0 calc(100lvh - 86svh - 50%) } }
+@keyframes run-out {
+  38% { width:min(56cqw,48cqh); rotate:253deg }
+  65% { width:13svh; rotate:450deg }
+  to { width:7svh; rotate:720deg }
 }
 @keyframes leave-cue { to { transform:translateY(50px); opacity:0; visibility:hidden } }
 @keyframes paper { to { background-color:var(--paper) } }

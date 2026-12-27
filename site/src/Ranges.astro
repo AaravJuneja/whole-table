@@ -6,7 +6,7 @@ interface Row { name: string; note?: string; estimate: Estimate }
 interface League extends Row { id: string; rank: Placed['rank']; strip: number }
 type Props = { caption: string } & (
   | { column: 'Division'; rows: League[] }
-  | { column: 'Group' | 'Club'; rows: Row[]; domestic: boolean }
+  | { column: 'Group' | 'Club' | 'League'; rows: Row[]; domestic: boolean }
 );
 const props = Astro.props;
 const ranked = props.column === 'Division';

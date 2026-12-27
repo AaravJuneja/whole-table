@@ -7,3 +7,9 @@ export type Cover = keyof typeof posters;
 export const covers = Object.keys(posters) as Cover[];
 const editions = {loop: '01', knit: '05', bend: '07', fold: '08', rush: '09', runs: '10', ultra: '12', arch: '13', orbit: '15'};
 export const number = (cover: Cover) => editions[cover];
+
+export const openings = [
+  ['bend', '/', 'Leagues'], ['orbit', '/versus/', 'Versus'],
+  ['runs', '/method/', 'Method'], ['arch', '/checks/', 'Checks'], ['rush', '/predictions/', 'Predictions'],
+  ['ultra', '/data/', 'Data'], ['loop', '/posters/', 'Posters'],
+] as const;

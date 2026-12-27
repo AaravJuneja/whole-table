@@ -5,7 +5,7 @@ import Ranges from '../../Ranges.astro';
 import { data, provisional, isExample, isFindings } from '../../data';
 import type { Division } from '../../export';
 import { logos } from '../../logos';
-import { position, date, share, points } from '../../format';
+import { position, date, share, points, runShare, verdict, versus } from '../../format';
 
 export function getStaticPaths() {
   // Strip colours follow the alphabetical roster, independent of the estimates.
@@ -48,7 +48,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   </section>}
   {pairs.length > 0 && <section class:list={['block', {first: d.state === 'not_rated'}]} id="pairs">
     <h2>Which leagues can we separate?</h2>
-    <p>{provisional && 'These comparisons are provisional too. '}One league must come out ahead in at least 95.5% of the same model draws. A result below that threshold leaves the question open. The gap is this division’s estimate minus the other’s, in percentage points.</p>
+    <p>{provisional && 'These comparisons are provisional too. '}One league must come out ahead in at least 95.5% of the same model runs. A result below that threshold leaves the question open. The gap is this division’s estimate minus the other’s, in percentage points.</p>
     {pairs.map(p => {
       if (p.status === 'withheld') return null;
       const first = p.a === d.id;
@@ -57,9 +57,10 @@ const short = ['P','W','D','L','GF','GA','Adj'];
       const gap = first ? p.gap : {value: -p.gap.value, low: -p.gap.high, high: -p.gap.low};
       return <details>
         <summary><span class="scarf" data-strip={data.divisions.indexOf(other)+1}>{other.name}</span><span class="verdict">{p.status === 'not_separated' ? 'Too close to call' : `${stronger.name} ahead`}</span></summary>
-        <p><strong>{p.status === 'not_separated' ? 'The results do not separate these leagues.' : `${stronger.name} is stronger in this comparison.`}</strong></p>
+        <p><strong>{verdict(p.status, first ? d.name : other.name, first ? other.name : d.name)}</strong></p>
         <p>Estimated gap: {points(gap.value)} (90% range: {points(gap.low)} to {points(gap.high)}).</p>
-        <p>Share of draws ahead: {d.name} {share(first ? p.aAhead : p.bAhead)}, <a href={`/leagues/${other.id}/`}>{other.name}</a> {share(first ? p.bAhead : p.aAhead)}.</p>
+        <p>Share of model runs ahead: {d.name} {runShare(first ? p.aAhead : p.bAhead)}, <a href={`/leagues/${other.id}/`}>{other.name}</a> {runShare(first ? p.bAhead : p.aAhead)}.</p>
+        <p><a href={versus(p.a,p.b)}>See both leagues on one scale</a></p>
       </details>;
     })}
   </section>}
@@ -75,7 +76,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
       <tbody>{e.opponents.map(o => <tr><th scope="row"><a href={`/leagues/${o.division}/`}>{o.name}</a></th><td>{o.uefa}</td><td>{o.cup}</td></tr>)}</tbody>
     </table>}
     {e.largest && <p>Most matches against other divisions: {e.largest.clubs.join(', ')} ({e.largest.matches} of {e.direct.matches}, {share(e.largest.share)}{e.largest.clubs.length > 1 && ' each'}).</p>}
-    <p>UEFA matches against clubs outside the nine divisions: {e.outside}.</p>
+    <p>UEFA matches against clubs outside the nine divisions: {e.outside}. <a href="/versus/#meetings">See how all nine divisions connect</a>.</p>
     {isFindings && <p>These checks ask whether the matches can support a shared comparison. Passing them does not override the <a href="/checks/">failed forecast check</a>.{d.checks.some(c => c.id === 'link-removal' && c.status === 'review') && ' Link removal is unresolved because our simulations leave some error in each shift. Allowing for it, at least one could be over the limit, even if the figure shown is below it.'}</p>}
     <Checks list={d.checks} />
   </section>

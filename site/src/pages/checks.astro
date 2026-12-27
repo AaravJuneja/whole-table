@@ -57,4 +57,5 @@ const deviation = 'Difference in standard deviations';
     {isFindings && <p>We set these limits before scoring the forecasts. Our rule said one failure would stop every ranking. We have since published it as provisional, and the check still counts as failed.</p>}
     <Checks list={data.checks} /></section>
   {isFindings && <Recheck />}
+  <p><a class="back" href="/predictions/">{isExample ? 'See example match predictions' : 'When will we publish match predictions?'}</a></p>
 </Layout>

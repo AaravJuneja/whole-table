@@ -1,5 +1,22 @@
 import {test, expect} from 'bun:test';
-import {rangeScale} from './src/format.ts';
+import {runShare, rangeScale, verdict, versus} from './src/format.ts';
+
+test('shares of runs round only where it cannot mislead', () => {
+  expect(runShare(.4185)).toBe('42%');
+  expect(runShare(.9995)).toBe('99.95%');
+  expect(runShare(1)).toBe('100%');
+  expect(runShare(.95475)).toBe('95.475%');
+  expect(runShare(.955)).toBe('95.5%');
+});
+
+test('both directions share a page and only a separated pair names a stronger league', () => {
+  expect(versus('blue', 'amber')).toBe('/versus/amber/blue/#reading');
+  expect(versus('amber', 'blue')).toBe(versus('blue', 'amber'));
+  expect(verdict('a_stronger', 'Amber', 'Blue')).toBe('Amber is stronger in this comparison.');
+  expect(verdict('b_stronger', 'Amber', 'Blue')).toBe('Blue is stronger in this comparison.');
+  expect(verdict('not_separated', 'Amber', 'Blue')).toBe('The results do not separate these leagues.');
+  expect(verdict('withheld', 'Amber', 'Blue')).toStartWith('No estimate across these leagues.');
+});
 
 test('the index includes both ends of every interval and centres on an even contest', () => {
   const rows = [{estimate: {low: .19, value: .48, high: .54}}, {estimate: {low:.52, value:.6, high:.74}}];

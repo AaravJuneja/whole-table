@@ -1,6 +1,6 @@
 ---
 import Layout from '../../Layout.astro';
-import { posters, covers, type Cover } from '../../posters';
+import { posters, covers, openings, type Cover } from '../../posters';
 export function getStaticPaths() {
   return covers.map(cover => ({params: {cover}, props: {cover}}));
 }
@@ -9,10 +9,12 @@ const {cover} = Astro.props;
 const i = covers.indexOf(cover);
 const previous = covers.at(i - 1)!;
 const next = covers[(i + 1) % covers.length];
+const opening = openings.find(([id]) => id === cover);
 ---
 <Layout title={posters[cover]} cover={cover} full>
   <nav slot="intro" aria-label="More posters">
     <a href={`/posters/${previous}/`} rel="prev">Previous</a>
+    {opening && <a href={opening[1]}>Scroll on {opening[2]}</a>}
     <a href={`/posters/${next}/`} rel="next">Next poster</a>
   </nav>
 </Layout>

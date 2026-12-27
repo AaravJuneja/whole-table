@@ -1,0 +1,48 @@
+---
+import Layout from '../Layout.astro';
+import { data, isExample, isFindings, weekly } from '../data';
+const extra = Math.round(weekly.matches * weekly.drawGapPoints / 100);
+const example = data.divisions[0];
+---
+<Layout cover="rush" title="Match predictions">
+  <Fragment slot="intro">
+    {isExample ? <p>Fictional fixtures and chances at 90 minutes. The home club is listed first.</p> :
+      <p><strong>No predictions published yet.</strong> Our weekly model still has to pass a final test on matches we haven’t seen.</p>}
+  </Fragment>
+  {isFindings && <article class="prose">
+    <h2>Did we expect enough draws?</h2>
+    <p>We replayed three seasons, from 2022/23 to 2024/25. Each week we used earlier results to forecast the next league matches. Add up the chances of a draw and you get the number of draws we expected.</p>
+    <figure class="draws">
+      <figcaption>About <strong>{extra}</strong> more matches ended level than we expected.</figcaption>
+      <div aria-hidden="true">{Array.from({length:extra}, () => <i />)}</div>
+    </figure>
+    <p>Across {weekly.matches.toLocaleString('en-GB')} league matches the draw rate was {weekly.drawGapPoints} percentage points higher than forecast. That works out to roughly one extra draw every {Math.round(100/weekly.drawGapPoints)} matches.</p>
+    <p><strong>This could just be chance.</strong> A gap this size can turn up even if the model is right. When we replayed 2004/05 to 2007/08 the same way, draws came out almost exactly as often as forecast.</p>
+    <h2>Why wait?</h2>
+    <p>We already knew how these seasons ended when we built the model. We even knew which fixtures would be postponed. A forecast made before kickoff won’t have that advantage.</p>
+    <p>The weekly model covers matches within a league. It can’t yet compare leagues. <a href="/checks/#experiment">See how the weekly forecasts did against Elo</a>.</p>
+  </article>}
+  {isExample && <section class="block first">
+    <h2>{example.name}</h2>
+    <table class="forecasts"><caption>Fictional example · Matchday one</caption>
+      <thead><tr><th scope="col">Match</th><th scope="col">Home win</th><th scope="col">Draw</th><th scope="col">Away win</th></tr></thead>
+      <tbody>{[[44,30,26],[31,27,42],[53,25,22]].map((chances,i) => <tr>
+        <th scope="row">{example.clubs[i+2].name} v {example.clubs[i+5].name}</th>
+        {chances.map((n,j) => <td><span class="mobile">{['Home win','Draw','Away win'][j]}</span>{n}%</td>)}
+      </tr>)}</tbody>
+    </table>
+  </section>}
+</Layout>
+
+<style>
+  .draws { display:flex; align-items:center; gap:6%; margin:1.8rem 0 }
+  figcaption { display:block; width:34%; font-weight:700; font-size:1.2em; line-height:1.12; text-wrap:balance }
+  figcaption strong { display:block; font:var(--display); font-size:clamp(90px,13vw,158px); letter-spacing:-.04em }
+  .draws div { flex:1; display:grid; grid-template-columns:repeat(16,1fr); gap:4px }
+  i { border-radius:50%; border:2px solid var(--blue); background:linear-gradient(0deg,var(--orange) 50%,transparent 50%); aspect-ratio:1 }
+  @media(max-width:650px) {
+    .draws { display:block }
+    figcaption { width:100%; margin-bottom:20px }
+    .draws div { gap:3px }
+  }
+</style>

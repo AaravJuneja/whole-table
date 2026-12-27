@@ -2,9 +2,11 @@
 
 ## Kickoff
 
-The comparison uses six interactive posters. The illustrations, lettering treatments, football and grain are original to Whole Table. The local HTML fragments in `src/art` contain the artwork and controls. Each has a matching stylesheet in `public/art` and a static WebP for the collection. Keep the gallery numbers when editing the selection. Scarf colours follow alphabetical division order and have no statistical meaning.
+The collection has nine interactive posters. The illustrations, lettering treatments, football and grain are original to Whole Table. The local HTML fragments in `src/art` contain the artwork and controls. Each has a matching stylesheet in `public/art` and a static WebP for the collection. Keep the gallery numbers when editing the selection. Scarf colours follow alphabetical division order and have no statistical meaning.
 
-The main pages reuse the illustrations without the poster controls. `public/art/motion.css` ties each opening to its own scroll timeline. Keep it external because the current build minifier combines `animation-timeline` with the animation shorthand, which breaks playback in Chromium. Reduced motion, short screens and browsers without timeline support get a still illustration. The printed pages omit it. In Switch play each of the ten letters has seven path shapes at each aspect ratio. Keep the contours of a letter together when editing its paths.
+The main pages reuse the illustrations without the poster controls. `public/art/motion.css` ties each opening to its own scroll timeline. Keep it external because the current build minifier combines `animation-timeline` with the animation shorthand, which breaks playback in Chromium. Short screens and browsers without timeline support get a still illustration. The printed pages omit it. In Switch play each of the ten letters has seven path shapes at each aspect ratio. Keep the contours of a letter together when editing its paths.
+
+Spin doctor uses the rings and ball from `orbit.html`. The hook of the question mark is in `Layout.astro` so it only appears in the opening. Down the tunnel uses the net layer from `rush.html` for the pitch. The goal celebration stays in the gallery, as does Away days. The strips in the comparison picker and the cup route are the same division scarves as on the home page.
 
 The display type and letter outlines use [Barlow Condensed Black](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) ([licence](public/fonts/barlowcondensed.txt)). The text and navigation use [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) Regular and Bold ([licence](public/fonts/dmsans.txt)). Both are served locally under the SIL Open Font License 1.1.
 

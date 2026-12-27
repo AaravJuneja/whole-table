@@ -1,9 +1,19 @@
-import type { Estimate, Placed } from './export';
+import type { Estimate, Export, Placed } from './export';
 
 const percent = new Intl.NumberFormat('en-GB', {style: 'percent', minimumFractionDigits: 1});
 export const share = (v: number) => percent.format(v);
+// Whole numbers read best, but not where rounding could cross 95.5% or turn "nearly all" into 100%.
+export const runShare = (v: number) => v.toLocaleString('en-GB', {style: 'percent',
+  maximumFractionDigits: v < .01 || v > .99 || Math.abs(v - .955) < .01 ? 3 : 0});
 export const points = (v: number) => `${(v * 100).toFixed(1)} pp`;
 export const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', {dateStyle: 'long', timeZone: 'UTC'});
+export const versus = (a: string, b: string) => `/versus/${[a,b].sort().join('/')}/#reading`;
+
+export function verdict(status: Export['pairs'][number]['status'], a: string, b: string) {
+  if (status === 'withheld') return `No estimate across these leagues. The results connecting ${a} and ${b} are too thin to put them on one scale.`;
+  if (status === 'not_separated') return 'The results do not separate these leagues.';
+  return `${status === 'a_stronger' ? a : b} is stronger in this comparison.`;
+}
 
 // Only the index zooms in. Groups and clubs on a profile share one scale.
 export function rangeScale(scale: 'index' | 'shared' | 'own', rows: {estimate: Estimate}[]) {

@@ -18,14 +18,15 @@ try {
   // Pass the validated snapshot to the templates once. Never copy the export to dist.
   await build({vite: {define: {__WHOLE_TABLE__: JSON.stringify(data), __PROVISIONAL__: JSON.stringify(provisional)}}});
   const required = new Set(['_headers', 'index.html', 'method/index.html', 'data/index.html', '404.html',
-    'checks/index.html', 'posters/index.html',
+    'checks/index.html', 'posters/index.html', 'versus/index.html', 'predictions/index.html',
+    ...data.pairs.map(({a,b}) => `versus/${a}/${b}/index.html`),
     ...covers.flatMap(c => [`posters/${c}/index.html`, `art/${c}.css`, `art/${c}-print.webp`]),
     ...(kind === 'findings' ? data.divisions.flatMap(d => [`art/scarf-${d.id}.webp`, `art/logo-${d.id}.svg`]) : []),
     'art/leather.webp', 'art/dust.webp', 'art/motion.css', 'fonts/barlowcondensed0.ttf', 'fonts/barlowcondensed.txt',
     'fonts/dmsans0.ttf', 'fonts/dmsans1.ttf', 'fonts/dmsans.txt',
     ...data.divisions.map(d => `leagues/${d.id}/index.html`)]);
   for (const path of readdirSync('dist', {recursive: true, encoding: 'utf8'})) {
-    if (/^(?:_astro|fonts|data|method|checks|art|(?:posters|leagues)(?:\/[\w-]+)?)$/.test(path)) continue;
+    if (/^(?:_astro|fonts|data|method|checks|art|predictions|versus(?:\/[\w-]+){0,2}|(?:posters|leagues)(?:\/[\w-]+)?)$/.test(path)) continue;
     if (!required.delete(path) && !/^_astro\/[\w.-]+\.[\w-]+\.(woff2|css)$/.test(path) && !/^(?:fonts\/[\w-]+\.txt|art\/(?:scarf-[\w-]+|knit\d)\.webp|art\/logo-[\w-]+\.svg)$/.test(path)) {
       throw new Error(`Unexpected public file: ${path}`);
     }

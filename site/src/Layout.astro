@@ -2,23 +2,23 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { data, isExample, isFindings } from './data';
-import { posters, number, type Cover } from './posters';
+import { posters, number, openings, type Cover } from './posters';
 import './site.css';
 
-interface Props { title: string; cover: Cover; full?: boolean; strip?: number }
-const {title, cover, full, strip} = Astro.props;
+interface Props { title: string; cover: Cover; full?: boolean; strip?: number; pageTitle?: string }
+const {title, cover, full, strip, pageTitle = title} = Astro.props;
 const files = import.meta.glob<string>('./art/*.html', {query: '?raw', import: 'default'});
 const artwork = await files[`./art/${cover}.html`]();
 // Browsers keep these files for an hour, so a new version needs a new address.
 const sheet = (name: string) => `/art/${name}.css?v=${createHash('sha256').update(readFileSync(`public/art/${name}.css`)).digest('hex').slice(0, 10)}`;
-const links = [['/', 'Leagues'], ['/method/', 'Method'], ['/checks/', 'Checks'], ['/data/', 'Data'], ['/posters/', 'Posters']];
+const links = openings.filter(([id]) => id !== 'rush');
 const path = Astro.url.pathname;
 const missing = path === '/404.html' || path === '/404/' || path === '/404';
 const film = !full && !missing;
 const words = title.split(' ');
-const jump = cover === 'bend' ? (isFindings ? 'See the ranking' : 'Compare leagues') : title;
-const next: Partial<Record<Cover, number>> = {bend:1, runs:2, arch:3, ultra:4};
-const [nextUrl, nextTitle] = links[next[cover] ?? 0]!;
+const cues: Partial<Record<Cover, string>> = {bend: isFindings ? 'See the ranking' : 'Compare leagues',
+  orbit: 'Compare leagues', rush: 'Match predictions'};
+const [, nextUrl, nextTitle] = openings[(openings.findIndex(([id]) => id === cover) + 1) % openings.length];
 const league = strip ? data.divisions[strip - 1] : undefined;
 ---
 <!doctype html>
@@ -28,7 +28,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     {!isExample && !missing && <link rel="canonical" href={new URL(path, Astro.site)} />}
-    <title>{isExample ? 'Example: ' : ''}{title} | Whole Table</title>
+    <title>{isExample ? 'Example: ' : ''}{pageTitle} | Whole Table</title>
     <link rel="icon" href="/art/leather.webp" type="image/webp" />
     <link rel="preload" href="/fonts/barlowcondensed0.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="/fonts/dmsans1.ttf" as="font" type="font/ttf" crossorigin />
@@ -41,7 +41,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
     <header>
       <div class="wrap bar">
         <a class="brand" href="/"><img src="/art/leather.webp" alt="" width="32" height="32" /> Whole Table</a>
-        <nav aria-label="Site">{links.map(([href, label]) => <a href={href} aria-current={path === href ? 'page' : (league && href === '/') || (full && href === '/posters/') ? 'location' : undefined}>{label}</a>)}</nav>
+        <nav aria-label="Site">{links.map(([id, href, label]) => <a href={href} aria-current={path === href ? 'page' : (league && href === '/') || (full && href === '/posters/') || (film && cover === id) ? 'location' : undefined}>{label}</a>)}</nav>
       </div>
     </header>
     <main id="content">
@@ -50,11 +50,16 @@ const league = strip ? data.divisions[strip - 1] : undefined;
           {cover === 'bend' && isFindings && <div class="stands" aria-hidden="true">
             {data.divisions.map(d => <img src={`/art/scarf-${d.id}.webp`} alt="" width="1550" height="230" loading="lazy" decoding="async" />)}
           </div>}
-          <div class="poster" aria-hidden="true" set:html={artwork.replace(/^<input[^>]+>/, '')} />
+          <div class="poster" aria-hidden="true">
+            <Fragment set:html={artwork.replace(/^<input[^>]+>/, '')} />
+            {cover === 'orbit' && <svg class="question" viewBox="0 0 120 120">
+              <path d="M19 49V40C19 7 41 4 60 4S101 9 101 42C101 82 76 71 76 102V116H44V96C44 62 67 66 67 41C67 32 65 29 60 29S53 32 53 41V49Z" />
+            </svg>}
+          </div>
           <div class="cue">
             <span>{data.season}</span>
-            <a href="#reading">{jump} <span aria-hidden="true">↓</span></a>
-            <span>{cover === 'bend' ? `${data.divisions.length} divisions` : 'Experimental'}</span>
+            <a href="#reading">{cues[cover] ?? title} <span aria-hidden="true">↓</span></a>
+            <span>{cues[cover] ? `${data.divisions.length} divisions` : 'Experimental'}</span>
           </div>
         </div>
       </div>}
@@ -77,7 +82,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
       </div>
     </main>
     <footer>
-      {film && <a class="next" href={league ? `/#division-${league.id}` : nextUrl}>
+      {film && <a class:list={['next', {wide: nextTitle.length > 8}]} href={league ? `/#division-${league.id}` : nextUrl}>
         <img src="/art/leather.webp" alt="" width="220" height="220" />
         <span>{nextTitle} <span aria-hidden="true">↗</span></span>
       </a>}

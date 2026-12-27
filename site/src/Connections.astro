@@ -1,0 +1,103 @@
+---
+import { data, isFindings } from './data';
+import { share, versus } from './format';
+
+const {divisions, pairs} = data;
+const {from,to} = divisions[0].evidence.window;
+const links = divisions.flatMap(d => d.evidence.opponents.filter(o => d.id < o.division));
+const cups = links.reduce((sum,o) => sum + o.cup,0);
+const uefa = links.reduce((sum,o) => sum + o.uefa,0);
+const most = Math.max(...links.map(o => o.cup + o.uefa));
+---
+<section class="block" id="meetings">
+  <h2>How do the leagues connect?</h2>
+  <p>Clubs from different divisions met <strong>{uefa + cups} times</strong> from {from} to {to}. That’s {uefa} matches in Europe and {cups} in domestic cups. Only {links.length} of the {pairs.length} pairs met directly.</p>
+  {isFindings && <section class="route">
+    <h3>From the Championship to Segunda</h3>
+    <p>Follow the cups. Each second division met only its own top flight. The two top flights met in Europe.</p>
+    <ol>{['championship','premier-league','la-liga','segunda'].map((id,i,route) => {
+      const d = divisions.find(d => d.id === id)!;
+      const link = d.evidence.opponents.find(o => o.division === route[i-1]);
+      return <li>
+        {link && <span><strong>{link.uefa + link.cup}</strong>{link.uefa ? 'UEFA' : 'Cup'} matches</span>}
+        <a href={`/leagues/${id}/#evidence`}>{d.name}</a>
+      </li>;
+    })}</ol>
+    <p>These matches give us a way to <a href={versus('championship','segunda')}>compare the two second divisions</a>. They can’t tell us on their own which is stronger.</p>
+  </section>}
+  <section class="block">
+    <h2>Who met whom?</h2>
+    <p>Pick a pair to compare the leagues. Darker circles mean more matches. A zero means we have no direct link in our records.</p>
+    <table class="map">
+      <caption>{from} to {to} · Matches between divisions</caption>
+      <thead><tr><th scope="col">League</th>{divisions.map(d => <th scope="col" aria-label={d.name}><span>{d.name.split(' of ')[0]}</span></th>)}</tr></thead>
+      <tbody>{divisions.map(d => <tr>
+        <th scope="row"><a href={`/leagues/${d.id}/#evidence`}>{d.name}</a></th>
+        {divisions.map(other => {
+          const link = d.evidence.opponents.find(o => o.division === other.id);
+          const count = link ? link.uefa + link.cup : 0;
+          return <td>{d !== other && <a href={versus(d.id,other.id)} aria-label={`${d.name} and ${other.name}: ${count} matches`}>
+            {count > 0 && <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill-opacity={Math.sqrt(count/most)} /></svg>}
+            <span>{count}</span>
+          </a>}</td>;
+        })}
+      </tr>)}</tbody>
+    </table>
+    <p class="note">Each match appears in both leagues’ rows. We count it once in the total. Matches against clubs outside these nine divisions are left out.</p>
+  </section>
+  <section class="block">
+    <h2>Which clubs played the most?</h2>
+    <p>A long fixture list can come from just a few clubs. These are the busiest clubs in each division and their share of its matches against the other eight.</p>
+    <table class="forecasts"><caption>Clubs with the most meetings, {from} to {to} · Figures per club</caption>
+      <thead><tr><th scope="col">Division</th><th scope="col">Club</th><th scope="col">Matches</th><th scope="col">Share</th></tr></thead>
+      <tbody>{divisions.map((d,i) => {
+        const {largest,direct} = d.evidence;
+        return largest && <tr><th scope="row"><a class="scarf" data-strip={i+1} href={`/leagues/${d.id}/#evidence`}>{d.name}</a></th>
+          <td><span class="mobile">Club</span>{largest.clubs.join(', ')}</td>
+          <td><span class="mobile">Matches</span>{largest.matches} of {direct.matches}</td>
+          <td><span class="mobile">Share</span>{share(largest.share)}</td></tr>;
+      })}</tbody>
+    </table>
+    <p>Open a division to see what happened when we removed links and ran the comparison again.</p>
+  </section>
+</section>
+
+<style>
+  .route { text-align:center; margin-top:3rem }
+  .route h3 { font:var(--display); font-size:clamp(32px,4.5vw,60px); margin:0; text-wrap:balance }
+  .route p { max-width:64ch; margin:1rem auto; text-wrap:balance }
+  ol,li { display:flex; align-items:center; padding:0; margin:0 }
+  ol { margin:2rem 0; gap:16px }
+  li { gap:16px }
+  li+li { flex:auto }
+  li a { font:var(--display); font-size:clamp(26px,2.8vw,40px); color:inherit; text-decoration:none; white-space:nowrap }
+  li a:hover { color:var(--blue) }
+  li span { flex:1; font-size:13px; font-weight:700; line-height:1.1 }
+  li strong { display:flex; align-items:center; gap:5px; font:var(--display); font-size:36px; color:var(--blue) }
+  li strong:before,li strong:after { content:''; flex:1; height:3px; background:currentColor }
+  .map { table-layout:fixed; background:transparent }
+  .map th,.map td { padding:0; text-align:center }
+  .map th:first-child { width:21%; text-align:left; padding-right:5px }
+  .map thead { background:var(--paper); color:var(--ink) }
+  .map thead th { vertical-align:bottom; padding-bottom:8px }
+  .map thead span { display:inline-block; writing-mode:vertical-rl; rotate:180deg; text-align:left }
+  .map td { background:var(--sheet) }
+  .map td:empty { background:var(--paper) }
+  .map td a { display:grid; place-items:center; height:clamp(40px,6vw,76px); text-decoration:none; font-weight:bold; color:var(--ink) }
+  .map svg,.map td span { grid-area:1/1 }
+  .map svg { width:100%; height:100%; max-width:58px; min-height:0; fill:var(--orange) }
+  .map td span:only-child { font-weight:400; color:#686479 }
+  .map td a:is(:hover,:focus-visible) { background:var(--blue); color:white; outline-offset:-2px }
+  .map td a:is(:hover,:focus-visible) span { color:white }
+  .map a:is(:hover,:focus-visible) svg { fill:transparent }
+  @media(max-width:900px) {
+    ol,li { flex-direction:column; gap:12px }
+    li strong { justify-content:center; font-size:30px }
+    li strong:before,li strong:after { flex:0 0 19px }
+  }
+  @media(max-width:560px) {
+    .map th:first-child { width:29%; padding-right:2px }
+    .map th,.map td { font-size:clamp(11px,3.15vw,14px) }
+    .map td a { height:44px }
+  }
+</style>

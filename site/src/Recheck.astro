@@ -1,4 +1,5 @@
 ---
+import { weekly } from './data';
 // Seen seasons, 2022/23 to 2024/25, on the original release's July groups. EXPERIMENTS.md holds the full tables.
 const scores = [
   ['Original, July', 1.00426],
@@ -11,7 +12,7 @@ const gaps = [
   ['Top third', 1.89, .40],
   ['Middle third', -1.72, -.83],
   ['Bottom third', .06, .55],
-  ['Draw rate', .22, .91],
+  ['Draw rate', .22, weekly.drawGapPoints],
 ] as const;
 const place = (value: number) => `${(value - .98) / .03 * 100}%`;
 const position = (value: number) => `${50 + 22 * value}%`;
@@ -21,7 +22,7 @@ const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).t
   <h2>What if we update every week?</h2>
   <p>The original model makes every forecast in July and never looks again. Our experimental model also learns from goal margins, shot counts and summer Elo ratings. We tried updating it once a week, using only results from matches already played.</p>
   <figure>
-    <figcaption>Forecast score (log loss) on 10,206 league matches, 2022/23 to 2024/25. Lower is better.</figcaption>
+    <figcaption>Forecast score (log loss) on {weekly.matches.toLocaleString('en-GB')} league matches, 2022/23 to 2024/25. Lower is better.</figcaption>
     <div class="comparison scores">
       <div class="line labels"><span>Forecast</span><span class="scale ends" aria-hidden="true"><i>0.98</i><i>1.01</i></span><span>Score</span></div>
       {scores.map(([label, value], i) => <div class:list={['line', {best: i === 4}]}>
