@@ -32,6 +32,9 @@ FRESH = ('E2', 'E3', 'EC', 'SC0', 'SC1', 'SC2', 'SC3', 'D2', 'I2', 'F2', 'B1', '
 TIERS = dict(zip(CONTEXT + FRESH, (1, 2, 1, 1, 1, 3, 4, 5, 1, 2, 3, 4, 2, 2, 2, 1, 1, 1), strict=True))
 COUNTRY = dict(E='ENG', S='SCO', D='GER', I='ITA', F='FRA', B='BEL', T='TUR', G='GRE')
 ALIAS = {'Raith': 'Raith Rvs', 'Yiannina': 'Giannina', 'Kalithea': 'Kallithea'}
+COVERAGE = {DEV: (16040, 8, 49), CONFIRM: (18402, 8, 52)}  # matches, countries, division-seasons
+SHOT_DIVISIONS = ('E2', 'E3', 'EC', 'SC0')
+TOLERANCE = 1e-6
 SOURCES = ('model/inputs.py', 'model/strength.py', 'research/domestic.py', 'research/decision.py',
            'research/fresh.py', 'requirements-nuts.txt')
 
@@ -48,9 +51,11 @@ def read(path, expected):
 
 
 def identity():
+    if not os.environ.get('OPENBLAS_NUM_THREADS'):
+        raise ValueError('Set OPENBLAS_NUM_THREADS')
     return dict(versions=VERSIONS, code={file: digest(ROOT / file) for file in SOURCES},
                 python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__,
-                threads=os.environ.get('OPENBLAS_NUM_THREADS'), architecture=platform.machine())
+                threads=os.environ['OPENBLAS_NUM_THREADS'], architecture=platform.machine())
 
 
 def raw_files(last):
@@ -132,102 +137,134 @@ def predict(rows, keys, year, name):
     if {f.season for f, _, _ in train} != set(range(year - 4, year)):
         raise ValueError('Wrong training window')
     targets = [fixture(year, k) for k in keys]
-    p, thirds, hyper, gradient = forecast(train, targets, TIERS, year, name)
+    try:
+        p, thirds, hyper, gradient = forecast(train, targets, TIERS, year, name)
+    except ArithmeticError as error:
+        # A numerical failure is a recorded result. Fits are deterministic, so it is never retried.
+        return dict(keys=keys, failed=str(error))
     return dict(keys=keys, third=thirds, p=p.tolist(), hyper=hyper.tolist(), gradient=gradient)
 
 
 def isolated_fit(folder, hashes, year, name):
-    # Each child receives exactly one training window and one fixture list over stdin.
+    """Run one fit in a child that sees the code, Python and the two inputs sent over stdin."""
     bundle = []
     for kind in ('train', 'fixtures'):
         path = folder / f'{year}-{kind}.json'
         bundle.append(read(path, hashes[path.name]))
-    cmd = ['bwrap', '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--unshare-net',
-           '--tmpfs', str(LOCAL), '--', sys.executable, '-B', '-m', 'research.fresh', 'worker']
-    child = subprocess.run(cmd, cwd=ROOT, input=json.dumps([*bundle, year, name]), text=True,
-                           stdout=subprocess.PIPE, check=True)
-    return json.loads(child.stdout)
+    visible = ['/usr', sys.base_prefix, Path.home() / '.cache' / 'uv', ROOT / 'model', ROOT / 'research',
+               ROOT / 'requirements-nuts.txt']
+    cmd = ['bwrap', '--unshare-all', '--die-with-parent', '--dev', '/dev', '--proc', '/proc',
+           '--symlink', 'usr/lib64', '/lib64', '--symlink', 'usr/lib', '/lib']
+    for path in visible:
+        cmd += ['--ro-bind', str(path), str(path)]
+    cmd += ['--chdir', str(ROOT), '--', sys.executable, '-B', '-m', 'research.fresh', 'worker']
+    child = subprocess.run(cmd, input=json.dumps([*bundle, year, name]), text=True, stdout=subprocess.PIPE, check=True)
+    result = json.loads(child.stdout)
+    if result.pop('identity') != identity():
+        raise ValueError('The fit ran different code')
+    return result
+
+
+def lock(folder, hashes, token, origins=CONFIRM):
+    """Seal every forecast. An interrupted run resumes at the first unsealed one."""
+    if (folder / 'scoring.json').exists():
+        raise ValueError('Scoring already started')
+    seals = {}
+    for name in VERSIONS:
+        for year in origins:
+            path = folder / f'{year}-{name}.json'
+            seal = path.with_suffix('.lock')
+            if not seal.exists():
+                path.unlink(missing_ok=True)
+                result = isolated_fit(folder, hashes, year, name)
+                write(path, result)
+                write(seal, [token, digest(path)])
+                print('Locked', year, name, result.get('failed', ''), flush=True)
+            if json.loads(seal.read_text()) != [token, digest(path)]:
+                raise ValueError('Invalid forecast lock')
+            seals[path.name] = digest(path)
+    if not (folder / 'locked.json').exists():
+        write(folder / 'locked.json', dict(prepared=token, forecasts=seals))
+    if json.loads((folder / 'locked.json').read_text()) != dict(prepared=token, forecasts=seals):
+        raise ValueError('Forecasts differ from the locked set')
+    return digest(folder / 'locked.json')
+
+
+def score(folder, hashes, locked, origins=CONFIRM):
+    """Read outcomes once, after checking the published digest of every forecast."""
+    if (folder / 'results.json').exists():
+        raise ValueError('Already scored')
+    seals = read(folder / 'locked.json', locked)['forecasts']
+    forecasts = {(y, v): read(folder / f'{y}-{v}.json', seals[f'{y}-{v}.json']) for y in origins for v in VERSIONS}
+    schedules = {y: read(folder / f'{y}-fixtures.json', hashes[f'{y}-fixtures.json']) for y in origins}
+    if any(r['keys'] != schedules[y] or len(r.get('p', r['keys'])) != len(r['keys']) for (y, _), r in forecasts.items()):
+        raise ValueError('Unaligned forecast')
+    failed = {v: r['failed'] for (_, v), r in forecasts.items() if 'failed' in r}
+    if not (folder / 'scoring.json').exists():
+        write(folder / 'scoring.json', locked)
+    if json.loads((folder / 'scoring.json').read_text()) != locked:
+        raise ValueError('Scoring began with other forecasts')
+    if {'base', 'curve'} & failed.keys():
+        # Every candidate is measured against both, so without them there is no candidate.
+        result = dict(failed=failed, candidate=None)
+        write(folder / 'results.json', result)
+        return result
+    years, divisions, thirds, outcomes = [], [], [], []
+    for year in origins:
+        rows = read(folder / f'{year}-scores.json', hashes[f'{year}-scores.json'])
+        if [key for key, _ in rows] != schedules[year]:
+            raise ValueError('Unaligned scores')
+        for (_, div, home, away), outcome in rows:
+            years.append(year)
+            divisions.append(div)
+            thirds.append([forecasts[year, 'base']['third'][c] for c in (home, away)])
+            outcomes.append(outcome)
+    countries = [COUNTRY[d[0]] for d in divisions]
+    if (len(years), len(set(countries)), len(set(zip(years, divisions)))) != COVERAGE[origins]:
+        raise ValueError('Unexpected coverage')
+    p = {v: np.concatenate([forecasts[y, v]['p'] for y in origins]) for v in VERSIONS if v not in failed}
+    result = evaluate(p, outcomes, thirds, years, divisions, countries)
+    ix = np.arange(len(years))
+    losses = {name: -np.log(v[ix, outcomes]) for name, v in p.items()}
+    groups = {'all': ix >= 0, 'shot divisions': np.isin(divisions, SHOT_DIVISIONS), 'others': ~np.isin(divisions, SHOT_DIVISIONS),
+              **{str(y): np.array(years) == y for y in origins}}
+    result['failed'] = failed
+    result['descriptive'] = {k: dict(matches=int(m.sum()), log_loss={name: float(v[m].mean()) for name, v in losses.items()},
+                                     draws={name: float(v[m, 1].mean() - (np.array(outcomes)[m] == 1).mean()) for name, v in p.items()})
+                             for k, m in groups.items()}
+    write(folder / 'results.json', result)
+    return result
 
 
 def rehearsal(folder):
-    frozen = manifest(max(DEV))
-    token = prepare(folder, DEV, frozen)
-    prepared = read(folder / 'prepared.json', token)
+    """The same prepare, lock and score steps on development seasons, compared with the exploratory forecasts."""
+    token = prepare(folder, DEV, manifest(max(DEV)))
+    hashes = read(folder / 'prepared.json', token)['files']
+    locked = lock(folder, hashes, token, DEV)
     for name, version in VERSIONS.items():
         old = OLD / 'dev' / version
-        lock = json.loads((old / 'lock.json').read_text())
+        seals = json.loads((old / 'lock.json').read_text())
         for year in DEV:
-            path = folder / f'{year}-{name}.json'
-            result = isolated_fit(folder, prepared['files'], year, name)
-            write(path, result)
-            write(path.with_suffix('.lock'), [token, digest(path)])
-            baseline = read(old / f'{year}.json', lock[f'{year}.json'])
+            result = json.loads((folder / f'{year}-{name}.json').read_text())
+            before = read(old / f'{year}.json', seals[f'{year}.json'])
             archive = old / f'{year}.npz'
-            if digest(archive) != lock[archive.name]:
+            if digest(archive) != seals[archive.name]:
                 raise ValueError('Changed saved development forecasts')
-            change = abs(np.load(archive)['p'] - result['p']).max()
-            print(year, name, 'max probability change', float(change), flush=True)
-            if not change <= 1e-6 or any(result[k] != baseline[k] for k in ('third', 'keys')):
+            change = float(abs(np.load(archive)['p'] - result['p']).max())
+            print(year, name, 'largest probability change', change, flush=True)
+            if change > TOLERANCE or any(result[k] != before[k] for k in ('third', 'keys')):
                 raise ValueError('Rehearsal differs from the exploratory fit')
-    result = score(folder, prepared['files'], token, DEV)
+    result = score(folder, hashes, locked, DEV)
     if result['candidate'] != 'clue' or any(result['versions'][v]['robust'] != (v == 'clue') for v in VERSIONS if v != 'base'):
         raise ValueError('Rehearsal decision changed')
     write(folder / 'verified.json', dict(prepared=token, results=digest(folder / 'results.json')))
 
 
-def lock(folder, hashes, token):
-    if (folder / 'scoring.json').exists():
-        raise ValueError('Scoring already started')
-    for year in CONFIRM:
-        for name in VERSIONS:
-            path = folder / f'{year}-{name}.json'
-            seal = path.with_suffix('.lock')
-            if seal.exists():
-                if json.loads(seal.read_text()) != [token, digest(path)]:
-                    raise ValueError('Invalid forecast lock')
-                continue
-            path.with_suffix('.started').touch(exist_ok=False)
-            write(path, isolated_fit(folder, hashes, year, name))
-            write(seal, [token, digest(path)])
-            print('Locked', year, name, flush=True)
-
-
-def score(folder, hashes, token, origins=CONFIRM):
-    p = {v: [] for v in VERSIONS}
-    years, divisions, thirds, outcomes, schedules = [], [], [], [], {}
-    for year in origins:
-        schedules[year] = read(folder / f'{year}-fixtures.json', hashes[f'{year}-fixtures.json'])
-        for name in VERSIONS:
-            path = folder / f'{year}-{name}.json'
-            origin, checksum = json.loads(path.with_suffix('.lock').read_text())
-            result = read(path, checksum)
-            if origin != token or result['keys'] != schedules[year] or len(result['p']) != len(result['keys']):
-                raise ValueError('Unaligned forecast')
-            p[name].extend(result['p'])
-            if name == 'base':
-                for _, div, home, away in result['keys']:
-                    years.append(year)
-                    divisions.append(div)
-                    thirds.append([result['third'][home], result['third'][away]])
-    countries = [COUNTRY[d[0]] for d in divisions]
-    expected = (16040, 8, 49) if origins == DEV else (18402, 8, 52)
-    if (len(years), len(set(countries)), len(set(zip(years, divisions)))) != expected:
-        raise ValueError('Unexpected confirmation coverage')
-    write(folder / 'scoring.json', token)
-    for year in origins:
-        rows = read(folder / f'{year}-scores.json', hashes[f'{year}-scores.json'])
-        if [key for key, _ in rows] != schedules[year]:
-            raise ValueError('Unaligned scores')
-        outcomes.extend(y for _, y in rows)
-    p = {name: np.array(rows) for name, rows in p.items()}
-    result = evaluate(p, outcomes, thirds, years, divisions, countries)
-    ix = np.arange(len(years))
-    losses = {name: -np.log(v[ix, outcomes]) for name, v in p.items()}
-    covered = np.isin(divisions, ['E2', 'E3', 'EC', 'SC0'])
-    result['descriptive'] = {k: dict(matches=int(m.sum()), log_loss={name: float(v[m].mean()) for name, v in losses.items()})
-                             for k, m in [('all', ix >= 0), ('shot divisions', covered), ('others', ~covered)]}
-    write(folder / 'results.json', result)
-    return result
+def published(token):
+    """A digest counts as published once the pushed experiment record contains it."""
+    text = subprocess.run(['git', 'show', 'origin/main:EXPERIMENTS.md'], cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True).stdout
+    if not token or token not in text:
+        raise ValueError('Publish this digest in EXPERIMENTS.md first')
 
 
 def coverage(folder):
@@ -241,13 +278,13 @@ def coverage(folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('step', choices=['dev', 'rehearse', 'freeze', 'prepare', 'lock', 'score', 'worker'])
-    parser.add_argument('token', nargs='?', help='SHA-256 printed by freeze or prepare')
+    parser.add_argument('token', nargs='?', help='SHA-256 printed by the step before')
     args = parser.parse_args()
     dev, folder = RUN / 'rehearsal', RUN / 'confirm'
     if args.step == 'worker':
-        if not LOCAL.is_dir() or any(LOCAL.iterdir()):
-            raise ValueError('Private files visible to fit')
-        print(json.dumps(predict(*json.load(sys.stdin)), allow_nan=False))
+        if LOCAL.exists():
+            raise ValueError('Private files visible to the fit')
+        print(json.dumps(dict(predict(*json.load(sys.stdin)), identity=identity()), allow_nan=False))
     elif args.step == 'dev':
         dev = RUN / 'development'
         prepare(dev, DEV, manifest(max(DEV)))
@@ -259,21 +296,25 @@ def main():
         rehearsal_inputs = read(dev / 'prepared.json', proof['prepared'])
         if rehearsal_inputs['frozen'] != manifest(max(DEV)) or read(dev / 'results.json', proof['results'])['candidate'] != 'clue':
             raise ValueError('Rehearsal required')
+        # Hashes the confirmation files without parsing them.
         folder.mkdir(parents=True)
         write(folder / 'frozen.json', manifest(max(CONFIRM)))
         print(digest(folder / 'frozen.json'))
     elif args.step == 'prepare':
         frozen = read(folder / 'frozen.json', args.token)
-        if frozen['identity'] != identity() or not (OLD / 'CONFIRM-UNLOCKED').exists():
-            raise ValueError('Changed environment or confirmation still locked')
+        published(args.token)
+        if frozen['identity'] != identity():
+            raise ValueError('Changed code or environment')
         print(prepare(folder, CONFIRM, frozen))
     else:
-        prepared = read(folder / 'prepared.json', args.token)
+        token = args.token if args.step == 'lock' else read(folder / 'locked.json', args.token)['prepared']
+        prepared = read(folder / 'prepared.json', token)
         if prepared['frozen']['identity'] != identity() or prepared['frozen'] != json.loads((folder / 'frozen.json').read_text()):
             raise ValueError('Changed environment or freeze')
         if args.step == 'lock':
-            lock(folder, prepared['files'], args.token)
+            print(lock(folder, prepared['files'], token))
         else:
+            published(args.token)
             print(json.dumps(score(folder, prepared['files'], args.token), indent=2))
 
 

@@ -78,19 +78,19 @@ def evaluate(probabilities, y, thirds, seasons, divisions, countries):
     base = gaps(probabilities['base'], y, thirds, cases)
     results = {}
     eligible = []
-    for name, p in probabilities.items():
+    for name, p in probabilities.items():  # versions whose fit failed are absent
         if name == 'base':
             continue
         gain, equal, row = gains(logs[name] - logs['base'], y, seasons, countries, cases, groups)
         gap = gaps(p, y, thirds, cases)
         tests = {'gain': gain, 'countries': equal > 0, 'top': abs(gap[0]) < abs(base[0]),
                  'middle': abs(gap[1]) < abs(base[1])}
-        confirmed = np.logical_and.reduce(list(tests.values()))
+        nominal = np.logical_and.reduce(list(tests.values()))
         if name not in ('C', 'curve'):
             tests['curve'], _, row['over_curve'] = gains(logs[name] - logs['curve'], y, seasons, countries, cases, groups)
         passed = np.logical_and.reduce(list(tests.values()))
         n = len(y)
-        row.update(gaps=gap[:, 0].tolist(), confirmed=bool(confirmed[0]),
+        row.update(gaps=gap[:, 0].tolist(), nominal_pass=bool(nominal[0]),
                    checks={k: bool(a[0]) for k, a in tests.items()},
                    failures_after_deletion=int((~passed[1:n+1]).sum()),
                    failures_after_substitution=int((~passed[n+1:]).sum()),

@@ -1,4 +1,5 @@
 from datetime import date
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,6 +13,7 @@ from model.strength import conditional_fit
 from research import fresh
 from research.decision import evaluate, gaps, gains, scenarios
 from research.domestic import Domestic, conditional, forecast, likelihood
+from research.weekly import weekly
 
 
 def match(year, day, home='A', away='B'):
@@ -78,15 +80,128 @@ class DomesticTests(unittest.TestCase):
                 fresh.write(folder / file, rows)
             hashes = {file: digest(folder / file) for file in data}
             with patch.object(fresh.subprocess, 'run') as run:
-                run.return_value.stdout = '{}'
+                run.return_value.stdout = json.dumps(dict(identity=fresh.identity()))
                 fresh.isolated_fit(folder, hashes, 2004, 'base')
-                self.assertIn('--tmpfs', run.call_args.args[0])
+                self.assertNotIn(str(fresh.LOCAL), run.call_args.args[0])
                 self.assertNotIn('scores', run.call_args.kwargs['input'])
+                run.return_value.stdout = '{"identity": {}}'
+                with self.assertRaisesRegex(ValueError, 'different code'):
+                    fresh.isolated_fit(folder, hashes, 2004, 'base')
             (folder / '2004-train.json').write_text('[]')
             with self.assertRaisesRegex(ValueError, 'Changed file'):
                 fresh.isolated_fit(folder, hashes, 2004, 'base')
             with self.assertRaises(FileExistsError):
                 fresh.write(folder / '2004-train.json', {})
+
+
+class WeeklyTests(unittest.TestCase):
+    def setUp(self):
+        self.train = [(match(y, n, *'ABCAB'[n % 3:n % 3 + 2]), n % 4 - 1, .1 * n - .5)
+                      for y in range(1997, 2001) for n in range(1, 13)]
+        self.season = [(match(2001, n, *'ABCAB'[n % 3:n % 3 + 2]), 3, 1.5) for n in range(1, 28)]
+        self.targets = [f for f, _, _ in self.season]
+        self.july, _, self.settings, _ = forecast(self.train, self.targets, fresh.TIERS, 2001, 'clue')
+
+    def run_weekly(self, season, days=7):
+        return weekly(self.train, season, self.targets, fresh.TIERS, 2001, 'clue', self.settings, days)
+
+    def test_later_results_never_change_an_earlier_forecast(self):
+        before = self.run_weekly(self.season)
+        # Updates fall every seven days from 1 July, so 5, 12, 19 and 26 August.
+        for update in (5, 12, 19, 26):
+            changed = [(f, -3, -1.5) if f.day.day >= update else (f, g, s) for f, g, s in self.season]
+            after = self.run_weekly(changed)
+            early = np.array([f.day.day < update + 7 for f in self.targets])
+            np.testing.assert_array_equal(before[early], after[early])
+            if not early.all():
+                self.assertGreater(abs(before - after)[~early].max(), .01)
+
+    def test_a_single_update_is_the_july_forecast(self):
+        np.testing.assert_allclose(self.run_weekly(self.season, 365), self.july, atol=.02)
+
+    def test_results_from_the_season_cannot_enter_the_july_history(self):
+        with self.assertRaisesRegex(ValueError, 'wrong season'):
+            weekly(self.train + self.season[:1], [], self.targets, fresh.TIERS, 2001, 'clue', self.settings)
+
+
+class RunnerTests(unittest.TestCase):
+    ORIGINS = range(2004, 2006)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.hashes, self.failures, self.fits = {}, {}, 0
+        for year in self.ORIGINS:
+            keys = [[f'{year}-08-{d:02d}', div, *(f'{fresh.COUNTRY[div[0]]}:{c}' for c in pair)]
+                    for d, pair in enumerate(('AB', 'BC', 'CA'), 1) for div in ('E2', 'D2')]
+            for kind, rows in (('fixtures', keys), ('scores', [[k, i % 3] for i, k in enumerate(keys)])):
+                path = self.folder / f'{year}-{kind}.json'
+                fresh.write(path, rows)
+                self.hashes[path.name] = digest(path)
+        patcher = patch.multiple(fresh, COVERAGE={self.ORIGINS: (12, 2, 4)}, isolated_fit=self.fit)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def fit(self, folder, hashes, year, name):
+        self.fits += 1
+        keys = json.loads((folder / f'{year}-fixtures.json').read_text())
+        if name in self.failures:
+            return dict(keys=keys, failed=self.failures[name])
+        clubs = {c: t for div in ('ENG', 'GER') for c, t in zip((f'{div}:{x}' for x in 'ABC'), ('top', 'middle', 'bottom'))}
+        return dict(keys=keys, third=clubs, p=[[.4, .3, .3]] * len(keys))
+
+    def lock(self):
+        return fresh.lock(self.folder, self.hashes, 'token', self.ORIGINS)
+
+    def test_interrupted_lock_resumes_and_gives_the_same_digest(self):
+        first = self.lock()
+        self.assertEqual(self.fits, 10)
+        (self.folder / 'locked.json').unlink()
+        (self.folder / '2005-clue.lock').unlink()
+        self.assertEqual(self.lock(), first)
+        self.assertEqual(self.fits, 11)
+
+    def test_changed_or_missing_forecast_stops_scoring(self):
+        locked = self.lock()
+        path = self.folder / '2004-N.json'
+        saved = path.read_text()
+        path.write_text(saved.replace('0.4', '0.5'))
+        with self.assertRaisesRegex(ValueError, 'Changed file'):
+            fresh.score(self.folder, self.hashes, locked, self.ORIGINS)
+        path.unlink()
+        with self.assertRaises(FileNotFoundError):
+            fresh.score(self.folder, self.hashes, locked, self.ORIGINS)
+        self.assertFalse((self.folder / 'scoring.json').exists())
+
+    def test_scoring_happens_once_but_can_recover_from_a_crash(self):
+        locked = self.lock()
+        with patch.object(fresh, 'evaluate', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            fresh.score(self.folder, self.hashes, locked, self.ORIGINS)
+        self.assertIsNone(fresh.score(self.folder, self.hashes, locked, self.ORIGINS)['candidate'])
+        with self.assertRaisesRegex(ValueError, 'Already scored'):
+            fresh.score(self.folder, self.hashes, locked, self.ORIGINS)
+        with self.assertRaisesRegex(ValueError, 'already started'):
+            self.lock()
+
+    def test_failed_fit_drops_that_version_only(self):
+        self.failures['clue'] = 'no convergence'
+        result = fresh.score(self.folder, self.hashes, self.lock(), self.ORIGINS)
+        self.assertEqual(set(result['versions']), {'C', 'curve', 'N'})
+        self.assertEqual(result['failed'], {'clue': 'no convergence'})
+
+    def test_failed_reference_means_no_candidate(self):
+        self.failures['curve'] = 'no convergence'
+        result = fresh.score(self.folder, self.hashes, self.lock(), self.ORIGINS)
+        self.assertEqual(result, dict(failed=self.failures, candidate=None))
+
+    def test_unpublished_digest_is_refused(self):
+        with patch.object(fresh.subprocess, 'run') as run:
+            run.return_value.stdout = 'digest abc'
+            fresh.published('abc')
+            for token in ('abd', None):
+                with self.assertRaisesRegex(ValueError, 'Publish'):
+                    fresh.published(token)
 
 
 class DecisionTests(unittest.TestCase):
@@ -132,7 +247,7 @@ class DecisionTests(unittest.TestCase):
         clue = np.tile([.405, .2, .395], (n, 1))
         clue[0] = [.405, .594999, .000001]
         report = evaluate({'base': base, 'curve': base, 'clue': clue}, y, thirds, ix % 4, ix % 3, ix % 3)
-        self.assertTrue(report['versions']['clue']['confirmed'])
+        self.assertTrue(report['versions']['clue']['nominal_pass'])
         self.assertEqual(report['versions']['clue']['failures_after_substitution'], 1)
         self.assertIsNone(report['candidate'])
 

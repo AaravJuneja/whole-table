@@ -40,10 +40,20 @@ Run the tests without downloading match data:
 uv run --python 3.13 --with numpy==2.5.5 --with scipy==1.18.1 python -m unittest research.test_domestic
 ```
 
+## Update during the season
+
+`weekly` refits every club's strength at a fixed interval and forecasts the matches before the next update. It keeps the settings fitted in July. `season` holds this season's results in the same form as `train`. Results from the update day onwards never reach a forecast, and a test rewrites them to check.
+
+```python
+from research.weekly import weekly
+probabilities = weekly(train, season, targets, {'L': 1}, 2004, 'clue', settings, days=7)
+```
+
 ## What the code does
 
 - [domestic.py](domestic.py) fits all five versions. `base` uses the original win, draw and loss model with an approximate fit. `C` adds capped goal margins and different spread and persistence below the top flight. `curve` adds a quadratic term for continuing clubs. `N` starts from `C`, remembers returning clubs, uses shots jointly with margins and allows a January change. `clue` adds a fitted coefficient for a club's summer Elo relative to its division.
-- [decision.py](decision.py) checks the original sample and every one-match change. Its output distinguishes passing the three original baseline comparisons (`confirmed`) from surviving the further requirements (`robust`). Only `candidate` identifies a version eligible for the separate domestic test.
-- [fresh.py](fresh.py) is the project runner for the private Football-Data.co.uk files. It requires Linux, Bubblewrap, the pinned environment, and our saved development forecasts for the parity check. It does not fetch data. Each fit runs in a child with the project's private directory hidden and its network disabled. The child receives one training window and one score-free schedule. Preparation can read outcomes, as can the scorer after every forecast is locked. Later training windows include earlier test seasons.
+- [weekly.py](weekly.py) updates any version during the season. It is a separate forecast from the July versions, so it isn't part of the registered comparison between them. The [weekly benchmark](../EXPERIMENTS.md#weekly-updates-27-december-2026) uses seasons we had already seen.
+- [decision.py](decision.py) checks the original sample and every one-match change. Its output distinguishes passing the three original baseline comparisons (`nominal_pass`) from surviving the further requirements (`robust`). Only `candidate` identifies a version eligible for the separate domestic test.
+- [fresh.py](fresh.py) is the project runner for the private Football-Data.co.uk files. It requires Linux, Bubblewrap, the pinned environment, and our saved development forecasts for the parity check. It does not fetch data. Each fit runs in a child that can see only the code, Python and the system libraries, with no network. It receives one training window and one score-free schedule. Preparation can read outcomes, as can the scorer once the digest of every locked forecast is in the pushed experiment record. Later training windows include earlier test seasons.
 
 These are retrospective forecasts conditional on the actual fixtures and dates. Their uncertainty uses 2,000 joint draws with settings held at the fitted values. Selection on development matches, uncertainty in the settings and uncertainty about the schedule are outside those draws. The code makes no league placements.

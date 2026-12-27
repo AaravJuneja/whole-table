@@ -1761,6 +1761,49 @@ Source: [Football-Data.co.uk](https://football-data.co.uk/data), [usage policy](
 | I2, F2, B1, T1, G1 | 0 each | 0 each | 0 each | 0 each |
 | Total with shots / training matches | 11,482 / 22,788 | 10,805 / 23,018 | 11,174 / 23,768 | 13,105 / 24,510 |
 
+### Weekly updates, 27 December 2026
+
+**Updating during the season helps far more than any July feature we tried.** The July versions never learn from the season they forecast. [`research/weekly.py`](research/weekly.py) keeps the settings fitted in July and refits every club's strength at seven-day intervals from 1 July. Each forecast uses only matches played before its update day. We ran one interval, seven days, and did not tune it.
+
+All of these seasons had already been seen, and we tried weekly updates after comparing with FiveThirtyEight on 2022/23. These are development results. They confirm nothing.
+
+| Log loss | 2022/23 to 2024/25, nine divisions | 2004/05 to 2007/08, 13 other divisions |
+| --- | ---: | ---: |
+| Matches | 10,206 | 16,040 |
+| Registered model, July | 1.00426 | not run |
+| `base`, July | 1.00466 | 1.03266 |
+| `clue`, July | 1.00235 | 1.02922 |
+| Elo, updated after every match day | 0.99550 | 1.02221 |
+| `base`, weekly | 0.99213 | 1.01927 |
+| **`clue`, weekly** | **0.98654** | **1.01687** |
+
+The Elo benchmark uses the constants fixed earlier from 2001/02 to 2003/04, with no refitting. It sees each match day's results sooner than the weekly model does.
+
+| Gain of weekly `clue` (SE) | Recent | Divisions better | Older | Divisions better |
+| --- | ---: | ---: | ---: | ---: |
+| Over `clue`, July | 0.01581 (0.00252) | 9 of 9 | 0.01234 (0.00243) | 12 of 13 |
+| Over `base`, weekly | 0.00560 (0.00143) | 9 of 9 | 0.00239 (0.00095) | 11 of 13 |
+| Over Elo, updated | 0.00896 (0.00249) | 9 of 9 | 0.00534 (0.00205) | 10 of 13 |
+
+The SE is the largest of the division-season, country-season and season estimates. There are only three and four seasons. Weekly `clue` beats updated Elo in all seven seasons, by as little as 0.0008 in 2006/07. In the older set it loses to updated Elo in the German second tier, the Scottish second tier and Turkey, and in the German second tier it also loses to its own July forecast.
+
+**No single match decides this.** Removing any match, or changing its result to either alternative, leaves all three gains above 0.0005 and above two SE in every one of the 30,618 recent and 48,120 older cases. The narrowest is the older gain over weekly `base`. This holds the forecasts fixed. A changed result would also alter later weekly forecasts, which this does not test.
+
+| Recent matches, registered July groups | Top | Middle | Bottom | Draws, forecast minus actual | Top vs middle |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Registered model, July | +1.89 | -1.72 | +0.06 | -0.22 | +3.38 |
+| `clue`, July | +1.01 | -1.35 | +0.52 | -1.07 | +2.15 |
+| Elo, updated | +2.09 | -0.94 | -1.02 | +0.09 | +2.96 |
+| `clue`, weekly | +0.40 | -0.83 | +0.55 | -0.91 | +1.09 |
+
+The gap for top clubs shrinks by about four fifths. Bottom clubs and draws are worse than in the registered model. This does not repair the failed release check, which applies to the registered July forecasts.
+
+On the same 3,452 matches in 2022/23, FiveThirtyEight scored 0.9884, still ahead of weekly `clue` at 0.9906 and updated Elo at 0.9963.
+
+**Checks for leakage.** The public code reproduced the exploratory weekly `clue` forecasts exactly for 2022/23, 2023/24 and 2024/25. In each of those seasons we replaced every result and shot count from the 30 December update onwards with random values. Every forecast made up to and including that update was bit for bit unchanged. A synthetic version of this check runs with the tests.
+
+**What comes next.** Weekly forecasting is a different task from the registered July comparison, so it stays out of that confirmation. It needs its own published rule before we score it on any unseen match. It forecasts matches within a division and gives no evidence about how divisions compare.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:

@@ -8,7 +8,7 @@ Research on men's domestic football league strength. Every eligible club counts 
 
 [OpenLigaDB match snapshots, checked daily](https://github.com/AaravJuneja/whole-table/tree/live-results) · [Report a problem (needs a GitHub account)](https://github.com/AaravJuneja/whole-table/issues/new?template=report-a-problem.yml)
 
-**Research update (27 December 2026):** [Try the experimental domestic model](research/) or [compare the forecasts](EXPERIMENTS.md#domestic-forecast-recheck-27-december-2026). On the same 10,206 league matches, the new version lowered log loss from 1.00426 to 1.00235 but underestimated draws. We had already seen those results. It still needs independent testing. An experimental comparison of the nine European divisions will be published only if a revised model passes its own simulations and [release checks](PLAN.md#first-release).
+**Research update (27 December 2026):** [Try the experimental domestic model](research/) or [compare the forecasts](EXPERIMENTS.md#weekly-updates-27-december-2026). On the same 10,206 league matches, the new version lowered log loss from 1.00426 to 1.00235 with July forecasts and to 0.98654 with weekly updates. An Elo rating updated during the season scored 0.99550. The new version underestimates draws. We had already seen those results, so it still needs independent testing. An experimental comparison of the nine European divisions will be published only if a revised model passes its own simulations and [release checks](PLAN.md#first-release).
 
 | Document | What it covers |
 | --- | --- |
