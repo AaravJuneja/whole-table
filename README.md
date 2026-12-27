@@ -1,7 +1,7 @@
 # Live football results: 2026/27
 
 [OpenLigaDB](https://www.openligadb.de) community data, licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-GitHub Actions checks for updates daily. These snapshots have not been reconciled for rankings.
+GitHub Actions checks for updates every three hours. These snapshots have not been reconciled for rankings.
 [Report a problem](https://github.com/AaravJuneja/whole-table/issues/new?template=report-a-problem.yml) · [View refresh runs](https://github.com/AaravJuneja/whole-table/actions/workflows/refresh-results.yml)
 
 | Competition | Fixtures | With a 90-minute score | Flagged | Latest scored fixture (UTC) |
