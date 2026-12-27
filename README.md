@@ -1,6 +1,6 @@
 <img src=".github/banner.webp" alt="Whole Table: which football league is strongest when every club counts?" width="100%">
 
-Which football league is strongest? Whole Table counts every club equally, from the champions to last place, and shows how sure each answer is.
+Whole Table compares football leagues by giving every club equal weight, from the champions to last place. It also shows how sure each answer is.
 
 **[See the ranking](https://league.squeakyfiddlepro.me/)** · [How it works](https://league.squeakyfiddlepro.me/method/) · [How each check went](https://league.squeakyfiddlepro.me/checks/)
 
