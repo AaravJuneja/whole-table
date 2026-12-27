@@ -2328,3 +2328,5 @@ All 182 files downloaded. Nothing below changes from here.
 | SC3 | 1,980 | | |
 
 One row without a full-time score is left out in each of F2 2025/26, G1 2014/15 and G1 2018/19. No club was left out for joining after 31 December.
+
+**Prepared, 28 December 2026.** Digest: `f04a0a143d3ef36ec7bae8797f51ce22fa9d38199e5c7c0cf60c9910ec8f1de2`
