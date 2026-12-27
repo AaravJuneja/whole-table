@@ -1,6 +1,7 @@
 ---
 import Layout from '../Layout.astro';
 import Checks from '../Checks.astro';
+import Recheck from '../Recheck.astro';
 import { data, isExample, isFindings } from '../data';
 import { share } from '../format';
 import { crossDivision } from '../export';
@@ -55,4 +56,5 @@ const deviation = 'Difference in standard deviations';
   <section class="block"><h2>Publication checks</h2>
     {isFindings && <p>We set these limits before scoring the forecasts. One failure stops every ranking.</p>}
     <Checks list={data.checks} /></section>
+  {isFindings && <Recheck />}
 </Layout>

@@ -1,0 +1,64 @@
+---
+// Fixed July groups from the original release. Draws use the same observed-minus-forecast sign.
+const rows = [
+  ['Top third', 1.89, 1.01],
+  ['Middle third', -1.72, -1.35],
+  ['Bottom third', .06, .52],
+  ['Draw rate', .22, 1.07],
+] as const;
+const position = (value: number) => `${50 + 22 * value}%`;
+const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).toFixed(2)}`;
+---
+<section class="block" id="experiment">
+  <h2>Where did the new forecast improve?</h2>
+  <p>We replayed the same 10,206 league matches from 2022/23 to 2024/25, keeping every club in its original July group. The experiment uses goal margins, shot counts and summer Elo ratings. It also lets a club’s strength change in January.</p>
+  <figure>
+    <figcaption>Actual minus forecast, in percentage points. Closer to zero is better.</figcaption>
+    <div class="comparison">
+      <div class="line labels"><span>Measure</span><span class="scale" aria-hidden="true">0</span><span>Original</span><span>New</span></div>
+      {rows.map(([label, before, after]) => <div class="line">
+        <strong>{label}</strong>
+        <svg width="100%" height="42" aria-hidden="true">
+          <line x1={position(before)} x2={position(after)} y1="21" y2="21" />
+          <circle cx={position(before)} cy="21" r="7" />
+          <circle cx={position(after)} cy="21" r="7" />
+        </svg>
+        <span>{signed(before)}</span><span>{signed(after)}</span>
+      </div>)}
+    </div>
+  </figure>
+  <p>Top clubs against middle clubs accounted for about two thirds of the top group’s excess points. In those 2,472 matches, the gap fell from 3.38 to 2.15 points. The forecast got worse for bottom clubs and predicted too few draws.</p>
+  <p>Overall log loss fell from <strong>1.00426 to 1.00235</strong>. We already knew these results when we chose what to try. The experiment still needs an independent test, and it tells us nothing yet about how leagues compare.</p>
+  <details><summary>Could one match have made the difference?</summary>
+    <p>One result couldn’t have rescued the original model. Even the largest possible swing would have left the top group 2.80 standard deviations from its forecast, above the 2.36 limit.</p>
+    <p>On a separate development set of 16,040 games in 13 other divisions, we removed each game in turn and tried both alternative results. The new model still met the development checks in all 48,120 cases. We held the forecasts fixed, so this only tests how each result affects scoring.</p>
+  </details>
+  <p class="note"><a href="https://github.com/AaravJuneja/whole-table/tree/main/research">Try the experimental model</a> or <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#domestic-forecast-recheck-27-december-2026">read the benchmark and sources</a>. Shots and historical league data: <a href="https://football-data.co.uk/data">Football-Data.co.uk</a>.</p>
+</section>
+
+<style>
+  figure { max-width: 950px; margin-block: 1.6rem }
+  figcaption { font-weight: bold; margin-bottom: .6rem }
+  .comparison { background: var(--sheet); font-variant-numeric: tabular-nums }
+  .line { display: grid; grid-template-columns: 8em minmax(0,1fr) 6em 6em; align-items: center; padding: 0 1em; min-height: 56px; border-bottom: 1px solid var(--line) }
+  .line span { text-align: right }
+  .labels { background: var(--blue); color: var(--paper); font-weight: bold; min-height: 40px; font-size: inherit }
+  .labels span:first-child { text-align: left }
+  .labels .scale { text-align: center }
+  .line:not(.labels) span:last-child { color: var(--blue); font-weight: bold }
+  .line:nth-child(5) { border-top: 2px solid var(--ink) }
+  svg { display: block; background: linear-gradient(var(--ink) 60%, transparent 60%) center / 1px 7px repeat-y }
+  line, circle { stroke: var(--blue); stroke-width: 3 }
+  circle { fill: var(--sheet) }
+  circle:last-child { fill: var(--orange); stroke: var(--ink); stroke-width: 2 }
+  .labels span:nth-last-child(-n+2)::before { content: ''; display: inline-block; width: .65em; height: .65em; border: 2px solid currentColor; border-radius: 50%; margin-right: .36em }
+  .labels span:last-child::before { background: var(--orange); border-color: var(--ink) }
+  @media (max-width: 700px) {
+    .line { grid-template-columns: 1fr 6em 5em; padding: .55em .75em; font-size: 15px }
+    .scale { display: none }
+    svg { grid-area: 2 / 1 / 3 / -1; height: 38px }
+    .line:not(.labels) span:nth-last-child(2) { grid-column: 2 }
+    .line:not(.labels) span:last-child { grid-column: 3 }
+  }
+  @media (max-width: 365px) { .line { font-size: 14px; grid-template-columns: 1fr 5.7em 4.2em } }
+</style>

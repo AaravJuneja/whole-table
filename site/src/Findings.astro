@@ -18,6 +18,7 @@ const worst = Math.max(...calibration.flatMap(r => r.kind === 'third' && 'standa
   <h2>What held up</h2>
   <p>We also forecast {cross.matches} matches between clubs from different divisions. The model scored {cross.model.toFixed(3)}, better than Elo at {cross.elo.toFixed(3)} and simple base rates at {cross.baseRates.toFixed(3)}. Lower is better on this score, called log loss.</p>
   <p>{words[failed]} of the {words[data.checks.length].toLowerCase()} publication checks failed. We locked the limits before scoring the forecasts, so we can’t move them now. <a href="/checks/">See every check</a> or <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#result-the-release-check-failed-26-december-2026">read the full record</a>.</p>
+  <p><strong>New experiment:</strong> Adding shots and a summer rating brought the forecast closer for top and middle clubs. It also made us miss more draws. <a href="/checks/#experiment">Compare the two forecasts</a>.</p>
 </section>
 <section class="block">
   <h2>The nine leagues</h2>
