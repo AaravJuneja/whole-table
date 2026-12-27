@@ -148,6 +148,13 @@
       animation:wave linear both, break-away cubic-bezier(.43,.02,.76,.48) both;
       animation-timeline:--kickoff; animation-range:contain 0% contain 47%, contain 40% contain 57%;
     }
+    /* One animation at a time lets the browser draw the ten letters together until they fly apart. */
+    [data-cover=bend] .camera .scene {
+      container-name:bend-stage; animation:bend-stage steps(1,end) both; animation-timeline:--kickoff; animation-range:contain 0% contain 39%;
+    }
+    @container bend-stage style(--bend-phase:together) {
+      [data-cover=bend] .camera .scene>:is(.wide,.narrow) path { animation-name:wave }
+    }
     .camera :is(.wide,.narrow) path:nth-child(n+6) { --dy:1 }
     .camera :is(.wide,.narrow) path:nth-child(5n+2) { --dx:-.58 }
     .camera :is(.wide,.narrow) path:nth-child(5n+3) { --dx:.16 }
@@ -276,6 +283,7 @@
 @keyframes centre-pass { to { translate:0 calc(50lvh - max(35svh,1svh + 50%)) } }
 @keyframes fly-in { from { transform:translateX(calc(var(--side)*50vw)) rotate(calc(var(--side)*-10deg)) } }
 @keyframes unroll { from { clip-path:inset(0 100% 0 0); translate:-4vw } to { clip-path:inset(-10%); translate:0 } }
+@keyframes bend-stage { from { --bend-phase:together } to { --bend-phase:apart } }
 @keyframes break-away {
   65% { opacity:1 }
   to { transform:translate(calc(var(--dx)*95vw),calc(var(--dy)*120svh)) rotate(calc(var(--dx)*var(--dy)*95deg)) scale(2.3); opacity:0 }
