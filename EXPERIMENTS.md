@@ -2474,3 +2474,11 @@ The code is [`research/live.py`](https://github.com/AaravJuneja/whole-table/blob
 | `requirements-nuts.txt` | `fd2659c6485a2bc274b8991bcf76322f98b9f1d0ba836defb4cf6b6e67a1960a` |
 
 Before publishing this rule we ran every step on an invented season, last season's results moved forward a year. The weekly forecasts matched the code that passed the past test to within 0.00000001.
+
+#### Change before the first forecast, 28 December 2026
+
+The first season file treated two clubs as newcomers that had only changed their names in 2022. [Waasland-Beveren became SK Beveren](https://sporza.be/nl/2022/06/07/historisch-akkoord-waasland-beveren-wordt-weer-sk-beveren~1654585486738) and Büyükşehir Belediye Erzurumspor, "Erzurum BB" in the files, [became Erzurumspor](https://en.wikipedia.org/wiki/Erzurumspor_F.K.). The rule says a renamed club keeps its history, so we joined them. We found this from the club lists alone, before any forecast was made, and published the season file again.
+
+Only Elo changes. Both clubs were last in these divisions in 2020/21, before the weekly models' four seasons begin.
+
+The code is now at commit `fdfe6e42ed7ad5dbc6dcbfd909abdd710c149d04`, and `research/live.py` has the SHA-256 `d797b0ded8805135317335ed1f800fa0c4f1a8c04cf49ce73cf5e504927c2dd2`. The other files are unchanged.
