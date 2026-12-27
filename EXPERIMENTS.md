@@ -1500,6 +1500,8 @@ The pooled top gap hides two opposite patterns: top thirds of top flights did be
 
 The 2012/13 to 2018/19 scores have not been downloaded and stay sealed.
 
+**Correction, 27 December 2026.** That was too strong. We have not downloaded these seasons from Football-Data.co.uk, but copies of other open datasets kept for reference include scores from some of them. See the [full correction](#correction-what-we-had-already-downloaded-27-december-2026).
+
 ### Tier model, exploration plan of 27 December 2026
 
 The top flights and second tiers missed in opposite directions, so the next idea is that they need different settings. This is a new hypothesis suggested by scores already seen. It is not a consequence of the older-season test, whose rule gave no support for a change aimed at the thirds. None of the candidates below uses thirds.
@@ -2083,6 +2085,14 @@ The walks keep the same setting and prior for the total size of the shifts and s
 **Choosing.** An idea is kept if it gains at least 0.0002 over weekly `clue` on all matches together, by more than two SE, and gains something in each of the three sets. A combination must gain at least 0.0002 more than its best part. If two are within 0.0002, the simpler one wins. Elo was tuned on 2002/03 to 2007/08, so `mix` is judged without the first set. The result is a candidate, not a confirmed model.
 
 **The test it leads to.** The 13 divisions from 2012/13 on have never been downloaded for this project. They will be used once, under a rule published before the download. The nine divisions from 2012/13 to 2018/19 stay sealed.
+
+#### Correction: what we had already downloaded, 27 December 2026
+
+The paragraph above says the 13 divisions had never been downloaded for this project. That is wrong. We have no Football-Data.co.uk file for them after 2011/12, but we keep local copies of other open datasets for reference. File names show that OpenFootball and footballcsv include League One, League Two, the German and Italian second tiers and others in these seasons. The FiveThirtyEight file we hold from 2020/21 on covers other leagues too. The same copies also include sealed seasons of the nine divisions.
+
+We searched the project's scripts for anything that reads them. The data build uses only listed files from 2020/21 on. One English cross-check reads a table of all seasons, but keeps the top two tiers from 2020/21 on. The FiveThirtyEight comparison keeps only the nine divisions in 2022/23. Apart from the earlier Elo experiments already disclosed, we found no model fitted, tuned or scored on league results from the 13 divisions after 2011/12 or from the sealed seasons.
+
+So "sealed" means unused by these models, not absent from our disk. The test rule will say the same.
 
 ### Result: no weekly idea passed, 27 December 2026
 
