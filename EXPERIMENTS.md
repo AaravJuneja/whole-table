@@ -1714,6 +1714,7 @@ Gaps are observed minus forecast points share for the first group, in percentage
 | C with `curve` | 1.00423 | +1.30 | -0.93 | -0.24 | -0.85 |
 | N | 1.00277 | +1.82 | -1.57 | -0.04 | -0.73 |
 | N with lasting club level | 1.00339 | +1.46 | -1.47 | +0.21 | -0.79 |
+| N with lasting club level and summer Elo | 1.00335 | +0.81 | -1.29 | +0.65 | -1.07 |
 | **N with summer Elo (`clue`)** | **1.00235** | **+1.01** | **-1.35** | **+0.52** | **-1.07** |
 
 `clue` gains 0.00191 over the full fit, 0.00186 weighting the nine divisions equally. It improves six divisions. By season the gains are +0.00359, +0.00260 and **-0.00050**. The gain over the approximate fit is 0.00231 (SE 0.00149). Neither comparison establishes a reliable improvement. On the 3,377 separate 2025/26 matches, the registered model scored 1.02344, N 1.01749 and `clue` 1.01752. The top gap for `clue` was -1.28, worse than the original. All four seasons were seen during development. A previous comparison saying N won three out of three used `base`; it wins two out of three against the full fit.
@@ -1732,9 +1733,12 @@ These are the 16,040 league matches from 2004/05 to 2007/08. Gain is the reducti
 | N before the missing-shot correction | 1.02951 | +0.00316 | 0.00116 | +0.00193 | +0.75 | -0.83 |
 | N | 1.02934 | +0.00332 | 0.00116 | +0.00226 | +0.6925 | -0.8031 |
 | N with lasting club level | 1.02915 | +0.00351 | 0.00125 | +0.00216 | +0.57 | -0.86 |
+| N with lasting club level and summer Elo | 1.02914 | +0.00352 | 0.00126 | +0.00242 | +0.41 | -0.83 |
 | **`clue`** | **1.02922** | **+0.00344** | **0.00115** | **+0.00249** | **+0.4347** | **-0.7669** |
 
 `clue` is the lead because it improves the fixed groups and scores well across both panels. The development middle gap improves by only 0.006 percentage points. It gains 0.00248 (SE 0.00086) over `curve`. The gain over `base` is +0.00388, +0.00492, +0.00294 and +0.00220 by season and stays at least +0.00297 if any one season is omitted. Removing any one match or changing its outcome to either alternative left **all 48,120** comparisons eligible, with gain at least 0.00338. These checks hold the forecasts fixed. They do not remove selection bias, test changes to training history or establish that a future season will improve.
+
+**Last July feature.** Adding the lasting club level to `clue` gains 0.00008 (SE 0.00038) on these matches and loses 0.00100 on the recent ones. It also widens the middle gap past `base`, so it would fail the group rule. We keep `clue` and stop adding July features here.
 
 There are limits to the transfer. The four fresh divisions with consistent shot records (E2, E3, EC and SC0) account for 5,880 games. `clue` gains 0.00612 there and 0.00189 on the other 10,160. Some other divisions have partial records. These splits are descriptive. Redrawing divisions within the same four seasons gave unstable decisions for the earlier candidates. Those redraws omitted the `curve` hurdle and treated divisions as countries in the recent panel. They cannot estimate the chance of confirmation.
 
