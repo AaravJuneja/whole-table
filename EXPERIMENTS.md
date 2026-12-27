@@ -1837,6 +1837,81 @@ Moving the threshold could gain at most 0.0002, and it made both sets worse when
 
 **What comes next.** Weekly forecasting is a different task from the registered July comparison, so it stays out of that confirmation. It needs its own published rule before we score it on any unseen match. It forecasts matches within a division and gives no evidence about how divisions compare.
 
+### July confirmation, final rule of 27 December 2026
+
+Written after development ended and before fitting or scoring any forecast for the fresh divisions in 2008/09 to 2011/12. The split, the four-season training window and every numerical threshold in the [fresh-set rules](#fresh-development-set-rules-of-27-december-2026) still apply. Development did not follow the order of work planned there. This rule names the final versions, adds a single-match check and fixes the order in which a version is chosen.
+
+**What is tested.** July forecasts for 2008/09 to 2011/12 in the 13 fresh divisions: 17,388 matches, eight countries and 52 division-seasons. The published 34,442 also includes 1,014 fifth-tier matches from 2005/06 and 2006/07 that are never scored. If the counts differ, the runner stops before saving the prepared files, and again before opening the saved scores. Weekly forecasting is not part of this test.
+
+**What we had already seen.** These files are not untouched. A structure check read the fresh divisions through 2011/12 when they arrived. A second check before this rule counted matches from team names, and reported only pass or fail for columns, dates, scores, shots, duplicates and club names. Neither printed a result. Scores from 2008/09 to 2011/12 in nine other divisions were used in the [older-season work](#older-league-seasons-result-of-27-december-2026) that led to `C` and `curve`. Five of those, the top two English and the top German, Italian and French, are used here for training only and are not scored.
+
+**Versions.** Exactly five, as defined in [`research/domestic.py`](research/domestic.py):
+
+| Name | Adds | Role |
+| --- | --- | --- |
+| `base` | Nothing. The registered model's structure with the approximate fit | Baseline |
+| `C` | Goal margins and separate spread and carry-over below the top flight | Reported only, cannot be chosen |
+| `curve` | C, plus a curved carry-over between seasons | Comparison every new version must beat |
+| `N` | C, plus returning clubs, shots, shot style and a January shift | New version |
+| `clue` | N, plus July Elo as a hint about each club's strength | New version and lead |
+
+**Priors.** The five original settings keep their [registered priors](#european-model-preregistration). The added ones are below, where normal(mean, SD) is on the scale named in the row:
+
+| Setting | Prior |
+| --- | --- |
+| Log ratio of club spread below the top flight | normal(0, 0.25) |
+| Logit difference in carry-over below the top flight | normal(0, 0.6) |
+| Two extra steps between margin cutoffs | normal(1.1, 0.3) each, above zero |
+| Two `curve` coefficients | normal(0, 0.1) each |
+| Log slope of shots on the strength gap | normal(log 0.5, 0.5) |
+| Log SD of the noise in the shot ratio | normal(log 0.7, 0.4) |
+| Coefficient of unexpected shots in the strength gap | normal(0.4, 0.5) |
+| Log SD of club-season shot style | normal(log 0.15, 0.5) |
+| Log SD of the January shift | normal(log 0.1, 0.5) |
+| Country term for shots | normal(0, 0.3) |
+| Elo coefficient in `clue` | normal(0, 0.3) |
+
+**How much was tried.** On the four development seasons we saved forecasts for 21 fitted versions besides `base`, 13 blends, four rescalings, an Elo forecast on its own and one based only on finishing. A chart script holds six more Elo blends. Shots were not in the original plan, and the strongest versions combine them with other changes. The development gain of 0.00344 for `clue` was therefore picked from many, and may overstate what it gains on new seasons.
+
+**Passing.** Differences are measured match by match. The standard error is the largest of three, clustered by division-season, by country-season and by season. A version qualifies only if all of these hold:
+
+1. Its log loss is at least 0.0005 lower than `base`, and the gain is more than two standard errors.
+2. Its gain averaged over the eight countries with equal weight is positive.
+3. Its top gap and its middle gap, on the thirds from `base`, are each closer to zero than those of `base`.
+4. For `N` and `clue`, condition 1 also holds against `curve`, whether or not `curve` itself qualifies.
+5. **No single match decides it.** Conditions 1 to 4 still hold after removing any one match, and after changing any one result to either alternative. That is 52,164 altered samples.
+
+Conditions 1 to 3 are the published checks against `base`. Condition 5 is new and stricter. The standard errors are worked out again for each altered sample, while the forecasts and the thirds from `base` stay fixed. It therefore does not show how a changed result would have altered later training.
+
+**Choosing.** The order is fixed now: `clue` if it qualifies, otherwise `N`, otherwise `curve`, otherwise no candidate. A version is never chosen for having the lowest loss. Each check on the original sample is reported separately, but only the full rule counts.
+
+**Also reported, deciding nothing.** Mean log loss and forecast minus observed draw rate by season, for the four divisions with consistent shot records together (E2, E3, EC and SC0), and for the other nine together. Gains leaving out each season.
+
+**Dates.** The forecasts use the realised fixture list and played dates, including postponements and Scottish pairings decided after the split. Training stops on 30 June before each season. This is a retrospective test, not a record of forecasts available in July.
+
+**Order of steps.** Each step after the first needs the SHA-256 digest from the one before it.
+
+1. **Freeze.** Record hashes of the code, package versions, thread count and raw files. This step does not parse the confirmation files.
+2. **Prepare.** Once that digest is in this file on GitHub, one process parses the raw files and separates training matches, fixtures and scores.
+3. **Lock.** Fit all 20 forecasts and seal each one. Each fit runs in a sandbox with no network. It can read the code and installed software, but the only match data it receives is its own training matches and fixture list.
+4. **Score.** Once the digest of the full locked set is in this file on GitHub, score all versions together, once.
+
+As the seasons move forward, results from 2008/09 become training data for 2009/10, and so on. They reach a fit only as history.
+
+The digests make changes visible after publication. Before that, the procedure relies on us: prepared scores sit unencrypted on one computer, and deleting the folder would erase the record of a run. Anyone with the same files can refit the forecasts and compare.
+
+The whole procedure was rehearsed on the four development seasons with the code at commit `4d5ed50`. All 20 forecasts matched the saved development ones in fixtures and thirds, and no probability differed by more than 0.0000000001. `clue` was the only version to pass the full rule. It held in all 48,120 altered samples there, although its middle gap was only just closer to zero than that of `base` (0.767 against 0.773 points). That shows the public code reproduces the forecasts used in development. It does not show that the model is right.
+
+**Failures.** One process runs each step.
+
+- An interrupted prepare or lock may resume with the same frozen code, inputs and environment. Lock continues from the first unsealed forecast.
+- A fit that fails numerically is sealed as failed and never retried, and its version is out. If `base` or `curve` fails, the saved scores stay closed and we publish that the test could not be evaluated.
+- An interrupted score may resume with the same locked digest only if no score or decision has been seen.
+- **Before scoring starts**, meaning before `scoring.json` is first written, we may fix an error in file handling or in running the steps that stopped the run. This applies only if nobody has seen any confirmation result or summary beyond what is disclosed above. We publish the reason and the fix, keep the old folder and repeat every step from the rehearsal on. The raw files, how they are read, the prepared matches, the model, the fitting environment, the versions, the rule and the scorer cannot change. Forecasts already sealed must come out with the same fixtures and thirds, and every probability within 0.000001. The original sealed forecasts are the ones scored, and sealed failures stay failures.
+- **After scoring starts**, even if `scoring.json` is later lost, only the unchanged retry described above is allowed. If `results.json` exists, it is published without scoring again. Any other error ends the test without a decision.
+
+**What follows.** The result is published either way, and a test that no version passes is reported differently from one that could not be evaluated. Only the chosen version earns the one-time test on the sealed 2012/13 to 2018/19 seasons, which needs its own registration and simulations. A pass clears this look back at these 13 divisions. It does not show how the version performs in the project's nine, says nothing about strength between leagues and releases no rankings. Once the results here have been scored, these seasons cannot confirm any version chosen or tuned with them.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
