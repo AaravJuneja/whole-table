@@ -2330,3 +2330,5 @@ All 182 files downloaded. Nothing below changes from here.
 One row without a full-time score is left out in each of F2 2025/26, G1 2014/15 and G1 2018/19. No club was left out for joining after 31 December.
 
 **Prepared, 28 December 2026.** Digest: `f04a0a143d3ef36ec7bae8797f51ce22fa9d38199e5c7c0cf60c9910ec8f1de2`
+
+**Locked, 28 December 2026.** Digest of every forecast: `313373a31001b55f3ff2afc7f3da22b24e6f2c83d9ea068ba711b7ab4683ffd8`. The 1045 forecast and settings files were sealed before any result was read for scoring.
