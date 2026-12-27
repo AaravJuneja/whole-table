@@ -23,3 +23,21 @@ Research on men's domestic football league strength. Every eligible club counts 
 | [HOSTING.md](HOSTING.md) | The free hosting direction and the alternatives, all without billing. |
 
 Keep Git sources in `refs/<owner>/<repo>/`, which is ignored by this repository. The pilot links to the commit for each pinned input. For example, run `git clone --depth=1 --revision=abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef https://github.com/openfootball/champions-league.git refs/openfootball/champions-league` for the UEFA files. Local copies are for research; example data and ratings carry their own reuse and attribution requirements.
+
+## Try it
+
+Open [the site](https://league.squeakyfiddlepro.me/). There's nothing to install. Start with the home page, then see [how each check went](https://league.squeakyfiddlepro.me/checks/) or play with the [posters](https://league.squeakyfiddlepro.me/posters/).
+
+To run the site yourself, install [Bun](https://bun.sh/), then:
+
+```sh
+git clone https://github.com/AaravJuneja/whole-table.git
+cd whole-table/site
+bun install
+bun run build
+bunx astro preview
+```
+
+This version uses made-up results and labels them as fictional. To try the forecast model, follow the [example with invented matches](research/README.md#try-it-with-invented-matches).
+
+The site is built with Astro, HTML and CSS, with no JavaScript in the browser. The models are written in Python and C.
