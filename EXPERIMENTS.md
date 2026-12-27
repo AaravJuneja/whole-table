@@ -1912,6 +1912,12 @@ The whole procedure was rehearsed on the four development seasons with the code 
 
 **What follows.** The result is published either way, and a test that no version passes is reported differently from one that could not be evaluated. Only the chosen version earns the one-time test on the sealed 2012/13 to 2018/19 seasons, which needs its own registration and simulations. A pass clears this look back at these 13 divisions. It does not show how the version performs in the project's nine, says nothing about strength between leagues and releases no rankings. Once the results here have been scored, these seasons cannot confirm any version chosen or tuned with them.
 
+#### July confirmation, published digests
+
+| Step | SHA-256 |
+| --- | --- |
+| Freeze | `9dd6b08d7ab77d068b52b51fb7a15b92a7da1f98b5a5e5b7313732d442a46167` |
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
