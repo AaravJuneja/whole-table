@@ -3,7 +3,7 @@
 const scores = [
   ['Original, July', 1.00426],
   ['New model, July', 1.00235],
-  ['Elo, every match', .9955],
+  ['Elo, every match day', .9955],
   ['New model, weekly', .98654],
 ] as const;
 const gaps = [
@@ -18,7 +18,7 @@ const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).t
 ---
 <section class="block" id="experiment">
   <h2>What if we update every week?</h2>
-  <p>The original model makes every forecast in July and never looks again. Our experimental model also learns from goal margins, shot counts and summer Elo ratings. We tried updating it once a week, using only matches already played.</p>
+  <p>The original model makes every forecast in July and never looks again. Our experimental model also learns from goal margins, shot counts and summer Elo ratings. We tried updating it once a week, using only results from matches already played.</p>
   <figure>
     <figcaption>Forecast score (log loss) on 10,206 league matches, 2022/23 to 2024/25. Lower is better.</figcaption>
     <div class="comparison scores">
@@ -32,7 +32,7 @@ const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).t
       </div>)}
     </div>
   </figure>
-  <p>The weekly forecast beat the original in <strong>all nine leagues</strong>. It also beat a simple Elo rating that updates after every match, in all nine leagues and all three seasons.</p>
+  <p>The weekly forecast beat the original in <strong>all nine leagues</strong>. It also beat a simple Elo rating that updates after every match day, in all nine leagues and all three seasons.</p>
   <figure>
     <figcaption>Actual minus forecast, in percentage points. Closer to zero is better.</figcaption>
     <div class="comparison gaps">
@@ -48,10 +48,14 @@ const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).t
       </div>)}
     </div>
   </figure>
-  <p>The original model’s biggest miss was top clubs, who did better than it expected. Weekly updates remove most of that gap. They’re worse for bottom clubs and for draws, which the new model predicts too rarely.</p>
-  <p><strong>This isn’t a fair test yet.</strong> We had already seen these seasons when we chose what to try. The weekly model still has to prove itself on matches nobody has looked at. It also forecasts games within a league, so it can’t tell us which league is stronger.</p>
+  <p>The original model’s biggest miss was top clubs, who did better than it expected. The weekly model closes most of that gap. It’s worse for bottom clubs, and it predicts draws too rarely.</p>
+  <p><strong>This isn’t a fair test yet.</strong> We had already seen these seasons when we chose what to try. We also replayed the real fixture dates, including postponements nobody could have known in advance. The weekly model still has to prove itself on matches nobody has looked at. It also forecasts games within a league, so it can’t tell us which league is stronger.</p>
   <details><summary>Could one match have made the difference?</summary>
     <p>No. We removed each match in turn, then tried both of its other possible results. The weekly model stayed clearly ahead of Elo in all 30,618 cases. It also did in all 48,120 cases from an older set of 16,040 matches in 13 other divisions. We kept the forecasts fixed, so this tests the scoring and not the training.</p>
+  </details>
+  <details><summary>Why not hide one match and learn from all the others?</summary>
+    <p>We tried that too. Hiding each match in turn gives a better-looking score of 0.979, but the model gets to learn from March before it forecasts October. Most of the extra gain comes early in the season, where there’s the most future to borrow from.</p>
+    <p>Both methods agree that the new model beats the original approach. Our headline score only learns from the past.</p>
   </details>
   <details><summary>Where does it still lose?</summary>
     <p>FiveThirtyEight’s club forecasts were slightly better on the 3,452 matches we could compare from 2022/23, at 0.988 against our 0.991. In the older set, Elo beat the weekly model in 3 of the 13 divisions.</p>
@@ -69,7 +73,7 @@ const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).t
   .labels { background: var(--blue); color: var(--paper); font-weight: bold; min-height: 40px; font-size: inherit }
   .labels span:first-child { text-align: left }
   .labels .scale { text-align: center }
-  .scores .line { grid-template-columns: 11em minmax(0,1fr) 5em }
+  .scores .line { grid-template-columns: 11.5em minmax(0,1fr) 5em }
   .ends { display: flex; justify-content: space-between }
   .ends i { font-style: normal }
   .line:not(.labels) span:last-child { color: var(--blue); font-weight: bold }
