@@ -2084,6 +2084,24 @@ The walks keep the same setting and prior for the total size of the shifts and s
 
 **The test it leads to.** The 13 divisions from 2012/13 on have never been downloaded for this project. They will be used once, under a rule published before the download. The nine divisions from 2012/13 to 2018/19 stay sealed.
 
+### Result: no weekly idea passed, 27 December 2026
+
+**Weekly `clue` stays as it is.** None of the ideas met the choosing rule. Gains are over weekly `clue`, whose log loss is 1.01432 on all 43,634 matches. Higher is better.
+
+| Idea | Gain | SE | 2004/05 to 2007/08 | 2008/09 to 2011/12 | 2022/23 to 2024/25 | Seasons better |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `walk3` | 0.00000 | 0.00010 | -0.00001 | -0.00018 | +0.00031 | 5 of 11 |
+| `walk8` | -0.00004 | 0.00011 | -0.00006 | -0.00024 | +0.00032 | 6 of 11 |
+| `daily` | +0.00015 | 0.00007 | -0.00001 | +0.00020 | +0.00032 | 8 of 11 |
+| `winter` | +0.00002 | 0.00002 | +0.00006 | 0.00000 | 0.00000 | 8 of 11 |
+| `mix`, without the first set | +0.00021 | 0.00019 | not used | +0.00006 | +0.00046 | 5 of 7 |
+
+`daily` came closest. It is more than two SE from zero, but it is below 0.0002 and does not help the first set. `mix` gains enough, but at 1.1 SE that could be chance.
+
+**Combinations.** Only ideas that work alone may be combined, so none qualified. We had already fitted `walk3` with `daily`, and we scored every `mix` pairing while making the table. The best two, on the seven seasons without the first set, were `walk3` with `daily` and `mix` at 0.00043 (SE 0.00029), and `daily` with `mix` at 0.00039 (SE 0.00019). The second gains 0.00018 over `mix` alone, below the 0.0002 a combination needs. We are not adopting either.
+
+**What it means.** The explanation we offered was that strength can only change on 1 January. Allowing more dates helped the recent seasons and hurt 2008/09 to 2011/12, so these results do not support it as a general fix. The next step is the test described above, with weekly `clue` unchanged.
+
 ### Commit IDs changed, 27 December 2026
 
 We changed the project's licence and removed the old licence text from the Git history. That gave ten commits from 27 December new IDs. Their dates, messages and every other file are the same. Earlier commits did not change.
