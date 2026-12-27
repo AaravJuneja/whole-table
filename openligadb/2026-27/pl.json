@@ -21,7 +21,7 @@
     "14": "2026-12-09T19:33:07.297",
     "15": "2026-12-21T17:43:54.48",
     "16": "2026-12-21T17:10:05.88",
-    "17": "2026-12-26T14:18:53.667",
+    "17": "2026-12-26T23:34:24.843",
     "18": "2026-09-20T04:40:07.617",
     "19": "2026-09-20T04:17:33.373",
     "20": "2026-09-20T04:18:14.71",
@@ -3094,8 +3094,11 @@
         "id": 8792,
         "name": "Leeds United"
       },
-      "source_finished": false,
-      "score_90": null,
+      "source_finished": true,
+      "score_90": [
+        2,
+        0
+      ],
       "score_issue": null
     },
     {
@@ -3110,8 +3113,11 @@
         "id": 8794,
         "name": "Sunderland"
       },
-      "source_finished": false,
-      "score_90": null,
+      "source_finished": true,
+      "score_90": [
+        0,
+        2
+      ],
       "score_issue": null
     },
     {
@@ -3126,8 +3132,11 @@
         "id": 8790,
         "name": "Brighton & Hove Albion"
       },
-      "source_finished": false,
-      "score_90": null,
+      "source_finished": true,
+      "score_90": [
+        0,
+        4
+      ],
       "score_issue": null
     },
     {
@@ -3142,8 +3151,11 @@
         "id": 5967,
         "name": "Brentford F.C."
       },
-      "source_finished": false,
-      "score_90": null,
+      "source_finished": true,
+      "score_90": [
+        0,
+        0
+      ],
       "score_issue": null
     },
     {
@@ -3158,8 +3170,11 @@
         "id": 2942,
         "name": "AFC Bournemouth"
       },
-      "source_finished": false,
-      "score_90": null,
+      "source_finished": true,
+      "score_90": [
+        1,
+        0
+      ],
       "score_issue": null
     },
     {
@@ -3174,8 +3189,11 @@
         "id": 370,
         "name": "FC Liverpool"
       },
-      "source_finished": false,
-      "score_90": null,
+      "source_finished": true,
+      "score_90": [
+        1,
+        1
+      ],
       "score_issue": null
     },
     {
@@ -3190,8 +3208,11 @@
         "id": 4244,
         "name": "Manchester City"
       },
-      "source_finished": false,
-      "score_90": null,
+      "source_finished": true,
+      "score_90": [
+        1,
+        2
+      ],
       "score_issue": null
     },
     {
