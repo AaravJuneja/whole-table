@@ -1,6 +1,6 @@
 ---
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import Picture from './Picture.astro';
 import { data, isExample, isFindings } from './data';
 import { posters, number, openings, type Cover } from './posters';
 import './site.css';
@@ -9,12 +9,11 @@ interface Props { title: string; cover: Cover; full?: boolean; strip?: number; p
 const {title, cover, full, strip, pageTitle = title} = Astro.props;
 const files = import.meta.glob<string>('./art/*.html', {query: '?raw', import: 'default'});
 const artwork = await files[`./art/${cover}.html`]();
-// Browsers keep these files for an hour, so a new version needs a new address.
-const sheet = (name: string) => `/art/${name}.css?v=${createHash('sha256').update(readFileSync(`public/art/${name}.css`)).digest('hex').slice(0, 10)}`;
+const sheet = (name: string) => `/art/${name}.css`;
+const ball = '/art/leather-96.webp';
 const links = openings.filter(([id]) => id !== 'rush');
 const path = Astro.url.pathname;
-const missing = path === '/404.html' || path === '/404/' || path === '/404';
-const film = !full && !missing;
+const film = !full;
 const words = title.split(' ');
 const cues: Partial<Record<Cover, string>> = {bend: isFindings ? 'See the ranking' : 'Compare leagues',
   orbit: 'Compare leagues', rush: 'Match predictions'};
@@ -36,11 +35,12 @@ const league = strip ? data.divisions[strip - 1] : undefined;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content={colour(ground)} />
     <meta name="robots" content="noindex" />
-    {!isExample && !missing && <link rel="canonical" href={new URL(path, Astro.site)} />}
+    {!isExample && <link rel="canonical" href={new URL(path, Astro.site)} />}
     <title>{isExample ? 'Example: ' : ''}{pageTitle} | Whole Table</title>
-    <link rel="icon" href="/art/leather.webp" type="image/webp" />
-    <link rel="preload" href="/fonts/barlowcondensed0.ttf" as="font" type="font/ttf" crossorigin />
-    <link rel="preload" href="/fonts/dmsans1.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="icon" href={ball} type="image/webp" />
+    <link rel="preload" href="/fonts/barlowcondensed0.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/dmsans0.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/dmsans1.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href={sheet(cover)} />
     {film && <link rel="stylesheet" href={sheet('motion')} />}
   </head>
@@ -49,7 +49,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
     {isExample && <div class="warning">Example only. All leagues, clubs and figures are invented.</div>}
     <header>
       <div class="wrap bar">
-        <a class="brand" href="/"><img src="/art/leather.webp" alt="" width="32" height="32" /> Whole Table</a>
+        <a class="brand" href="/"><img src={ball} alt="" width="32" height="32" /> Whole Table</a>
         <nav aria-label="Site">{links.map(([id, href, label]) => <a href={href} aria-current={path === href ? 'page' : (league && href === '/') || (full && href === '/posters/') || (film && cover === id) ? 'location' : undefined}>{label}</a>)}</nav>
       </div>
     </header>
@@ -57,7 +57,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
       {film && <div class="sequence">
         <div class="camera">
           {cover === 'bend' && isFindings && <div class="stands" aria-hidden="true">
-            {data.divisions.map(d => <img src={`/art/scarf-${d.id}.webp`} alt="" width="1550" height="230" loading="lazy" decoding="async" />)}
+            {data.divisions.map(d => <Picture name={`scarf-${d.id}`} width="1550" height="230" sizes="(max-width:740px) 75vw, 33vw" alt="" loading="lazy" decoding="async" fetchpriority="low" />)}
           </div>}
           <div class="poster" aria-hidden="true">
             <Fragment set:html={artwork.replace(/^<input[^>]+>/, '')} />
@@ -92,7 +92,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
     </main>
     <footer>
       {film && <a class:list={['next', {wide: nextTitle.length > 8}]} href={league ? `/#division-${league.id}` : nextUrl}>
-        <img src="/art/leather.webp" alt="" width="220" height="220" />
+        <img src="/art/leather-440.webp" alt="" width="220" height="220" loading="lazy" />
         <span>{nextTitle} <span aria-hidden="true">↗</span></span>
       </a>}
       <div class="wrap bar">

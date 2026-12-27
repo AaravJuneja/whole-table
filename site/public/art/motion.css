@@ -28,7 +28,7 @@
 @container artwork (max-aspect-ratio:3/4) {
   .camera .gyro .hub { scale:1 1.36; rotate:10deg }
 }
-.camera:after { content:''; position:absolute; inset:0; background:url(dust.webp); opacity:.17; mix-blend-mode:overlay; pointer-events:none }
+.camera:after { content:''; position:absolute; inset:0; background:url(dust.webp); background:image-set(url(dust.avif) type("image/avif"),url(dust.webp) type("image/webp")); opacity:.17; mix-blend-mode:overlay; pointer-events:none }
 .stands { display:none }
 .next { display:flex; justify-content:center; align-items:center; gap:3vw; padding:5vw 0; overflow:clip; font:var(--display); font-size:min(17vw,260px); letter-spacing:-.04em; text-transform:uppercase; text-decoration:none; outline-offset:-6px; outline-color:currentColor }
 .next img { width:min(13vw,200px); height:auto; filter:sepia(.92) saturate(6) hue-rotate(319deg) }
@@ -120,33 +120,40 @@
       animation:terrace linear both; animation-timeline:--kickoff;
       animation-range:contain calc(45% + var(--lag)) contain calc(77% + var(--lag));
     }
-    .stands img:nth-child(even) { --x:32.5vw; --tilt:-13deg; --lag:2% }
-    .stands img:nth-child(3) { --y:-16svh; --tilt:7deg; --lag:2% }
-    .stands img:nth-child(4) { --y:-16svh; --tilt:-8deg; --lag:1% }
-    .stands img:nth-child(5) { --y:5svh; --tilt:-6deg; --lag:1% }
-    .stands img:nth-child(6) { --y:5svh; --tilt:7deg; --lag:0% }
-    .stands img:nth-child(7) { --x:-28vw; --y:25svh; --tilt:-13deg }
-    .stands img:nth-child(8) { --x:28vw; --y:25svh; --tilt:13deg; --lag:0% }
-    .stands img:nth-child(9) { --x:0vw; --y:-41svh; --tilt:-3deg; --lag:1%; --throw:0; --rise:-120svh }
+    .stands picture:nth-child(even) img { --x:32.5vw; --tilt:-13deg; --lag:2% }
+    .stands picture:nth-child(3) img { --y:-16svh; --tilt:7deg; --lag:2% }
+    .stands picture:nth-child(4) img { --y:-16svh; --tilt:-8deg; --lag:1% }
+    .stands picture:nth-child(5) img { --y:5svh; --tilt:-6deg; --lag:1% }
+    .stands picture:nth-child(6) img { --y:5svh; --tilt:7deg; --lag:0% }
+    .stands picture:nth-child(7) img { --x:-28vw; --y:25svh; --tilt:-13deg }
+    .stands picture:nth-child(8) img { --x:28vw; --y:25svh; --tilt:13deg; --lag:0% }
+    .stands picture:nth-child(9) img { --x:0vw; --y:-41svh; --tilt:-3deg; --lag:1%; --throw:0; --rise:-120svh }
     @media (orientation:portrait) {
       .camera .pass { --peak:2.35 }
     }
     @media (max-aspect-ratio:4/5) {
       .stands { --throw:26 }
       .stands img { width:min(78vw,34svh); --x:-11vw; --y:-37svh; --tilt:4deg; animation-range-end:contain calc(74% + var(--lag)) }
-      .stands img:nth-child(even) { --x:11vw; --y:-30svh; --tilt:-4deg }
-      .stands img:nth-child(3) { --y:-22.5svh; --tilt:3deg }
-      .stands img:nth-child(4) { --y:-15svh; --tilt:-3deg }
-      .stands img:nth-child(5) { --y:15svh; --tilt:-3deg }
-      .stands img:nth-child(6) { --y:21svh; --tilt:-1deg }
-      .stands img:nth-child(7) { --x:-11vw; --y:27svh; --tilt:2deg }
-      .stands img:nth-child(8) { --x:11vw; --y:32.5svh; --tilt:1deg }
-      .stands img:nth-child(9) { --x:11vw; --y:-44svh }
+      .stands picture:nth-child(even) img { --x:11vw; --y:-30svh; --tilt:-4deg }
+      .stands picture:nth-child(3) img { --y:-22.5svh; --tilt:3deg }
+      .stands picture:nth-child(4) img { --y:-15svh; --tilt:-3deg }
+      .stands picture:nth-child(5) img { --y:15svh; --tilt:-3deg }
+      .stands picture:nth-child(6) img { --y:21svh; --tilt:-1deg }
+      .stands picture:nth-child(7) img { --x:-11vw; --y:27svh; --tilt:2deg }
+      .stands picture:nth-child(8) img { --x:11vw; --y:32.5svh; --tilt:1deg }
+      .stands picture:nth-child(9) img { --x:11vw; --y:-44svh }
     }
     .camera .scene>:is(.wide,.narrow) path {
       --dx:-1; --dy:-1; transform-box:fill-box; transform-origin:center;
       animation:wave linear both, break-away cubic-bezier(.43,.02,.76,.48) both;
       animation-timeline:--kickoff; animation-range:contain 0% contain 47%, contain 40% contain 57%;
+    }
+    /* One animation at a time lets the browser draw the ten letters together until they fly apart. */
+    [data-cover=bend] .camera .scene {
+      container-name:bend-stage; animation:bend-stage steps(1,end) both; animation-timeline:--kickoff; animation-range:contain 0% contain 39%;
+    }
+    @container bend-stage style(--bend-phase:together) {
+      [data-cover=bend] .camera .scene>:is(.wide,.narrow) path { animation-name:wave }
     }
     .camera :is(.wide,.narrow) path:nth-child(n+6) { --dy:1 }
     .camera :is(.wide,.narrow) path:nth-child(5n+2) { --dx:-.58 }
@@ -276,6 +283,7 @@
 @keyframes centre-pass { to { translate:0 calc(50lvh - max(35svh,1svh + 50%)) } }
 @keyframes fly-in { from { transform:translateX(calc(var(--side)*50vw)) rotate(calc(var(--side)*-10deg)) } }
 @keyframes unroll { from { clip-path:inset(0 100% 0 0); translate:-4vw } to { clip-path:inset(-10%); translate:0 } }
+@keyframes bend-stage { from { --bend-phase:together } to { --bend-phase:apart } }
 @keyframes break-away {
   65% { opacity:1 }
   to { transform:translate(calc(var(--dx)*95vw),calc(var(--dy)*120svh)) rotate(calc(var(--dx)*var(--dy)*95deg)) scale(2.3); opacity:0 }

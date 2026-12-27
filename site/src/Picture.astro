@@ -1,0 +1,6 @@
+---
+// AVIF where the browser can show it, WebP everywhere else. Images with `sizes` also have a 1240 pixel version.
+const { name, sizes, ...rest } = Astro.props;
+const files = (type: string) => sizes ? `/art/${name}-1240.${type} 1240w, /art/${name}.${type} 1550w` : `/art/${name}.${type}`;
+---
+<picture><source type="image/avif" srcset={files('avif')} sizes={sizes} /><img src={`/art/${name}.webp`} srcset={sizes && files('webp')} sizes={sizes} {...rest} /></picture>

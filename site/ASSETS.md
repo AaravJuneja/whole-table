@@ -2,13 +2,21 @@
 
 ## Kickoff
 
-The collection has nine interactive posters. The illustrations, lettering treatments, football and grain are original to Whole Table. The local HTML fragments in `src/art` contain the artwork and controls. Each has a matching stylesheet in `public/art` and a static WebP for the collection. Keep the gallery numbers when editing the selection. Scarf colours follow alphabetical division order and have no statistical meaning.
+The collection has nine interactive posters. The illustrations, lettering treatments, football and grain are original to Whole Table. The local HTML fragments in `src/art` contain the artwork and controls. Each has a matching stylesheet in `public/art` and a static AVIF for the collection. Keep the gallery numbers when editing the selection. Scarf colours follow alphabetical division order and have no statistical meaning.
 
-The main pages reuse the illustrations without the poster controls. `public/art/motion.css` ties each opening to its own scroll timeline. Keep it external because the current build minifier combines `animation-timeline` with the animation shorthand, which breaks playback in Chromium. Short screens and browsers without timeline support get a still illustration. The printed pages omit it. In Switch play each of the ten letters has seven path shapes at each aspect ratio. Keep the contours of a letter together when editing its paths.
+The main pages reuse the illustrations without the poster controls. `public/art/motion.css` ties each opening to its own scroll timeline. Keep it external because the current build minifier combines `animation-timeline` with the animation shorthand, which breaks playback in Chromium. Short screens and browsers without timeline support get a still illustration. The printed pages omit it. In Switch play each of the ten letters has seven path shapes at each aspect ratio. Keep the contours of a letter together when editing its paths. The outlines were simplified to the points that show, within 0.2 units on a 1,600 unit wide canvas. The denser versions are in Git before `perf/faster-loading`.
 
 Spin doctor uses the rings and ball from `orbit.html`. The hook of the question mark is in `Layout.astro` so it only appears in the opening. Down the tunnel uses the net layer from `rush.html` for the pitch. The goal celebration stays in the gallery, as does Away days. The strips in the comparison picker and the cup route are the same division scarves as on the home page.
 
 The display type and letter outlines use [Barlow Condensed Black](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) ([licence](public/fonts/barlowcondensed.txt)). The text and navigation use [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) Regular and Bold ([licence](public/fonts/dmsans.txt)). Both are served locally under the SIL Open Font License 1.1.
+
+## Loading
+
+`originals/` holds the full images and fonts, and `scarves.py` draws the division scarves. `uv run optimize.py` turns them into the small files in `public/`. The fonts only hold plain English characters and the ones in `characters.txt`. If a page needs another, the build stops and tells you to add it. Browsers keep those for a year. `build.ts` adds a version to every link, including links inside the artwork and stylesheets, so you can change any file and keep its name.
+
+Images are AVIF with a WebP copy for browsers that can't show AVIF. Use `src/Picture.astro` in pages, `<picture>` in artwork and `image-set()` after a plain WebP line in artwork stylesheets. In `src/site.css`, put the `image-set()` inside `@supports`.
+
+`build.ts` compresses every page and stylesheet, and `worker.js` serves those copies. Cloudflare won't compress a page marked `no-transform`, and without that mark it adds a bot script. `speculation.json` lets Chromium fetch a page when someone is about to open it. Publish with `bun run deploy` after `bun run findings`.
 
 ## Typography studies
 
