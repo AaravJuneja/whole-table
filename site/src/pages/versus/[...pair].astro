@@ -35,7 +35,7 @@ const meetings = opponents.find(o => o.division === b.id);
       const keep = i ? a : b;
       return <details name="league">
         <summary><span class="sr">Change {i ? 'second' : 'first'} league: </span>
-          {isFindings ? <Picture name={`scarf-${side.id}`} width="1550" height="230" sizes="(max-width:740px) 70vw, 45vw" alt={side.name} /> : side.name}
+          {isFindings ? <Picture name={`scarf-${side.id}`} width="1550" height="230" sizes="(max-width:740px) 86vw, 45vw" alt={side.name} /> : side.name}
         </summary>
         {divisions.map((d, j) => d !== keep && d !== side &&
           <a href={versus(keep.id,d.id)}><span class="scarf" data-strip={j+1}>{d.name}</span></a>)}
