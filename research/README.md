@@ -37,7 +37,7 @@ Each training row has a fixture, the home goal difference capped at ±3 and the 
 Run the tests without downloading match data:
 
 ```sh
-uv run --python 3.13 --with numpy==2.5.5 --with scipy==1.18.1 python -m unittest research.test_domestic
+uv run --python 3.13 --with numpy==2.5.5 --with scipy==1.18.1 python -m unittest research.test_domestic research.test_elo
 ```
 
 ## Update during the season
@@ -53,6 +53,7 @@ probabilities = weekly(train, season, targets, {'L': 1}, 2004, 'clue', settings,
 
 - [domestic.py](domestic.py) fits all five versions. `base` uses the original win, draw and loss model with an approximate fit. `C` adds capped goal margins and different spread and persistence below the top flight. `curve` adds a quadratic term for continuing clubs. `N` starts from `C`, remembers returning clubs, uses shots jointly with margins and allows a January change. `clue` adds a fitted coefficient for a club's summer Elo relative to its division.
 - [weekly.py](weekly.py) updates any version during the season. It is a separate forecast from the July versions, so it isn't part of the registered comparison between them. The [weekly benchmark](../EXPERIMENTS.md#weekly-updates-27-december-2026) uses seasons we had already seen.
+- [elo.py](elo.py) is the tuned daily Elo we compare against. It updates after every match day from goals and, where recorded, shots. The [plan and settings](../EXPERIMENTS.md#a-stronger-elo-plan-of-27-december-2026) were published before scoring.
 - [decision.py](decision.py) checks the original sample and every one-match change. Its output distinguishes passing the three original baseline comparisons (`nominal_pass`) from surviving the further requirements (`robust`). Only `candidate` identifies a version eligible for the separate domestic test.
 - [fresh.py](fresh.py) is the project runner for the private Football-Data.co.uk files. It requires Linux, Bubblewrap, the pinned environment, and our saved development forecasts for the parity check. It does not fetch data. Each fit runs in a child that can see only the code, Python and the system libraries, with no network. It receives one training window and one score-free schedule. Preparation can read outcomes, as can the scorer once the digest of every locked forecast is in the pushed experiment record. Later training windows include earlier test seasons.
 

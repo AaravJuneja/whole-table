@@ -1966,6 +1966,52 @@ The gap checks compared small numbers. `base` was already close to zero in these
 
 **What follows.** The sealed 2012/13 to 2018/19 seasons stay closed, and rankings stay withheld. These four seasons are now development data and cannot confirm a later version. Weekly forecasting was not tested here and still needs its own published rule.
 
+### A stronger Elo, plan of 27 December 2026
+
+Written after tuning and before scoring. Weekly `clue` beat an Elo whose constants we had fixed by hand. [`research/elo.py`](research/elo.py) is a harder opponent: every constant is tuned, and it can also learn from shots, move faster early in the season, and treat summer carry-over, new clubs and promoted or relegated clubs separately. It updates after every match day, so it sees results sooner than the weekly model.
+
+**Tuning.** We minimised log loss on 2002/03 to 2007/08 in all 18 divisions, with 2000/01 and 2001/02 as warm-up. No later season was used. The check in the last column tunes without one season, scores that season, and repeats for all four. Its other tuning seasons include later ones, so it guards against overfitting and is not a forecast record.
+
+| 16,040 matches, 2004/05 to 2007/08, 13 divisions | Log loss | Tuned without the scored season |
+| --- | ---: | ---: |
+| Starting constants | 1.02337 | |
+| Tuned, goals only | 1.02132 | 1.02177 |
+| Tuned, goals and shots | 1.02060 | 1.02112 |
+| Weekly `clue`, for reference | 1.01687 | |
+
+The starting constants use a slightly different goal margin rule from the updated Elo in the [weekly benchmark](#weekly-updates-27-december-2026), which scored 1.02221 here.
+
+**Locked settings.** Ratings are in logits. Multiply by 174 for Elo points.
+
+| Setting | Goals only | Goals and shots |
+| --- | ---: | ---: |
+| `step` | 0.08481738861619564 | 0.07996048582266602 |
+| `home` | 0.5725800367454654 | 0.5907452886126163 |
+| `slope` | 0.7494369792006833 | 0.742571821938329 |
+| `threshold` | 0.6281977827616321 | 0.6301264434621568 |
+| `margin` | 0.7923849580095486 | 0.7520951315047867 |
+| `early` | 0.7421376112405282 | 0.9828317608354719 |
+| `carry` | 1.0492911260863862 | 1.0850514520751242 |
+| `entrant` | -0.4587891803860291 | -0.47063648891748155 |
+| `mover` | 0.0056202573633536874 | -0.019540078507611247 |
+| `shot_step` | 0 | 0.033496845586803194 |
+| `shot_home` | not used | -0.32770837428246774 |
+| `shot_slope` | not used | 0.35509951014650454 |
+
+`shot_home` is negative because it trades off against `home`, so neither should be read alone. SHA-256 of the settings file is `cc775e9f6be2381bd6c1b09398fafc6d11984f3b14d64aff5a570df4edb653e9`, and of the scoring script `64d97a3e21d7902c5e93ba3ae3027cc2f5757e1712841c1279e2a1205a206b88`.
+
+**Main comparison.** Goals and shots Elo against weekly `clue` on the 17,388 matches of 2008/09 to 2011/12 in the 13 divisions. We have scored July forecasts there but never a weekly one. The weekly model uses the settings frozen for the July confirmation. Goals-only Elo, the starting constants, weekly `base` and July `clue` are reported beside them.
+
+**Second comparison.** The same on the 10,206 recent matches. `clue` was partly chosen on these, so they favour it.
+
+**How we will read it.** The SE is the largest of the season, division-season and country-season estimates.
+
+- `clue` is clearly ahead if its gain in the main comparison is above two SE, its equal-country gain is positive, and it leads in at least three of the four seasons.
+- Elo is clearly ahead if the same holds in reverse. It then replaces `clue` as the leading model.
+- Anything else is unclear. We say so and prefer whichever has the lower loss only as a working choice.
+
+Goals and shots Elo becomes the Elo opponent in the weekly test rule whatever happens here. All these seasons have been opened before, so the result is exploratory. It cannot confirm a model or release a ranking.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
