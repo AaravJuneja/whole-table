@@ -1,0 +1,113 @@
+---
+import { data } from './data';
+import type { Predictions } from './export';
+import { date } from './format';
+
+interface Props { matches: Predictions['matches']; played?: boolean }
+const { matches, played } = Astro.props;
+const days = [...Map.groupBy(matches, m => m.date)];
+if (played) days.reverse();
+const weekday = new Intl.DateTimeFormat('en-GB', {weekday:'long', timeZone:'UTC'});
+const labels = ['Home win', 'Draw', 'Away win'];
+
+// Give the leftover points to the largest remainders, in home, draw, away order for ties.
+function percentages(chances: number[]) {
+  const exact = chances.map(p => p * 100);
+  const whole = exact.map(Math.floor);
+  const remaining = 100 - whole.reduce((sum, n) => sum + n, 0);
+  const order = exact.map((n, i) => ({i, remainder:n - whole[i]})).sort((a, b) => b.remainder - a.remainder);
+  for (const {i} of order.slice(0, remaining)) whole[i]++;
+  return whole;
+}
+---
+<div class="fixtures">
+  {days.map(([day, list]) => <section>
+    <h3>
+      <time datetime={day}><span>{weekday.format(new Date(day))}</span> {date(day)}</time>
+      <span class="tunnel" aria-hidden="true">
+        <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+          {[1,.605,.366,.221].map(scale => <use href="#wall" transform={`translate(800 500) scale(${scale}) translate(-800 -500)`} />)}
+        </svg>
+        <img src="/art/leather-96.webp" alt="" width="96" height="96" />
+      </span>
+    </h3>
+    {[...Map.groupBy(list, m => m.league)].map(([id, fixtures]) => <table>
+      <thead><tr>
+        <th scope="col">{data.divisions.find(d => d.id === id)!.name}</th>
+        {labels.map((label,i) => <th scope="col"><i data-key={i} aria-hidden="true" />{label}</th>)}
+      </tr></thead>
+      <tbody>{fixtures.map(m => {
+        const values = percentages(m.chances);
+        return <tr>
+          <th scope="row">
+            <div class="match">
+              <time>{m.time}</time>
+              <span>{m.home} <span class="v">v</span> {m.away}</span>
+              <svg class="chances" width="100%" height="12" aria-hidden="true">
+                <rect width={`${values[0]}%`} height="100%" />
+                <rect x={`${100-values[2]}%`} width={`${values[2]}%`} height="100%" />
+              </svg>
+            </div>
+          </th>
+          {values.map((value,i) => <td>
+            <span class="mobile"><i data-key={i} aria-hidden="true" />{labels[i]}</span>
+            <strong>{value}%
+              {i === m.outcome && <>
+                <span class="sr">Actual result: {labels[i]}</span>
+                <svg class="circle" viewBox="0 0 100 54" aria-hidden="true">
+                  <path d="M75 5C47 -1 3 6 3 30C3 61 98 56 97 24C96 2 55 -1 28 9" />
+                </svg>
+              </>}
+            </strong>
+          </td>)}
+        </tr>;
+      })}</tbody>
+    </table>)}
+  </section>)}
+</div>
+
+<style>
+  .fixtures { width:100%; margin-top:20px; color:var(--ground) }
+  section+section { margin-top:40px }
+  h3 { display:grid; grid-template-columns:1fr 32%; margin:0; background:var(--ground); color:var(--print); font:var(--display); font-size:min(4.7vw,62px); letter-spacing:-.025em; break-after:avoid }
+  h3 time { padding:.33em 0 .38em 3%; text-wrap:balance }
+  .tunnel { position:relative; display:grid; place-items:center; overflow:hidden }
+  .tunnel svg { position:absolute; width:100%; height:100%; fill:currentColor }
+  .tunnel img { position:absolute; width:auto; height:60%; filter:sepia(.5) contrast(1.22) }
+  table { table-layout:fixed; background:none; margin-top:12px }
+  thead { background:var(--paper); color:inherit }
+  th,td { text-align:center; padding:12px 0 }
+  thead th { border-bottom:2px solid; font-size:15px }
+  thead th:first-child { width:67%; font:var(--display); font-size:clamp(26px,2.3vw,34px); overflow-wrap:anywhere }
+  .match { display:grid; align-items:center; grid-template-columns:3.5em 1fr 30%; gap:1em; padding-right:2em; font-size:clamp(16px,1.42vw,21px) }
+  .match time { font-size:.86em; letter-spacing:0; font-weight:400 }
+  .v { font-weight:400; padding:0 .1em }
+  i { display:inline-block; width:12px; height:12px; margin-right:6px; background:var(--ground) }
+  .chances rect:first-child,i[data-key="0"] { fill:var(--print); background:var(--print) }
+  .chances,i[data-key="1"] { background:repeating-linear-gradient(-55deg,var(--ground) 0 2px,var(--paper) 2px 4px); fill:var(--ground) }
+  strong { display:inline-block; position:relative; font:var(--display); font-size:clamp(25px,2.1vw,32px) }
+  .circle { position:absolute; width:2.65em; left:50%; top:50%; translate:-50% -50%; fill:none; stroke:var(--blue); stroke-width:4; stroke-linecap:round }
+  tr:nth-child(even) .circle { rotate:4deg }
+  @media(max-width:850px) {
+    table,thead,tbody,thead tr { display:block }
+    thead th:first-child { display:block; width:100%; padding:8px 0 }
+    thead th+th { display:none }
+    tbody tr { display:grid; grid-template-columns:repeat(3,1fr); position:relative; padding:14px 0 30px; border-bottom:1px solid var(--line) }
+    tbody th { grid-column:1/-1; padding:0; border:0 }
+    .match { grid-template-columns:3em 1fr; gap:8px; font-size:17px; align-items:baseline; padding:0 }
+    .chances { position:absolute; bottom:10px; height:8px; left:0 }
+    td { display:grid; justify-items:center; gap:7px; padding:10px 0 7px; border:0 }
+    .mobile { font-size:13px; font-weight:700 }
+    i { width:10px; height:10px; margin-right:4px }
+  }
+  @media(max-width:560px) {
+    h3 { font-size:7.1vw; grid-template-columns:64% 1fr }
+    h3 time { padding:.36em 0 .42em 6% }
+    h3 time span { display:block }
+  }
+  @media print {
+    h3 { color:var(--ground); background:none }
+    .tunnel { display:none }
+    .chances,i { print-color-adjust:exact }
+  }
+</style>

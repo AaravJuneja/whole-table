@@ -9,7 +9,7 @@ const editions = {loop: '01', knit: '05', bend: '07', fold: '08', rush: '09', ru
 export const number = (cover: Cover) => editions[cover];
 
 export const openings = [
-  ['bend', '/', 'Leagues'], ['orbit', '/versus/', 'Versus'],
-  ['runs', '/method/', 'Method'], ['arch', '/checks/', 'Checks'], ['rush', '/predictions/', 'Predictions'],
+  ['bend', '/', 'Leagues'], ['orbit', '/versus/', 'Versus'], ['rush', '/predictions/', 'Matches'],
+  ['runs', '/method/', 'Method'], ['arch', '/checks/', 'Checks'],
   ['ultra', '/data/', 'Data'], ['loop', '/posters/', 'Posters'],
 ] as const;

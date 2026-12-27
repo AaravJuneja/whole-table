@@ -1,18 +1,20 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { load, loadProvisional } from './src/export.ts';
-import { example } from './example.ts';
+import { load, loadPredictions, loadProvisional } from './src/export.ts';
+import { example, examplePredictions } from './example.ts';
 import { covers } from './src/posters.ts';
 
-const [kind, file, ...extra] = process.argv.slice(2);
+const [kind, file, forecasts, ...extra] = process.argv.slice(2);
 if (kind === 'release' || kind === 'findings') rmSync('dist', {force: true, recursive: true});
-if (extra.length || !(((kind === 'release' || kind === 'findings') && file) || (kind === 'example' && !file))) {
-  throw new Error('Use bun run build, bun run release <export.json> or bun run findings <findings.json>');
+if (extra.length || (forecasts && kind !== 'findings') || !(((kind === 'release' || kind === 'findings') && file) || (kind === 'example' && !file))) {
+  throw new Error('Use bun run build, bun run release <export.json> or bun run findings <findings.json> [predictions.json]');
 }
 const input = file ? JSON.parse(readFileSync(file, 'utf8')) : example();
 const data = load(input, kind);
 const provisional = kind === 'findings' ? loadProvisional(JSON.parse(readFileSync(new URL('provisional.json', import.meta.url), 'utf8')), data) : null;
+const predictions = kind === 'example' ? loadPredictions(examplePredictions(), data)
+  : forecasts ? loadPredictions(JSON.parse(readFileSync(forecasts, 'utf8')), data) : null;
 
 // The fonts only hold these and plain English characters.
 const characters = readFileSync(new URL('characters.txt', import.meta.url), 'utf8');
@@ -35,7 +37,8 @@ process.env.ASTRO_TELEMETRY_DISABLED = '1';
 const { build } = await import('astro');
 try {
   // Pass the validated snapshot to the templates once. Never copy the export to dist.
-  await build({vite: {define: {__WHOLE_TABLE__: JSON.stringify(data), __PROVISIONAL__: JSON.stringify(provisional)}}});
+  await build({vite: {define: {__WHOLE_TABLE__: JSON.stringify(data), __PROVISIONAL__: JSON.stringify(provisional),
+    __PREDICTIONS__: JSON.stringify(predictions)}}});
   const required = new Set(['_headers', 'index.html', 'method/index.html', 'data/index.html',
     'checks/index.html', 'posters/index.html', 'versus/index.html', 'predictions/index.html',
     ...data.pairs.map(({a,b}) => `versus/${a}/${b}/index.html`),

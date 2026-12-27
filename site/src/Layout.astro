@@ -11,7 +11,6 @@ const files = import.meta.glob<string>('./art/*.html', {query: '?raw', import: '
 const artwork = await files[`./art/${cover}.html`]();
 const sheet = (name: string) => `/art/${name}.css`;
 const ball = '/art/leather-96.webp';
-const links = openings.filter(([id]) => id !== 'rush');
 const path = Astro.url.pathname;
 const film = !full;
 const words = title.split(' ');
@@ -50,7 +49,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
     <header>
       <div class="wrap bar">
         <a class="brand" href="/"><img src={ball} alt="" width="32" height="32" /> Whole Table</a>
-        <nav aria-label="Site">{links.map(([id, href, label]) => <a href={href} aria-current={path === href ? 'page' : (league && href === '/') || (full && href === '/posters/') || (film && cover === id) ? 'location' : undefined}>{label}</a>)}</nav>
+        <nav aria-label="Site">{openings.map(([id, href, label]) => <a href={href} aria-current={path === href ? 'page' : (league && href === '/') || (full && href === '/posters/') || (film && cover === id) ? 'location' : undefined}>{label}</a>)}</nav>
       </div>
     </header>
     <main id="content">
@@ -97,7 +96,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
       </a>}
       <div class="wrap bar">
         <a class="brand" href="/">Whole Table</a>
-        <nav aria-label="More"><a href="/data/#credits">Credits</a><a href="/posters/">Poster collection</a><a href="https://github.com/AaravJuneja/whole-table">Research</a></nav>
+        <nav aria-label="More"><a href="/data/">Data and credits</a><a href="/posters/">Poster collection</a><a href="https://github.com/AaravJuneja/whole-table">Research</a></nav>
       </div>
     </footer>
   </body>

@@ -1,40 +1,85 @@
 ---
 import Layout from '../Layout.astro';
-import { data, isExample, isFindings, weekly } from '../data';
+import Fixtures from '../Fixtures.astro';
+import { isExample, isFindings, predictions, weekly } from '../data';
+import { date } from '../format';
+
+const record = 'https://github.com/AaravJuneja/whole-table/tree/forecasts';
+const rule = 'https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#forecasts-before-kickoff-rule-of-28-december-2026';
+const next = predictions?.matches.filter(m => m.outcome === undefined) ?? [];
+const played = predictions?.matches.filter(m => m.outcome !== undefined) ?? [];
+const goal = predictions?.goal.toLocaleString('en-GB');
+const update = predictions && new Date(predictions.updated).toLocaleString('en-GB', {
+  timeZone:'Europe/London', dateStyle:'medium', timeStyle:'short',
+});
+const start = '2027-01-01';
 const extra = Math.round(weekly.matches * weekly.drawGapPoints / 100);
-const example = data.divisions[0];
 ---
 <Layout cover="rush" title="Match predictions">
   <Fragment slot="intro">
-    {isExample ? <p>Fictional fixtures and chances at 90 minutes. The home club is listed first.</p> :
-      <p><strong>No predictions published yet.</strong> Our weekly model passed a one-time test on past seasons. Next it has to forecast matches before they kick off.</p>}
+    {isExample ? <p><strong>Fictional example.</strong> All matches, chances and results are invented.</p> : <>
+      <p><strong>Chances at 90 minutes, published before kickoff.</strong></p>
+      <p>These are experimental. Each batch has a <a href={record}>public timestamp</a>, and we never change a forecast afterwards.</p>
+    </>}
+    {predictions && <nav class="jumps" aria-label="Match predictions">
+      <a href="#next">Next matches</a><a href="#results">Last eight days</a><a href="#test">The test</a>
+    </nav>}
   </Fragment>
+  {predictions ? <>
+    <section class="schedule" id="next">
+      <h2>Next matches</h2>
+      <p>Kickoffs in UK time. <span>Updated <time datetime={predictions.updated}>{update}</time>.</span></p>
+      {next.length ? <Fixtures matches={next} /> : <p class="empty">No forecasts for upcoming matches yet.</p>}
+    </section>
+    <section class="schedule" id="results">
+      <h2>What happened last time?</h2>
+      {played.length ? <>
+        <p>These are the forecasts from the last eight days. We’ve circled the result of each match.</p>
+        <Fixtures matches={played} played />
+      </> : <p>No recent results to show. We’ll keep each forecast here for eight days after the match.</p>}
+    </section>
+    <section class="prose" id="test">
+      <h2>{predictions.counted.toLocaleString('en-GB')} of {goal} matches played</h2>
+      {predictions.counted === 0 && predictions.updated < start && <p><strong>Counting starts on {date(start)}.</strong></p>}
+      <p>Can our forecasts beat a strong Elo rating? Football is full of luck, so a few hundred matches can’t tell us. We’ll judge them once, at {goal}, and publish the answer either way.</p>
+      {!isExample && <p>The test covers 22 divisions, so the count includes matches we don’t show here.</p>}
+      {predictions.missed === 1 && <p>We missed one match because its forecast wasn’t ready in time. We don’t fill in missed forecasts later.</p>}
+      {predictions.missed > 1 && <p>We missed {predictions.missed.toLocaleString('en-GB')} matches because their forecasts weren’t ready in time. We don’t fill them in later.</p>}
+      {!isExample && <>
+        <nav class="jumps" aria-label="Forecast records"><a href={rule}>Read the rule</a><a href={record}>See the public record</a></nav>
+        <p class="note">Fixtures and results: <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a></p>
+      </>}
+    </section>
+  </> : <section class="prose">
+    <h2>No forecasts to show</h2>
+    <p>Check the <a href={record}>public record</a> for published forecasts or <a href={rule}>read the rule</a>.</p>
+  </section>}
   {isFindings && <article class="prose">
     <h2>Did we expect enough draws?</h2>
-    <p>We replayed three seasons, from 2022/23 to 2024/25. Each week we used earlier results to forecast the next league matches. Add up the chances of a draw and you get the number of draws we expected.</p>
+    <p>We replayed three seasons, from 2022/23 to 2024/25. Each week we forecast the next league matches using earlier results. We added up the chances of a draw to see how many we expected.</p>
     <figure class="draws">
       <figcaption>About <strong>{extra}</strong> more matches ended level than we expected.</figcaption>
       <div aria-hidden="true">{Array.from({length:extra}, () => <i />)}</div>
     </figure>
     <p>Across {weekly.matches.toLocaleString('en-GB')} league matches the draw rate was {weekly.drawGapPoints} percentage points higher than forecast. That works out to roughly one extra draw every {Math.round(100/weekly.drawGapPoints)} matches.</p>
     <p><strong>This could just be chance.</strong> A gap this size can turn up even if the model is right. When we replayed 2004/05 to 2007/08 the same way, draws came out almost exactly as often as forecast.</p>
-    <h2>Why wait?</h2>
-    <p>We already knew how these seasons ended when we built the model. We even knew which fixtures would be postponed. A forecast made before kickoff won’t have that advantage.</p>
-    <p>The weekly model covers matches within a league. It can’t yet compare leagues. <a href="/checks/#experiment">See how the weekly forecasts did against Elo</a>.</p>
+    <p><a href="/checks/#experiment">See how the weekly forecasts did against Elo</a>.</p>
   </article>}
-  {isExample && <section class="block first">
-    <h2>{example.name}</h2>
-    <table class="forecasts"><caption>Fictional example · Matchday one</caption>
-      <thead><tr><th scope="col">Match</th><th scope="col">Home win</th><th scope="col">Draw</th><th scope="col">Away win</th></tr></thead>
-      <tbody>{[[44,30,26],[31,27,42],[53,25,22]].map((chances,i) => <tr>
-        <th scope="row">{example.clubs[i+2].name} v {example.clubs[i+5].name}</th>
-        {chances.map((n,j) => <td><span class="mobile">{['Home win','Draw','Away win'][j]}</span>{n}%</td>)}
-      </tr>)}</tbody>
-    </table>
-  </section>}
 </Layout>
 
 <style>
+  /* The season in the shared layout dates the ranking, not these fixtures. */
+  :global([data-cover=rush] .season),:global([data-cover=rush] .camera .cue>span) { display:none }
+  :global([data-cover=rush] .cue a) { grid-column:1/-1; justify-self:center }
+  .schedule { margin-bottom:clamp(48px,6vw,90px) }
+  .schedule h2 { font:var(--display); font-size:clamp(38px,4.3vw,64px); letter-spacing:-.025em; margin:0; text-wrap:balance }
+  .schedule p { margin:10px 0 0; max-width:65ch }
+  #next p span { display:inline-block }
+  #next { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; column-gap:1em }
+  #next p { font-size:16px }
+  #next .empty { flex-basis:100% }
+  @media(max-width:360px) { .jumps { column-gap:10px; font-size:14px } }
+  .prose + .prose { margin-top:48px }
   .draws { display:flex; align-items:center; gap:6%; margin:1.8rem 0 }
   figcaption { display:block; width:34%; font-weight:700; font-size:1.2em; line-height:1.12; text-wrap:balance }
   figcaption strong { display:block; font:var(--display); font-size:clamp(90px,13vw,158px); letter-spacing:-.04em }
