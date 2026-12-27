@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: If you use Whole Table, please cite it like this.
+type: software
+title: Whole Table
+abstract: An experimental comparison of European football leagues that counts every club, from the champions to last place.
+authors:
+  - family-names: Juneja
+    given-names: Aarav
+url: https://league.squeakyfiddlepro.me
+repository-code: https://github.com/AaravJuneja/whole-table
+license: Apache-2.0
+date-released: 2026-12-27

@@ -41,3 +41,18 @@ bunx astro preview
 This version uses made-up results and labels them as fictional. To try the forecast model, follow the [example with invented matches](research/README.md#try-it-with-invented-matches).
 
 The site is built with Astro, HTML and CSS, with no JavaScript in the browser. The models are written in Python and C.
+
+## Licence
+
+| What | Terms |
+| --- | --- |
+| Code | [Apache License 2.0](LICENSE). If you share the code or something built from it, include the licence and the [NOTICE](NOTICE), and say which files you changed. |
+| Our writing, tables, charts and results, here and on the site | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit Whole Table, link back and say what you changed. |
+| Artwork in `site/public/art` and `site/src/art` | Original to Whole Table. Please ask before reusing it. |
+| Match data and anything copied from it | The terms of each source in [DATA.md](DATA.md). The `live-results` branch is under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). |
+| League logos | They belong to their leagues. See [DATA.md](DATA.md#what-the-project-publishes). |
+| Fonts and icons | The licences listed in [site/ASSETS.md](site/ASSETS.md). |
+
+A credit line you can copy:
+
+> Whole Table by Aarav Juneja, https://league.squeakyfiddlepro.me, CC BY 4.0

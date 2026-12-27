@@ -1900,7 +1900,7 @@ As the seasons move forward, results from 2008/09 become training data for 2009/
 
 The digests make changes visible after publication. Before that, the procedure relies on us: prepared scores sit unencrypted on one computer, and deleting the folder would erase the record of a run. Anyone with the same files can refit the forecasts and compare.
 
-The whole procedure was rehearsed on the four development seasons with the code at commit `4d5ed50`. All 20 forecasts matched the saved development ones in fixtures and thirds, and no probability differed by more than 0.0000000001. `clue` was the only version to pass the full rule. It held in all 48,120 altered samples there, although its middle gap was only just closer to zero than that of `base` (0.767 against 0.773 points). That shows the public code reproduces the forecasts used in development. It does not show that the model is right.
+The whole procedure was rehearsed on the four development seasons with the code at commit `5cb8961`. All 20 forecasts matched the saved development ones in fixtures and thirds, and no probability differed by more than 0.0000000001. `clue` was the only version to pass the full rule. It held in all 48,120 altered samples there, although its middle gap was only just closer to zero than that of `base` (0.767 against 0.773 points). That shows the public code reproduces the forecasts used in development. It does not show that the model is right.
 
 **Failures.** One process runs each step.
 
@@ -2083,6 +2083,25 @@ The walks keep the same setting and prior for the total size of the shifts and s
 **Choosing.** An idea is kept if it gains at least 0.0002 over weekly `clue` on all matches together, by more than two SE, and gains something in each of the three sets. A combination must gain at least 0.0002 more than its best part. If two are within 0.0002, the simpler one wins. Elo was tuned on 2002/03 to 2007/08, so `mix` is judged without the first set. The result is a candidate, not a confirmed model.
 
 **The test it leads to.** The 13 divisions from 2012/13 on have never been downloaded for this project. They will be used once, under a rule published before the download. The nine divisions from 2012/13 to 2018/19 stay sealed.
+
+### Commit IDs changed, 27 December 2026
+
+We changed the project's licence and removed the old licence text from the Git history. That gave ten commits from 27 December new IDs. Their dates, messages and every other file are the same. Earlier commits did not change.
+
+| Old ID | New ID | Commit |
+| --- | --- | --- |
+| `a612518` | `91fc4e3` | record the last July feature |
+| `4d5ed50` | `5cb8961` | correct the confirmation count |
+| `2e9f00d` | `8a767b0` | register the July confirmation rule |
+| `e298728` | `2a0f03a` | publish the freeze |
+| `98da7e6` | `8e47e26` | publish the locked July forecasts |
+| `2ee36ee` | `4b85c39` | publish the failed July confirmation |
+| `f3fb441` | `17f751f` | explain how to run the site and model |
+| `460b857` | `30097dc` | publish the stronger Elo plan |
+| `d251dd6` | `02f4611` | publish the provisional ranking |
+| `05942be` | `81f11dd` | plan the weekly model improvements |
+
+The published SHA-256 digests cover file contents, so they are unaffected. We kept a private copy of the old history.
 
 ### Running the simulations
 
