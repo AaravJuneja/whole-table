@@ -2060,6 +2060,30 @@ The pair rule separates 24 of the 36 pairs, and they form three groups: the Prem
 
 Weekly `clue` cannot replace this yet, because it only forecasts matches within a division. A new ranking model still needs its own registration, simulations and checks. Whatever it finds will replace this table.
 
+### Improving the weekly model, plan of 27 December 2026
+
+Written before fitting any of these. We want to test the best weekly model we can build, so development comes first and the test after it.
+
+**What prompted it.** On forecasts already scored, raising weekly `clue` probabilities to the power 0.95 lowers its loss by 0.00016 on 2008/09 to 2011/12 and 0.00031 on the recent matches. It is slightly overconfident. Mixing in 20% of the goals and shots Elo gains 0.00006 and 0.00046. One explanation is that a club's strength can change only on 1 January, so autumn results stay too influential.
+
+**Ideas, and nothing else in this round:**
+
+| Name | Change |
+| --- | --- |
+| `walk3` | Strength can shift on 1 November, 1 January and 1 March, not on 1 January alone |
+| `walk8` | It can shift at the start of every month from October to May |
+| `daily` | Clubs are refitted before every match day, not every seven days |
+| `winter` | Settings are fitted again on 1 January with the season so far |
+| `mix` | 20% goals and shots Elo, 80% model, combined as a normalised geometric mean |
+
+The walks keep the same setting and prior for the total size of the shifts and split its variance equally over the dates, so they add no settings. Everything else in `clue` is unchanged. Ideas that work alone may be combined.
+
+**Seasons.** All are open: 2004/05 to 2007/08 and 2008/09 to 2011/12 in the 13 divisions, and 2022/23 to 2024/25 in the nine. That is 43,634 matches over 11 seasons.
+
+**Choosing.** An idea is kept if it gains at least 0.0002 over weekly `clue` on all matches together, by more than two SE, and gains something in each of the three sets. A combination must gain at least 0.0002 more than its best part. If two are within 0.0002, the simpler one wins. Elo was tuned on 2002/03 to 2007/08, so `mix` is judged without the first set. The result is a candidate, not a confirmed model.
+
+**The test it leads to.** The 13 divisions from 2012/13 on have never been downloaded for this project. They will be used once, under a rule published before the download. The nine divisions from 2012/13 to 2018/19 stay sealed.
+
 ### Running the simulations
 
 The numerical simulation and placement checks come first. The forecast runner and exact definitions of its uncertainty and calibration resampling must be recorded before opening the held-out outcomes. The formal S0 command is:
