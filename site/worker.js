@@ -3,7 +3,10 @@
 export default {
   async fetch(request, {ASSETS}) {
     const url = new URL(request.url);
-    if (/\bbr\b/.test(request.cf?.clientAcceptEncoding ?? '') && /(?:\/|\.css)$/.test(url.pathname)) {
+    const packable = ['GET', 'HEAD'].includes(request.method) && /(?:\/|\.css)$/.test(url.pathname);
+    // `br;q=0` means the browser refuses Brotli.
+    const brotli = (request.cf?.clientAcceptEncoding ?? '').split(',').some(e => /^\s*br\s*(?:;(?!\s*q=0(?:\.0*)?\s*$).*)?$/i.test(e));
+    if (brotli && packable) {
       const css = url.pathname.endsWith('.css');
       url.pathname += css ? '.br' : 'index.html.br';
       const packed = await ASSETS.fetch(new Request(url, request));
@@ -15,7 +18,11 @@ export default {
         return new Response(packed.body, {status: packed.status, headers, encodeBody: 'manual'});
       }
     }
-    const response = await ASSETS.fetch(request);
+    let response = await ASSETS.fetch(request);
+    if (packable && response.status !== 404) {
+      response = new Response(response.body, response);
+      response.headers.set('Vary', 'Accept-Encoding');
+    }
     if (response.status !== 404 || !request.headers.get('Accept')?.includes('text/html')) return response;
     // There's no 404 page. Go back to the page with the broken link, or home if there isn't one.
     const {origin} = new URL(request.url);
