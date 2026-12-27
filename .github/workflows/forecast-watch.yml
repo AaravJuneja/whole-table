@@ -1,0 +1,30 @@
+name: Check that forecasts keep coming
+
+# The forecasts are made on a laptop. A failed run here is the warning that they stopped.
+on:
+  schedule:
+    - cron: '41 17 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: forecasts
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Look for a recent, signed batch
+        run: |
+          day=$(date -u +%m%d)
+          if [ "$day" -gt 0525 ] && [ "$day" -lt 0815 ]; then echo 'Summer break'; exit; fi
+          newest=$(ls batches | tail -n 1)
+          age=$(( ($(date +%s) - $(git log -1 --format=%ct -- "batches/$newest")) / 3600 ))
+          echo "$newest is $age hours old"
+          if [ "$age" -gt 192 ]; then echo '::error::No new forecasts for eight days'; exit 1; fi
+          if [ "$age" -gt 6 ] && [ ! -e "signatures/${newest%.json}.jsonl" ]; then echo "::error::$newest was never signed"; exit 1; fi
