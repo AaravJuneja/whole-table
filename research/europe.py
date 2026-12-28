@@ -20,11 +20,12 @@ STEPS = 8
 
 
 class Europe(Domestic):
-    """`countries` turns the UEFA effect of each country on. Its size is the fitted UEFA deviation of single clubs."""
+    """`countries` turns the UEFA effect of each country on. Its size is `effect`, or the fitted UEFA deviation of single clubs."""
 
-    def __init__(self, train, targets, membership, year, tiers, spreads=None, countries=True):
+    def __init__(self, train, targets, membership, year, tiers, spreads=None, countries=True, effect=None):
         super().__init__(train, targets, membership, year, tiers, 'clue')
         self.spreads = dict(spreads or {})
+        self.effect = effect
         nation = lambda c: c.split(':')[0]
         abroad = [(i, nation(f.home), nation(f.away)) for i, f in enumerate(self.fixtures)
                   if countries and f.competition in CONTINENTAL and nation(f.home) != nation(f.away)]
@@ -41,7 +42,7 @@ class Europe(Domestic):
         a, mean, scale = super().prior(x, shifts)
         for key, i in self.index.items():
             if key[0] == 'abroad':
-                scale[i] = np.exp(self.settings(x)[4])
+                scale[i] = np.exp(self.settings(x)[4]) if self.effect is None else self.effect
             elif key[0] == 'club' and key[1:] in self.membership:
                 scale[i] *= self.spreads.get(self.membership[key[1:]], 1.)
         return a, mean, scale

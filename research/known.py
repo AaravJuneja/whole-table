@@ -14,6 +14,7 @@ from .europe import Europe, learn_spreads
 
 
 ELO = 400 / np.log(10)
+MEMBERS = 8
 
 
 def members(rows):
@@ -56,28 +57,47 @@ def places(net, divisions):
     return a, [sum(d == e for e, _ in clubs) for d in divisions]
 
 
-def figures(rows, ours, tiers, rng, start=None, curvature=None, countries=True, draws=2000):
+def figures(rows, ours, tiers, rng, start=None, curvature=None, countries=True, draws=2000, cover=None):
     """Fit everything and return draws of each division's share and mean strength in Elo points, then the settings and spreads."""
     year = max(f.season for f, *_ in rows)
     inside = [r for r in rows if r[0].competition in ours or not (r[0].home_division and r[0].competition == r[0].home_division == r[0].away_division)]
     narrow = [(own(f, ours), g, s) for f, g, s in inside]
     x = settings(Domestic(narrow, [], members(narrow), year, tiers, 'clue'), start, curvature)
-    share, means, spreads = compare(rows, ours, tiers, x, rng, countries, draws)
+    share, means, spreads = compare(rows, ours, tiers, x, rng, countries, draws, cover=cover)
     return share, means, x, spreads
 
 
-def compare(rows, ours, tiers, x, rng, countries=True, draws=2000):
-    """The same at given settings."""
+def compare(rows, ours, tiers, x, rng, countries=True, draws=2000, spreads=None, effect=None, cover=None):
+    """The same at given settings. Reported claims must also hold with a larger `effect`, and `spreads` saves learning them again.
+
+    With `cover`, the covariance of the settings, the draws come from fits at MEMBERS settings around `x` in opposite pairs."""
     year = max(f.season for f, *_ in rows)
-    net = Europe(rows, [], members(rows), year, tiers, countries=countries)
-    net.spreads = learn_spreads(rows, members(rows), year, tiers, x, countries)
-    state, precision, _ = conditional(net, x)
+    net = Europe(rows, [], members(rows), year, tiers, countries=countries, effect=effect)
+    net.spreads = learn_spreads(rows, members(rows), year, tiers, x, countries) if spreads is None else dict(spreads)
     a, sizes = places(net, ours)
-    cover = a @ splu(precision.tocsc()).solve(a.T)
-    sample = rng.multivariate_normal(a @ state, (cover + cover.T) / 2, draws, method='cholesky')
+    points = [x]
+    if cover is not None:
+        half = rng.standard_normal((MEMBERS // 2, len(x))) @ np.linalg.cholesky(cover).T
+        points = x + np.concatenate([half, -half])
+    state, parts = conditional(net, x)[0] if cover is not None else None, []
+    for point in points:
+        found, precision, _ = conditional(net, point, state)
+        spread = a @ splu(precision.tocsc()).solve(a.T)
+        parts.append(rng.multivariate_normal(a @ found, (spread + spread.T) / 2, draws // len(points), method='cholesky'))
+    sample = np.concatenate(parts)
     ends = np.cumsum([0, *sizes])
     means = np.stack([sample[:, ends[i]:ends[i+1]].mean(1) for i in range(len(sizes))], 1) * ELO
     return roster_figures(sample[:, :-2], sample[:, -2], np.maximum(sample[:, -1], 1e-6), sizes), means, net.spreads
+
+
+def verdict(*samples):
+    """Ranges of the shares and their gaps, and how often each division is ahead, that hold for every one of the samples.
+
+    The samples are draws of the shares at different UEFA effects: the lowest lower end, the highest upper end and the lowest frequency count."""
+    ends = lambda v: np.quantile(v, (.05, .95), axis=0)
+    widest = lambda found: np.stack([np.min([f[0] for f in found], 0), np.max([f[1] for f in found], 0)])
+    return dict(share=widest([ends(s) for s in samples]), gap=widest([ends(s[:, :, None] - s[:, None]) for s in samples]),
+                ahead=np.min([(s[:, :, None] > s[:, None]).mean(0) for s in samples], 0))
 
 
 def own(f, ours):
