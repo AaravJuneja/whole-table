@@ -8,7 +8,8 @@ import { posters, number, openings, type Cover } from './posters';
 import './site.css';
 
 interface Props { title: string; cover: Cover; full?: boolean; strip?: number; pageTitle?: string; season?: Season }
-const {title, cover, full, strip, pageTitle = title, season: {season, divisions, base} = latest} = Astro.props;
+const {title, cover, full, strip, pageTitle = title, season = latest} = Astro.props;
+const {divisions, base} = season;
 const files = import.meta.glob<string>('./art/*.html', {query: '?raw', import: 'default'});
 const artwork = await files[`./art/${cover}.html`]();
 const sheet = (name: string) => `/art/${name}.css`;
@@ -28,11 +29,11 @@ const colour = (from: string): string => {
   return found[2] ? colour(found[2]) : found[1];
 };
 const league = strip ? divisions[strip - 1] : undefined;
-const [other, ...more] = Astro.props.season ? seasons.filter(s => s.base !== base).map(s =>
-  ({season: s.season, href: `${s.base}${path.slice(base.length)}#reading`})) : [];
+const [other, ...more] = Astro.props.season ? [latest, ...seasons.filter(s => s !== latest)].filter(s => s.base !== base).map(s =>
+  ({label: s.label, href: `${s.base}${path.slice(base.length)}#reading`})) : [];
 const local = (url: string) => url === '/' || url === '/versus/' ? base + url : url;
 const years = data.accuracy.seasons;
-const period = Astro.props.season ? season : cover === 'arch' ? `${years[0]} to ${years.at(-1)}` : '';
+const period = Astro.props.season ? season.label : cover === 'arch' ? `${years[0]} to ${years.at(-1)}` : '';
 ---
 <!doctype html>
 <html lang="en">
@@ -42,7 +43,7 @@ const period = Astro.props.season ? season : cover === 'arch' ? `${years[0]} to 
     <meta name="theme-color" content={colour(ground)} />
     <meta name="robots" content="noindex" />
     {!isExample && <link rel="canonical" href={new URL(path, Astro.site)} />}
-    <title>{isExample ? 'Example: ' : ''}{pageTitle}{other && ` ${season}`} | Whole Table</title>
+    <title>{isExample ? 'Example: ' : ''}{pageTitle}{other && ` ${season.label}`} | Whole Table</title>
     <link rel="icon" href={ball} type="image/webp" />
     <link rel="preload" href="/fonts/barlowcondensed0.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/dmsans0.woff2" as="font" type="font/woff2" crossorigin />
@@ -72,7 +73,10 @@ const period = Astro.props.season ? season : cover === 'arch' ? `${years[0]} to 
             </svg>}
           </div>
           <div class="cue">
-            {other ? <span class="edition">{season}<a href={other.href}>See {other.season}</a></span> : <span>{period || 'Whole Table'}</span>}
+            {other ? <span class="edition">
+              <span>{season.label}</span>
+              {[other, ...more.slice(0, 1)].map(s => <a href={s.href}>{s.label}</a>)}
+            </span> : <span>{period || 'Whole Table'}</span>}
             <a href="#reading">{cues[cover] ?? title} <span aria-hidden="true">↓</span></a>
             <span>{cues[cover] ? `${divisions.length} divisions` : 'Experimental'}</span>
           </div>
@@ -90,10 +94,10 @@ const period = Astro.props.season ? season : cover === 'arch' ? `${years[0]} to 
         <div class="intro">
           {other ? <nav class="editions" aria-label="Season">
             <SeasonTicket season={season} />
-            <a href={other.href}>See {other.season}</a>
-            {more.length > 0 && <details>
+            <div class="years">{[other, ...more.slice(0, 1)].map(s => <a href={s.href}>{s.label}</a>)}</div>
+            {more.length > 1 && <details>
               <summary>More seasons</summary>
-              <div>{more.map(s => <a href={s.href}>{s.season}</a>)}</div>
+              <div>{more.slice(1).map(s => <a href={s.href}>{s.label}</a>)}</div>
             </details>}
           </nav> : !full && <div class="season">{period && <strong>{period}</strong>} <span>{isExample ? 'Fictional example' : 'Experimental'}</span></div>}
           <h1 class:list={{long: title.length > 26, broad: words.some(word => word.length > 11)}}>{film ? words.map((word,i) => <>{i > 0 && ' '}<span>{word}</span></>) : `${full ? `${number(cover)}. ` : ''}${title}`}</h1>

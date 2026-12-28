@@ -1,5 +1,5 @@
 import {test, expect} from 'bun:test';
-import {divisionChecks, runShare, rangeScale, verdict, versus} from './src/format.ts';
+import {divisionChecks, groups, runShare, rangeScale, ticket, verdict, versus} from './src/format.ts';
 
 test('division checks name only the divisions that cleared them', () => {
   expect(divisionChecks([], 9)).toBe('No division has cleared all its checks yet.');
@@ -46,4 +46,22 @@ test('domestic charts show signed percentage points around the local median', ()
   const {ticks, x} = rangeScale('own', [{estimate:{low:-.2, value:0, high:.2}}]);
   expect(ticks).toEqual(['-100 pp', '-50 pp', '0 pp', '50 pp', '100 pp']);
   expect([-1, -.2, 0, .2, 1].map(v => parseFloat(x(v)))).toEqual([0,40,50,60,100]);
+});
+
+test('groups break only where every league above is separated from every league below', () => {
+  const ranked = ['a', 'b', 'c', 'd'].map(id => ({id}));
+  const pairs = (...separated) => ['a/b', 'a/c', 'a/d', 'b/c', 'b/d', 'c/d'].map(key =>
+    ({a: key[0], b: key[2], status: separated.includes(key) ? 'a_stronger' : 'not_separated'}));
+  expect(groups(ranked, pairs('a/b', 'a/c', 'a/d'))).toEqual([{ids: ['a'], tied: true}, {ids: ['b', 'c', 'd'], tied: true}]);
+  expect(groups(ranked, pairs('a/b', 'a/c', 'a/d', 'b/d'))).toEqual([{ids: ['a'], tied: true}, {ids: ['b', 'c', 'd'], tied: false}]);
+  expect(groups(ranked, pairs('a/c', 'a/d'))).toEqual([{ids: ['a', 'b', 'c', 'd'], tied: false}]);
+  expect(groups(ranked, pairs())).toEqual([{ids: ['a', 'b', 'c', 'd'], tied: true}]);
+  // The same result whichever league of a pair is listed first.
+  const turned = pairs('a/b', 'a/c', 'a/d').map(({a, b, status}) => ({a: b, b: a, status: status.replace('a_', 'b_')}));
+  expect(groups(ranked, turned)).toEqual([{ids: ['a'], tied: true}, {ids: ['b', 'c', 'd'], tied: true}]);
+});
+
+test('each season gets the right ticket', () => {
+  expect([{season: '2026/27', partial: true}, {season: '2025/26'}, {season: '2024/25'}].map(s => ticket(s, '2025/26')))
+    .toEqual(['Season so far', 'Latest full season', 'Past season']);
 });

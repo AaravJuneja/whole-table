@@ -5,11 +5,11 @@ Whole Table compares football leagues by giving every club equal weight, from th
 **[See the ranking](https://league.squeakyfiddlepro.me/)** · [Compare two leagues](https://league.squeakyfiddlepro.me/versus/) · [How it works](https://league.squeakyfiddlepro.me/method/) · [How each check went](https://league.squeakyfiddlepro.me/checks/)
 
 > [!NOTE]
-> This is an experiment, and both seasons' rankings are provisional. The model behind them failed one of our checks, so [this isn't the final version](EXPERIMENTS.md#provisional-ranking-27-december-2026).
+> This is an experiment, and every season's ranking is provisional. The model behind them failed one of our checks, so [this isn't the final version](EXPERIMENTS.md#provisional-ranking-27-december-2026).
 
 ## The ranking so far
 
-Nine European divisions in 2025/26. [2024/25](https://league.squeakyfiddlepro.me/2024-25/) has its own table.
+Nine European divisions in 2025/26, the latest full season. There are also tables for [2026/27 so far](https://league.squeakyfiddlepro.me/2026-27/) and [2024/25](https://league.squeakyfiddlepro.me/2024-25/).
 
 | Possible rank | Division | Expected points share |
 | --- | --- | ---: |

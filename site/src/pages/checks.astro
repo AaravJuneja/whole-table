@@ -17,7 +17,7 @@ const deviation = 'Difference in standard deviations';
   <Fragment slot="intro">
     <p>How well could the model predict matches using only earlier results?</p>
     <p>We tested three seasons, from {seasons[0]} to {seasons.at(-1)}, against Elo ratings and the usual frequencies of wins, draws and losses.</p>
-    {isFindings && <p>The model beat both on {cross!.matches} matches between divisions. <strong>It failed the check on league thirds.</strong> Both rankings use this model, so both are provisional.</p>}
+    {isFindings && <p>The model beat both on {cross!.matches} matches between divisions. <strong>It failed the check on league thirds.</strong> Every ranking uses this model, so they’re all provisional.</p>}
   </Fragment>
   <section class="block first">
     <h2>How accurate were the forecasts?</h2>
@@ -54,7 +54,7 @@ const deviation = 'Difference in standard deviations';
     </table>
   </section>
   <section class="block"><h2>Publication checks</h2>
-    {isFindings && <p>We set these limits before scoring the forecasts. Our rule said one failure would stop every ranking. We have since published both as provisional. The check still counts as failed.</p>}
+    {isFindings && <p>We set these limits before scoring the forecasts. Our rule said one failure would stop every ranking. We have since published them as provisional. The check still counts as failed.</p>}
     <Checks list={data.checks} /></section>
   {isFindings && <Recheck />}
   <p><a class="back" href="/predictions/">{isExample ? 'See example match predictions' : 'See the match predictions'}</a></p>

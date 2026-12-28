@@ -9,11 +9,26 @@ export const points = (v: number) => `${(v * 100).toFixed(1)} pp`;
 export const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', {dateStyle: 'long', timeZone: 'UTC'});
 export const versus = (a: string, b: string, base = '') => `${base}/versus/${[a,b].sort().join('/')}/#reading`;
 
+export const ticket = ({season, partial}: {season: string; partial?: boolean}, latest: string) =>
+  partial ? 'Season so far' : season < latest ? 'Past season' : 'Latest full season';
+
 export function divisionChecks(cleared: string[], total: number) {
   if (!cleared.length) return 'No division has cleared all its checks yet.';
   if (cleared.length === total) return 'Every division cleared all its checks.';
   const subject = cleared.length === 1 ? 'One division cleared all its checks' : `${cleared.length} divisions cleared all their checks`;
   return `${subject}: ${new Intl.ListFormat('en-GB').format(cleared)}.`;
+}
+
+// Neighbours in the ranking belong together unless every league above the line is separated from every league below it.
+export function groups(ranked: {id: string}[], pairs: Export['pairs']) {
+  const separated = (a: string, b: string) => pairs.some(p => [p.a, p.b].includes(a) && [p.a, p.b].includes(b) && /stronger/.test(p.status));
+  const result: string[][] = [];
+  ranked.forEach(({id}, i) => {
+    const clear = ranked.slice(0, i).every(above => ranked.slice(i).every(below => separated(above.id, below.id)));
+    if (clear) result.push([]);
+    result.at(-1)!.push(id);
+  });
+  return result.map(ids => ({ids, tied: !ids.some((a, i) => ids.slice(i + 1).some(b => separated(a, b)))}));
 }
 
 export function verdict(status: Export['pairs'][number]['status'], a: string, b: string) {

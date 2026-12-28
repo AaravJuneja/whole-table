@@ -1,6 +1,7 @@
 ---
 import Layout from '../Layout.astro';
-import { data, isFindings, latest } from '../data';
+import { data, isFindings, seasons } from '../data';
+import { date } from '../format';
 ---
 <Layout title="The method" cover="runs">
   <Fragment slot="intro">
@@ -17,7 +18,7 @@ import { data, isFindings, latest } from '../data';
       </div>
       <figcaption><span>Four wins, two draws and four losses earn <strong>5 of 10</strong> possible points.</span><strong>50% <span>points share</span></strong></figcaption>
     </figure>
-    <p>We average the expected points shares of all the clubs in a league that season. {isFindings && `Both rankings use results from 2020/21 onwards. That gives us five seasons for ${data.season} and six for ${latest.season}.`}</p>
+    <p>We average the expected points shares of all the clubs in a league that season. {isFindings && `Every ranking uses results from 2020/21 up to its own season.${seasons.filter(s => s.partial).map(s => ` The ${s.season} ranking uses matches up to ${date(s.cutoff)}.`).join('')}`}</p>
     <h2>Follow the matches</h2>
     <p>Domestic matches tell us most about differences within a division. Domestic cups link tiers. UEFA matches connect clubs across countries, but the clubs that qualify often come from the top of the table. <a href="/versus/#meetings">Trace the links between divisions</a>.</p>
     <p>Our model allows for home advantage and for clubs to perform differently in Europe. The main comparison uses their estimated strength without that extra European effect. If every European entrant from a division plays unusually well abroad, the model may still overestimate the division.</p>
@@ -27,7 +28,7 @@ import { data, isFindings, latest } from '../data';
     <p>Before scoring any forecast, we wrote down five checks. The model had to recover known strengths in test runs, score at least as well as Elo and better than simple base rates on matches between divisions, and pass two comparisons of forecast and actual points shares.</p>
     <p>One comparison looked at each top division’s clubs in UEFA matches. The other looked at league matches, with clubs split into thirds by their estimated strength each July.</p>
     <p>It failed the second comparison on matches from {data.accuracy.seasons[0]} to {data.accuracy.seasons.at(-1)}. Clubs in the top third did better than forecast, and clubs in the middle did worse.</p>
-    <p>Our rule said a failure meant no ranking. After seeing the result we chose to show both rankings as provisional. Changing the limit would make the check meaningless, so it still counts as failed. A new model will need its own checks. We will also have to say that we have already seen these seasons.</p>
+    <p>Our rule said a failure meant no ranking. After seeing the result we chose to show the rankings as provisional. Changing the limit would make the check meaningless, so it still counts as failed. A new model will need its own checks. We will also have to say that we have already seen these seasons.</p>
     </> : null}
     <h2>Read the range</h2>
     <p>Each model run gives us one possible set of strengths. The dot shows the middle estimate. The line covers the central 90% of runs. A long line means more uncertainty.</p>

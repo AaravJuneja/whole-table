@@ -4,7 +4,7 @@ Public documentation checked **14 December 2026**, with the Cloudflare and GitHu
 
 ## Direction for the first release
 
-Use **Cloudflare Workers with static files and one small Worker**, on the Free plan. Decided 26 December 2026: the only address is `league.squeakyfiddlepro.me`, on a domain already in the account. The `workers.dev` address and preview URLs stay off.
+Use **Cloudflare Workers with static files and one small Worker**, on the Free plan. Decided 26 December 2026: the only address is `league.squeakyfiddlepro.me`, on a domain already in the account. The `workers.dev` address and preview URLs of that site stay off. Since 29 December 2026 a pull request that changes the site gets a temporary copy at `whole-table-pr-<number>` on `workers.dev`. Each is a separate Worker, and we delete them all when the project is finished.
 
 - **Why it fits:** models are fitted offline and each release is a set of finished files. [Requests for static files are free and unlimited](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), so there is no database or scheduled job to exhaust.
 - **What the Worker does:** [`site/worker.js`](site/worker.js) sends pages and stylesheets as the Brotli copies made during the build, and sends a missing page back to the page that linked to it, or home. Artwork, fonts and a few small files skip it. Pages and stylesheets count towards the Free plan's 100,000 Worker requests a day.

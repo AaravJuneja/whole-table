@@ -13,12 +13,12 @@ export function getStaticPaths() {
     ({params: {season: season.base.slice(1) || undefined, id: division.id}, props: {season, division, strip: i + 1}})));
 }
 interface Props { season: Season; division: Division; strip: number }
-const {season: {season, base, divisions, order}, division: d, strip} = Astro.props;
+const {season: {label, base, cutoff, partial, divisions, order}, division: d, strip} = Astro.props;
 const {evidence: e, finalTable: table} = d;
 const placing = order?.find(p => p.id === d.id);
 const history = seasons.flatMap(year => {
   const estimate = year.order?.find(p => p.id === d.id)?.whole;
-  return estimate ? [{name: year.season, estimate}] : [];
+  return estimate ? [{name: year.label, estimate}] : [];
 });
 const pairs = Astro.props.season.pairs.filter(p => (p.a === d.id || p.b === d.id) && p.status !== 'withheld');
 const years = data.accuracy.seasons;
@@ -36,21 +36,21 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   <Fragment slot="intro">
     {!isExample && logos[d.id] && <img class="label" src={`/art/logo-${d.id}.svg`} alt={`${d.name} logo`} />}
     <p>{d.country} · Tier {d.tier} · {d.clubs.length} clubs</p>
-    {placing ? <p><strong>Provisional rank: {position(placing.rank)} divisions compared.</strong> Both seasons use the same model. It <a href="/checks/">failed one forecast check</a> on matches from {years[0]} to {years.at(-1)}.</p>
+    {placing ? <p><strong>Provisional rank: {position(placing.rank)} divisions compared.</strong> {partial && `This covers matches up to ${date(cutoff)}, so it can still move. `}Every season uses the same model. It <a href="/checks/">failed one forecast check</a> on matches from {years[0]} to {years.at(-1)}.</p>
       : d.state === 'placed' ? <p><strong>Estimated rank: {position(d.rank)} divisions compared.</strong> These estimates are still being tested, and the ranges show how uncertain they are.</p>
-      : <p><strong>{d.state === 'domestic' ? 'Domestic profile' : `Not rated for ${season}`}.</strong> {d.reason}</p>}
-    <nav class="jumps" aria-label="On this page">{pairs.length > 0 && <a href="#pairs">Compare leagues</a>}<a href="#evidence">Match evidence</a><a href="#final">Final table</a></nav>
+      : <p><strong>{d.state === 'domestic' ? 'Domestic profile' : `Not rated for ${label}`}.</strong> {d.reason}</p>}
+    <nav class="jumps" aria-label="On this page">{pairs.length > 0 && <a href="#pairs">Compare leagues</a>}<a href="#evidence">Match evidence</a><a href="#final">{partial ? 'Table so far' : 'Final table'}</a></nav>
   </Fragment>
   {history.length > 1 && <section class="block first">
     <h2>Points share by season</h2>
     <p>We give every club in that season’s league equal weight. Each faces a mix of opponents from all nine divisions.</p>
     <Ranges column="Season" domestic={false} rows={history} caption={`${d.name} · Provisional estimates`} />
-    <p class="note">The estimates share five seasons of results. The 90% ranges overlap. We haven’t tested whether the league got stronger or weaker.</p>
+    <p class="note">The seasons share most of their results, so these aren’t separate measurements. We haven’t tested whether the league got stronger or weaker.</p>
   </section>}
   {d.state !== 'not_rated' && <section class="block first">
     <h2>{d.state === 'placed' ? 'Whole table' : 'Within this division'}</h2>
     <p>{d.state === 'placed' ? 'Expected points share against the same mix of opponents from all nine divisions.' : 'Figures show percentage points (pp) above or below this division’s median against its own clubs. They cannot be compared across leagues.'} We group clubs by estimated strength. Extra clubs go in the middle third.</p>
-    <Ranges column="Group" rows={groups} domestic={d.state === 'domestic'} caption={`${prefix}Estimates for ${season}`} />
+    <Ranges column="Group" rows={groups} domestic={d.state === 'domestic'} caption={`${prefix}Estimates for ${label}`} />
     <p class="note">Strongest to weakest club: {points(d.figures.spread.value)} (90% range: {points(d.figures.spread.low)} to {points(d.figures.spread.high)}). One pp is one percentage point.</p>
     <details><summary>View all {d.clubs.length} club estimates</summary>
       <p>A newcomer played in none of these nine divisions the previous season.</p>
@@ -78,7 +78,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   </section>}
   <section class:list={['block', {first: d.state === 'not_rated' && !pairs.length}]} id="evidence">
     <h2>Match evidence</h2>
-    <p>We used {e.domestic.used} of {e.domestic.expected} regular season matches in {season}. {e.domestic.notes.map(note => note.replace(/^\d{4}-\d\d-\d\d/, date)).join(' ')}</p>
+    <p>We used {e.domestic.used} of {e.domestic.expected} regular season matches in {Astro.props.season.season}. {e.domestic.remaining && `The other ${e.domestic.remaining} hadn’t been played by ${date(cutoff)}.`} {e.domestic.notes.map(note => note.replace(/^\d{4}-\d\d-\d\d/, date)).join(' ')}</p>
     <p>From {e.window.from} to {e.window.to}, {e.direct.matches ? <>
       {e.direct.ownClubs} {e.direct.ownClubs === 1 ? 'club' : 'clubs'} played {e.direct.matches} {e.direct.matches === 1 ? 'match' : 'matches'}{' '}
       against clubs from {e.opponents.length} other {e.opponents.length === 1 ? 'division' : 'divisions'} in the comparison pool.
@@ -93,9 +93,9 @@ const short = ['P','W','D','L','GF','GA','Adj'];
     <Checks list={d.checks} />
   </section>
   <section class="block" id="final">
-    <h2>Final table</h2>
+    <h2>{partial ? 'Table so far' : 'Final table'}</h2>
     {table.status === 'withheld' ? <p>{table.reason}</p> : <>
-        <table class="standings"><caption>{prefix}{season} results · <a href={table.source.url}>{table.source.name}</a></caption>
+        <table class="standings"><caption>{prefix}{partial ? `Results to ${date(cutoff)}` : `${label} results`} · <a href={table.source.url}>{table.source.name}</a></caption>
           <thead><tr>{['Pos','Club',...stats,'Points'].map(h => <th scope="col">{h}</th>)}</tr></thead>
           <tbody>{table.rows.map(r => <tr>
             <td>{r.position}</td><th scope="row">{d.clubs.find(c => c.id === r.club)!.name}</th>

@@ -71,6 +71,26 @@ The [CC BY-SA 4.0 terms](https://creativecommons.org/licenses/by-sa/4.0/legalcod
 
 We publish the estimates, the tables and match counts with credit. The match list itself mixes sources, so it stays private.
 
+### Sources of the provisional table for 2026/27 so far
+
+**28 December 2026.** The [table for 2026/27 so far](EXPERIMENTS.md#provisional-ranking-for-202627-so-far-plan-of-28-december-2026) adds 1,839 matches up to 22 December 2026 to the 23,329 behind 2025/26:
+
+- **League results** (1,502) come from Football-Data.co.uk. We compared them with the results grids on Wikipedia (CC BY-SA 4.0) and looked up every difference elsewhere. Football-Data was right each time.
+- **UEFA results** (324) come from Wikipedia's league phase pages for all three competitions. They match the league tables of all 108 clubs.
+- **Domestic cup results** (13) come from Wikipedia: 11 in the EFL Cup and 2 in the Copa del Rey.
+- **League tables:** we calculated each club's record from the scores. The order and points deductions come from Wikipedia. Its tables covered different matches for the Premier League, Championship, Primeira Liga and Eredivisie, so there we used each league's own rules.
+
+The match list stays private for the same reason.
+
+### UEFA coefficients
+
+**28 December 2026.** UEFA publishes [country](https://www.uefa.com/nationalassociations/uefarankings/country/) and [club](https://www.uefa.com/nationalassociations/uefarankings/club/) coefficients. We use them in two ways and credit UEFA for both. The model uses neither.
+
+- **As a comparison.** Each season's page shows UEFA's country rank and points beside our rank range.
+- **As a check.** We compared the matches and points of every club in our UEFA matches from 2020/21 to 22 December 2026, after pairing the clubs by country and name. They agree for 664 of 692 club seasons. The other 28 fit known differences: 22 fit extra time, which we leave out, 4 fit awarded matches (Villarreal v Qarabağ and Tottenham v Rennes), and 2 clubs hadn't yet received UEFA's minimum points.
+
+We don't share the downloaded files.
+
 ### Current-season OpenLigaDB snapshots
 
 [OpenLigaDB](https://www.openligadb.de/en/license) declares ODbL 1.0 and manual community entry. The [scheduled snapshots](HOSTING.md#scheduled-match-results) make the selected machine-readable data available under the same licence. The initial 2026/27 pull returned 1,388 fixtures across three domestic leagues and the three UEFA league phases. The [Premier League](https://www.premierleague.com/en/match/2645346/arsenal-vs-manchester-united), [Bundesliga](https://www.bundesliga.com/en/bundesliga/matchday/2026-2027/14/fc-schalke-04-vs-borussia-moenchengladbach/liveticker), [PSV](https://www.psv.nl/en/match-center/wedstrijd/psv-pec-zwolle-20-12-2026) and UEFA reports for the [Champions League](https://www.uefa.com/uefachampionsleague/news/02a8-2174c9e9019d-f909a77bd77a-1000--2026-27-champions-league-all-the-league-phase-fixtures-a/), [Europa League](https://www.uefa.com/uefaeuropaleague/news/02a8-2174cafa5bb6-82bbc20c9b92-1000--2026-27-europa-league-all-the-league-phase-fixtures-and-re/) and [Conference League](https://www.uefa.com/uefaconferenceleague/news/02a8-2174cb200f25-b94693ddff4e-1000--2026-27-conference-league-all-the-league-phase-fixtures/) corroborated a sampled score from each competition. OpenLigaDB supplies both 2-1 and 0-0 as full-time scores for AZ Alkmaar versus Hapoel Beer-Sheva on 15 October. UEFA records 2-1; the snapshot flags the conflict and leaves the score empty. These spot checks leave full source reconciliation and use in estimates open.
