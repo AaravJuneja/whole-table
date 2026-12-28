@@ -10,6 +10,7 @@ import os
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from hashlib import sha256
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -41,6 +42,9 @@ ELO = dict(every=(10, 20, 1.), ours=(15, 10, .85))  # K, UEFA K, share of a UEFA
 RULE = [('every', 'elo', .005, 0.), ('every', 'base', .0025, 0.), ('ours', 'elo', 0., -.005), ('ours', 'base', 0., -.005),
         ('direct', 'elo', None, -.01), ('direct', 'base', None, -.01)]
 SEED = 2026122810
+# The published table on 2004/05 to 2011/12: matches, then loss of the candidate, `base` and both Elos. Then points minus forecast by thirds.
+DEVELOPMENT = dict(every=(4813, .9199, .9275, .9345, .9445), ours=(2526, .9267, .9360, .9429, .9370), direct=(862, .9781, .9906, 1.0007, .9906))
+THIRDS = dict(strong=-.15, middle=-.26, weak=.46)
 
 
 def country(div):
@@ -55,8 +59,8 @@ def uefa_season(day):
 
 
 class Seasons:
-    def __init__(self, *paths):
-        self.data = {int(y): rows for p in paths for y, rows in json.loads(Path(p).read_text()).items()}
+    def __init__(self, *paths):  # files, or dictionaries read from them
+        self.data = {int(y): rows for p in paths for y, rows in (p if isinstance(p, dict) else json.loads(Path(p).read_text())).items()}
 
     def rows(self, year, wide=True):
         """Without `wide`, our nine divisions and every UEFA match. Clubs outside the nine then have no division."""
@@ -193,9 +197,12 @@ def elo(seasons, scored, tuning):
         x, y = map(np.array, zip(*(r for s in range(2001, year) for r in past[s])))
         cost = lambda q: (-np.log(np.clip(chances(q, x)[np.arange(len(y)), y], 1e-9, 1)).sum() + .5 * ((q[0] - 2.3) / 2)**2
                           + .5 * ((q[1] - .55) / .5)**2 + .5 * (q[2] / .3)**2)
-        curve = minimize(cost, [2.3, .55, 0], method='Nelder-Mead').x
+        curve = minimize(cost, [2.3, .55, 0], method='Nelder-Mead')
         targets = [f for f, *_ in seasons.rows(year) if abroad(f)]
-        found[year] = {'|'.join(map(str, f.key)): p for f, p in zip(targets, chances(curve, np.array([gaps[f.key] for f in targets])).tolist(), strict=True)}
+        p = chances(curve.x, np.array([gaps[f.key] for f in targets]))
+        if not curve.success or not np.isfinite(p).all() or not (p > 0).all() or not np.allclose(p.sum(1), 1, atol=1e-9):
+            raise ArithmeticError(f'Invalid Elo forecast in {year}')
+        found[year] = {'|'.join(map(str, f.key)): q for f, q in zip(targets, p.tolist(), strict=True)}
     return found
 
 
@@ -209,18 +216,37 @@ def bound(values):
     return float(np.mean(values)), float(np.mean(values) - half), float(np.mean(values) + half)
 
 
-def bias(p, y, sides, rng, draws=20000):
-    """Points minus forecast of each country's clubs, and draws, in SDs under the forecasts. The limit is for the largest of them."""
+def bias(p, sides):
+    """Turns outcomes into points minus forecast of each country's clubs, and draws, in SDs under the forecasts."""
     share = p[:, 0] + .5 * p[:, 1]
     weight = np.vstack([sides, np.ones(len(p))])
     value = np.stack([share, p[:, 1]])
     spread = np.stack([p[:, 0] + .25 * p[:, 1] - share**2, p[:, 1] * (1 - p[:, 1])])
     which = np.array([0] * len(sides) + [1])
     sd = np.sqrt((weight**2 * spread[which]).sum(1))
-    gap = lambda y: (weight * (np.stack([1 - y / 2, y == 1])[which] - value[which])).sum(1) / sd
-    edges = np.cumsum(p, 1)[:, :2]
-    largest = [abs(gap((rng.random(len(p))[:, None] > edges).sum(1))).max() for _ in range(draws)]
-    return gap(y), float(np.quantile(largest, .95))
+    return lambda y: weight * (np.stack([1 - y / 2, y == 1])[which] - value[which]) / sd[:, None]
+
+
+def limit(p, sides, rng, draws=20000):
+    """The 95% point of the largest absolute sum if the forecasts are right. It needs no result."""
+    gaps, edges = bias(p, sides), np.cumsum(p, 1)[:, :2]
+    return float(np.quantile([abs(gaps((rng.random(len(p))[:, None] > edges).sum(1)).sum(1)).max() for _ in range(draws)], .95))
+
+
+def by_season(gaps, year):
+    """The same largest sum with whole seasons as units: the share of all sign changes of the seasons that give one at least as large."""
+    total = np.stack([gaps[:, year == s].sum(1) for s in np.unique(year)], 1)
+    total = total / np.sqrt((total**2).sum(1, keepdims=True))
+    signs = np.array(list(product((1, -1), repeat=total.shape[1])))
+    largest = abs(total @ signs.T).max(0)
+    return float((largest >= largest[0] - 1e-9).mean())
+
+
+def groups(fixtures):
+    """Which matches involve our clubs, which are between them, and the side of each country's top flight."""
+    home, away = (np.array([getattr(f, side) for f in fixtures]) for side in ('home_division', 'away_division'))
+    one, two = np.isin(home, NINE), np.isin(away, NINE)
+    return one | two, one & two, np.array([(home == d) * 1. - (away == d) for d in TOP])
 
 
 def frame(seasons, sealed, scored):
@@ -238,14 +264,28 @@ def frame(seasons, sealed, scored):
     return uefa, domestic
 
 
-def judge(seasons, sealed, scored):
+def holds(mean, low, least, floor):
+    return bool(low > floor and (least is None or (mean >= least if least else mean > 0)))
+
+
+def reproduced(report):
+    """The rehearsal must give the published development table, up to fits that stop at slightly different points."""
+    for name, (count, *losses) in DEVELOPMENT.items():
+        found = [report['loss'][name][n] for n in ('clue', 'base', 'elo every', 'elo ours')]
+        if report['matches'][name] != count or abs(np.subtract(found, losses)).max() > .0004:
+            raise ValueError(f'The development table differs for {name}: {report["matches"][name]} matches, {found}')
+    if any(abs(report['thirds']['weekly'][n][0] - v) > .1 for n, v in THIRDS.items()) or not report['passed']:
+        raise ValueError(f'The development checks differ: {report["thirds"]["weekly"]}')
+
+
+def judge(seasons, sealed, scored, most, moved=()):
+    """The published conditions. `most` is the sealed bias limit, `moved` the keys of matches played in another country."""
     uefa, domestic = frame(seasons, sealed, scored)
     year, y = np.array([r[0] for r in uefa]), np.array([r[2] for r in uefa])
     p = dict(zip(('clue', 'base', 'july', 'narrow', 'elo every', 'elo ours'), np.array([r[3] for r in uefa]).transpose(1, 0, 2), strict=True))
     loss = {n: -np.log(q[np.arange(len(y)), y]) for n, q in p.items()}
-    home, away = (np.array([getattr(r[1], side) for r in uefa]) for side in ('home_division', 'away_division'))
-    ours = np.isin(home, NINE), np.isin(away, NINE)
-    sets = dict(every=np.ones(len(y), bool), ours=ours[0] | ours[1], direct=ours[0] & ours[1])
+    ours, direct, sides = groups([r[1] for r in uefa])
+    sets, stay = dict(every=np.ones(len(y), bool), ours=ours, direct=direct), np.array(['|'.join(map(str, r[1].key)) not in moved for r in uefa])
     report = dict(matches={n: int(w.sum()) for n, w in sets.items()}, loss={n: {k: float(v[w].mean()) for k, v in loss.items()} for n, w in sets.items()}, conditions=[])
     for name, opponent, least, floor in RULE:
         other = 'base' if opponent == 'base' else 'elo every' if name == 'every' else 'elo ours'
@@ -253,12 +293,13 @@ def judge(seasons, sealed, scored):
         by = [float(lead[sets[name] & (year == s)].mean()) for s in scored]
         mean, low, _ = bound(by)
         report['conditions'].append(dict(matches=name, opponent=other, lead=mean, bound=low, seasons=by, least=least, floor=floor,
+                                         unmoved=float(np.mean([lead[sets[name] & stay & (year == s)].mean() for s in scored])),
                                          without=[float(np.mean(by[:i] + by[i+1:])) for i in range(len(by))],
-                                         passed=bool(low > floor and (least is None or (mean >= least if least else mean > 0)))))
-    w = sets['ours']
-    sides = np.array([(home == d) * 1. - (away == d) for d in TOP])[:, w]
-    gaps, limit = bias(p['clue'][w], y[w], sides, np.random.default_rng(SEED))
-    report['bias'] = dict(gaps=dict(zip((*TOP, 'draws'), gaps.tolist(), strict=True)), limit=limit, passed=bool(abs(gaps).max() < limit))
+                                         passed=holds(mean, low, least, floor)))
+    gaps = bias(p['clue'][ours], sides[:, ours])(y[ours])
+    total = gaps.sum(1)
+    report['bias'] = dict(gaps=dict(zip((*TOP, 'draws'), total.tolist(), strict=True)), limit=most, passed=bool(abs(total).max() < most),
+                          seasons=by_season(gaps, year[ours]))
     report['thirds'] = {n: thirds(sealed, domestic, scored, i) for i, n in ((0, 'weekly'), (2, 'july'))}
     report['passed'] = (all(c['passed'] for c in report['conditions']) and report['bias']['passed']
                         and all(-2 < low and high < 2 for _, low, high in report['thirds']['weekly'].values()))
@@ -378,7 +419,9 @@ def build(football, first, last, blind=False):
                 continue
             seasons[year].append([year, r['date'].isoformat(), name, home, away, capped(r['gh'] - r['ga']) if r['full_time'] == 'F' else 0, None])
     prefixes = {name: country(d) for d, name in SHARED.items()}
-    legs = {(r['season'], r['competition'], r['home_ident'], r['away_ident']): r for r in uefa}
+    legs = defaultdict(list)
+    for r in uefa:
+        legs[r['competition'], r['home_ident'], r['away_ident']].append(r)
     for r in uefa:
         if awarded(r):
             notes['awarded, left out'] += 1
@@ -386,8 +429,10 @@ def build(football, first, last, blind=False):
         home, away = (label.setdefault(r[f'{s}_ident'], f'{prefixes.get(r[s + "_country"], r[s + "_country"])}:{r[f"{s}_ident"]}') for s in ('home', 'away'))
         margin = r['gh'] - r['ga']
         if r['full_time'] != 'F':
-            other = legs.get((r['season'], r['competition'], r['away_ident'], r['home_ident']))
-            if other and other['date'] < r['date']:
+            # The first leg is the last meeting at the other ground in the 30 days before.
+            other = max((q for q in legs[r['competition'], r['away_ident'], r['home_ident']] if 0 < (r['date'] - q['date']).days <= 30),
+                        key=lambda q: q['date'], default=None)
+            if other:
                 if awarded(other):
                     raise ValueError(f'Extra time after an awarded first leg on {r["date"]}')
                 margin = other['gh'] - other['ga']
@@ -408,6 +453,7 @@ def capped(margin):
 
 
 LIST = ROOT / 'research' / 'sealed-matches.csv'
+NAMES = ROOT / 'research' / 'sealed-names.json'
 NEW = RAW / 'sealed'
 CODE = ('model/inputs.py', 'model/strength.py', 'research/confirm.py', 'research/domestic.py', 'research/europe.py', 'research/fresh.py',
         'research/sealed.py', 'research/weekly.py', 'requirements-nuts.txt')
@@ -464,6 +510,12 @@ def listed():
     return [[int(q[0]), *q[1:]] for q in lines]
 
 
+def sources():
+    """Hashes of the files the test reads and that we held before the rule was published."""
+    held = [SOURCE, HOME / 'development.json', *sorted((RAW / 'weekly-confirmation').glob('*.csv'))]
+    return {p.name: digest(p) for p in held if p.suffix != '.csv' or p.stem.split('-')[0] in TIER and int(p.stem[-4:-2]) in {y % 100 for y in SCORED}}
+
+
 def check(seasons, names):
     """The seasons must hold exactly the published matches, with the same sides, grounds and groups."""
     want, have = set(), set()
@@ -478,6 +530,11 @@ def check(seasons, names):
                           (f.away, f.away_division if f.away_division in NINE else ''), f.venue))
     if want != have:
         raise ValueError(f'The match list differs: {sorted(want - have)[:5]} against {sorted(have - want)[:5]}')
+
+
+def moved(names):
+    """Keys of the listed matches played in another country."""
+    return ['|'.join((q[1], q[2], *(names[c] for c in (q[3:5] if q[7] != 'away' else q[4:2:-1])))) for q in listed() if q[8] and not q[9]]
 
 
 def download():
@@ -511,84 +568,114 @@ def fingerprint(value):
 
 
 def seal(folder, seasons, scored):
-    """Add Elo, then hash everything the score will use."""
+    """Add Elo and the bias limit, then hash everything the score will use."""
     path = folder / 'elo.json'
     if not path.exists():
         write(path, {k: elo(seasons, scored, q) for k, q in ELO.items()})
-    files = {p.name: digest(p) for p in [path, *(folder / f'{y}.json' for y in scored)]}
-    if not (folder / 'locked.json').exists():
-        write(folder / 'locked.json', dict(files=files, prepared=digest(folder / 'prepared.json')))
-    if json.loads((folder / 'locked.json').read_text())['files'] != files:
-        raise ValueError('Forecasts differ from the locked set')
-    return digest(folder / 'locked.json')
+    lock = folder / 'locked.json'
+    if not lock.exists():
+        uefa = frame(seasons, load(folder, scored), scored)[0]
+        ours, _, sides = groups([r[1] for r in uefa])
+        most = limit(np.array([r[3][0] for r in uefa])[ours], sides[:, ours], np.random.default_rng(SEED))
+        write(lock, dict(files={n: digest(folder / n) for n in names(scored)}, prepared=digest(folder / 'prepared.json'), bias=most))
+    return digest(lock)
+
+
+def names(scored):
+    return ['elo.json', *(f'{y}.json' for y in scored)]
+
+
+def load(folder, scored):
+    return {y: json.loads((folder / f'{y}.json').read_text()) for y in scored} | {'elo': json.loads((folder / 'elo.json').read_text())}
+
+
+def prepare(base, scored, rehearse):
+    """Check every input, then open a folder named after their hash. A restart with other inputs gets another folder."""
+    parts, start = [json.loads((HOME / 'development.json').read_text())], dict(code=identity(), scored=list(scored))
+    if not rehearse:
+        start |= dict(sources=sources(), list=digest(LIST), files={p.name: digest(p) for p in sorted(NEW.glob('*.csv'))})
+        seasons, info = build(football(range(2000, 2019)), 2000, 2018)
+        for token in (digest(LIST), fingerprint(start['sources']), fingerprint(info['names'])):
+            published(token)
+        plain_rows = lambda rows: sorted(json.dumps(q) for q in rows)
+        if any(plain_rows(seasons[int(y)]) != plain_rows(rows) for y, rows in parts[0].items()):
+            raise ValueError('The development seasons changed')
+        parts.append(json.loads(json.dumps({str(y): seasons[y] for y in SCORED})))
+        check(Seasons(*parts), info['names'])
+        start['moved'] = moved(info['names'])
+    start['data'] = [digest(HOME / 'development.json'), *map(fingerprint, parts[1:])]
+    folder = base / fingerprint(start)[:12]
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, value in [('seasons.json', part) for part in parts[1:]] + [('prepared.json', start)]:
+        if not (folder / name).exists():
+            write(folder / name, value)
+    return digest(folder / 'prepared.json')
+
+
+def opened(base, name, token):
+    """The folder whose file has this hash, with the code and data it was prepared with."""
+    folder = next((p.parent for p in base.glob(f'*/{name}') if digest(p) == token), None)
+    if folder is None:
+        raise ValueError('No run has this hash')
+    start = json.loads((folder / 'prepared.json').read_text())
+    data = [HOME / 'development.json', *folder.glob('seasons.json')]
+    if start['code'] != identity() or start['data'] != [digest(p) for p in data]:
+        raise ValueError('Changed code or data')
+    return folder, Seasons(*data)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('step', choices=['list', 'download', 'names', 'prepare', 'forecast', 'seal', 'score'])
-    parser.add_argument('token', nargs='?', help='SHA-256 printed by the step before, once EXPERIMENTS.md holds it')
+    parser.add_argument('token', nargs='?', help='SHA-256 printed by prepare, or by seal before scoring, once EXPERIMENTS.md holds it')
     parser.add_argument('--year', type=int)
     parser.add_argument('--rehearse', action='store_true', help='2004/05 to 2011/12 instead, which needs no published hash')
     args = parser.parse_args()
-    scored, folder = (REHEARSED, HOME / 'rehearsal') if args.rehearse else (SCORED, HOME / 'test')
-    folder.mkdir(parents=True, exist_ok=True)
-    data = [HOME / 'development.json'] + ([] if args.rehearse else [folder / 'seasons.json'])
-    prepared = folder / 'prepared.json'
+    scored, base = (REHEARSED, HOME / 'rehearsal') if args.rehearse else (SCORED, HOME / 'test')
     if args.step == 'list':
         rows = [['season', 'date', 'competition', 'home', 'away', 'home division', 'away division', 'ground', 'moved abroad', 'left out'], *fixtures()]
         if any(',' in str(v) for r in rows for v in r):
             raise ValueError('A name has a comma')
         LIST.write_text(''.join(','.join(map(str, r)) + '\n' for r in rows))
         print(len(rows) - 1, 'matches', digest(LIST))
+        print(len(sources()), 'files held', fingerprint(sources()))
     elif args.step == 'download':
         published(digest(LIST))
+        published(fingerprint(sources()))
         download()
     elif args.step == 'names':
         info = build(football(range(2000, 2019), blind=True), 2000, 2018, blind=True)[1]
-        seen = {c for y, rows in json.loads(data[0].read_text()).items() for q in rows for c in q[3:5]}
+        seen = {c for rows in json.loads((HOME / 'development.json').read_text()).values() for q in rows for c in q[3:5]}
         print(json.dumps({k: v for k, v in info.items() if k != 'names'}, indent=1))
-        print('new Football-Data names', sorted({c for v in info['names'].values() for c in [v] if c[3] == ':' and c[:3].isupper() and c not in seen}))
-        print('joined', len(info['names']), fingerprint(info['names']))
+        print('new Football-Data names', sorted(c for c in set(info['names'].values()) - seen if c[3] == ':' and c[:3].isupper()))
+        NAMES.write_text(json.dumps(info['names'], indent=1, sort_keys=True, ensure_ascii=False) + '\n')
+        print(len(info['names']), 'names', fingerprint(info['names']))
     elif args.step == 'prepare':
-        if not args.rehearse:
-            seasons, info = build(football(range(2000, 2019)), 2000, 2018)
-            published(fingerprint(info['names']))
-            known = json.loads(data[0].read_text())
-            if any(json.loads(json.dumps(seasons[int(y)])) != known[y] and sorted(map(json.dumps, seasons[int(y)])) != sorted(map(json.dumps, known[y])) for y in known):
-                raise ValueError('The development seasons changed')
-            write(data[1], {str(y): seasons[y] for y in SCORED})
-            check(Seasons(*data), info['names'])
-        write(prepared, dict(code=identity(), data=[digest(p) for p in data]))
-        print(digest(prepared))
+        print(prepare(base, scored, args.rehearse))
     else:
-        start = json.loads(prepared.read_text())
-        if start != dict(code=identity(), data=[digest(p) for p in data]):
-            raise ValueError('Changed code or data')
         if not args.rehearse:
             published(args.token)
-        seasons = Seasons(*data)
+        folder, seasons = opened(base, 'locked.json' if args.step == 'score' else 'prepared.json', args.token)
         if args.step == 'forecast':
-            if not args.rehearse and args.token != digest(prepared):
-                raise ValueError('Wrong token')
             if args.year not in scored or (folder / 'locked.json').exists():
                 raise ValueError('Not a season of this test, or already sealed')
-            if not (folder / f'{args.year}.json').exists():
-                write(folder / f'{args.year}.json', forecast(seasons, args.year))
-            print(args.year, 'sealed', digest(folder / f'{args.year}.json'))
+            path = folder / f'{args.year}.json'
+            if not path.exists():
+                write(path, forecast(seasons, args.year))
+            print(args.year, 'sealed', digest(path))
         elif args.step == 'seal':
-            if not args.rehearse and args.token != digest(prepared):
-                raise ValueError('Wrong token')
             print(seal(folder, seasons, scored))
         else:
-            locked = json.loads((folder / 'locked.json').read_text())
-            if (folder / 'result.json').exists() or any(digest(folder / n) != sha for n, sha in locked['files'].items()):
-                raise ValueError('Already scored, or changed forecasts')
-            if not args.rehearse and args.token != digest(folder / 'locked.json'):
-                raise ValueError('Wrong token')
-            sealed = {y: json.loads((folder / f'{y}.json').read_text()) for y in scored} | {'elo': json.loads((folder / 'elo.json').read_text())}
-            report = judge(seasons, sealed, scored)
+            lock = json.loads((folder / 'locked.json').read_text())
+            if lock['prepared'] != digest(folder / 'prepared.json') or lock['files'] != {n: digest(folder / n) for n in names(scored)}:
+                raise ValueError('Changed forecasts')
+            if any(base.glob('*/result.json')) and not args.rehearse:
+                raise ValueError('Already scored')
+            report = judge(seasons, load(folder, scored), scored, lock['bias'], json.loads((folder / 'prepared.json').read_text()).get('moved', ()))
             write(folder / 'result.json', report)
             print(json.dumps(report, indent=1))
+            if args.rehearse:
+                reproduced(report)
 
 
 if __name__ == '__main__':

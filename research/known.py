@@ -90,6 +90,16 @@ def compare(rows, ours, tiers, x, rng, countries=True, draws=2000, spreads=None,
     return roster_figures(sample[:, :-2], sample[:, -2], np.maximum(sample[:, -1], 1e-6), sizes), means, net.spreads
 
 
+def verdict(*samples):
+    """Ranges of the shares and their gaps, and how often each division is ahead, that hold for every one of the samples.
+
+    The samples are draws of the shares at different UEFA effects: the lowest lower end, the highest upper end and the lowest frequency count."""
+    ends = lambda v: np.quantile(v, (.05, .95), axis=0)
+    widest = lambda found: np.stack([np.min([f[0] for f in found], 0), np.max([f[1] for f in found], 0)])
+    return dict(share=widest([ends(s) for s in samples]), gap=widest([ends(s[:, :, None] - s[:, None]) for s in samples]),
+                ahead=np.min([(s[:, :, None] > s[:, None]).mean(0) for s in samples], 0))
+
+
 def own(f, ours):
     """The fixture as the narrow network sees it: clubs outside our divisions have none."""
     keep = lambda d: d if d in ours else ''

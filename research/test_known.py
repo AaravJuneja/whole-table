@@ -103,15 +103,39 @@ class KnownTests(unittest.TestCase):
         self.assertAlmostEqual(spread(1e-12 * np.eye(12)) / fixed, 1, delta=.05)
         self.assertGreater(spread(np.eye(12)), 1.04 * fixed)
 
+    def test_settings_vary_in_opposite_pairs_along_their_covariance(self):
+        way, seen, real = np.linspace(-1, 2, 12), [], known.conditional
+        cover = np.outer(way, way) + 1e-10 * np.eye(12)
+        start = np.full(12, .1)
+        with mock.patch.object(known, 'conditional', side_effect=lambda net, x, *a: seen.append(np.array(x)) or real(net, x, *a)):
+            known.compare(self.rows, OURS, TIERS, start, np.random.default_rng(1), draws=80, spreads={}, cover=cover)
+        moves = np.array(seen[-known.MEMBERS:]) - start
+        np.testing.assert_allclose(moves[:4], -moves[4:], atol=1e-9)
+        size = moves @ way / (way @ way)
+        np.testing.assert_allclose(moves, np.outer(size, way), atol=1e-3)
+        self.assertTrue(.3 < np.sqrt((size**2).mean()) < 2.5 and len(set(np.round(abs(size), 6))) == 4)
+
+    def test_ranges_and_claims_must_hold_at_every_effect(self):
+        rng = np.random.default_rng(1)
+        near, wide = rng.normal([0, 1], .1, (4000, 2)), rng.normal([0, 1], 1, (4000, 2))
+        both, alone = known.verdict(near, wide), known.verdict(near)
+        np.testing.assert_allclose(both['share'], np.quantile(wide, (.05, .95), 0))
+        np.testing.assert_allclose(alone['share'], np.quantile(near, (.05, .95), 0))
+        np.testing.assert_allclose(both['gap'][:, 1, 0], np.quantile(wide[:, 1] - wide[:, 0], (.05, .95)))
+        self.assertEqual((alone['ahead'][1, 0], both['ahead'][1, 0]), (1, (wide[:, 1] > wide[:, 0]).mean()))
+        shifted = known.verdict(near, near + [1, 0])['share'][:, 0]
+        self.assertTrue(shifted[0] < 0 and shifted[1] > 1)
+
     def test_settings_come_from_our_leagues_and_the_comparison_uses_what_was_learned(self):
         ours, seen = ('A1', 'B1'), {}
         def settings(net, start, curvature):
             seen.update(rows=net.count, divisions=set(net.membership.values()))
             return self.x
-        with mock.patch.object(known, 'settings', settings), mock.patch.object(known, 'learn_spreads', return_value={'A1': .5}):
-            _, _, x, spreads = known.figures(self.rows, ours, TIERS, np.random.default_rng(1), draws=50)
+        with mock.patch.object(known, 'settings', settings), mock.patch.object(known, 'learn_spreads', return_value={'A1': .5}), mock.patch.object(known, 'compare', wraps=known.compare) as compare:
+            _, _, x, spreads = known.figures(self.rows, ours, TIERS, np.random.default_rng(1), draws=48, cover=1e-9 * np.eye(12))
         self.assertEqual(seen, dict(rows=sum(f.competition != 'A2' for f, *_ in self.rows), divisions=set(ours)))
         self.assertEqual(spreads, {'A1': .5})
+        self.assertIsNotNone(compare.call_args.kwargs['cover'])
 
     def test_league_gaps_and_draws_can_follow_real_football(self):
         wide, near = ([self.invent(s, level=n)[2].std() for s in range(20)] for n in (400, 50))

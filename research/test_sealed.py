@@ -1,7 +1,11 @@
 from collections import defaultdict
 from datetime import date, timedelta
+import contextlib
+import importlib.util
+import io
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest import mock
@@ -72,12 +76,121 @@ class ForecastTests(unittest.TestCase):
         same = [k for k in a if k[0] <= cut]
         self.assertTrue(all(a[k] == b[k] for k in same) and any(a[k] != b[k] for k in a if k[0] > cut))
 
+    def test_the_candidate_uses_the_learned_spreads_and_four_seasons(self):
+        with (mock.patch.object(sealed, 'NINE', ('E0', 'E1', 'SP1')), mock.patch.object(sealed, 'fit', side_effect=self.settings),
+              mock.patch.object(sealed, 'learn_spreads', return_value={'E0': .5}) as learn, mock.patch.object(sealed, 'weekly', wraps=sealed.weekly) as weekly,
+              mock.patch.object(sealed, 'Europe', wraps=sealed.Europe) as july):
+            found = sealed.forecast(stored(invented(range(1999, 2005))), 2004)
+        self.assertEqual([found['spreads'], weekly.call_args.args[-1], july.call_args.args[-1]], [{'E0': .5}] * 3)
+        for call in (learn, weekly, july):
+            self.assertEqual({f.season for f, *_ in call.call_args.args[0]}, {2000, 2001, 2002, 2003})
+
     @staticmethod
     def settings(net):
         return None, None, np.zeros(len(net.location)), 0.
 
 
+class CutTests(unittest.TestCase):
+    """Each result is changed alone, on the last day that may matter and the first that may not."""
+
+    def changed(self, day, call, league=False):
+        before = invented(range(2000, 2005))
+        year = str(day.year if (day.month, day.day) >= ((7, 1) if league else (6, 10)) else day.year - 1)
+        before[year].append([int(year), day.isoformat(), 'E0', 'ENG:E00', 'ENG:E01', 3, None] if league else
+                            [int(year), day.isoformat(), 'Champions League', 'ENG:E00', 'ESP:SP10', 3, None, 'nominal'])
+        after = json.loads(json.dumps(before))
+        after[year][-1][5] = -3
+        return call(stored(before)), call(stored(after))
+
+    def test_a_result_never_counts_on_its_own_day(self):
+        # The week of 3 November 2004 starts on that Wednesday or later, never before the match.
+        start = date(2004, 7, 1) + timedelta(7 * 18)
+        def call(seasons):
+            past, now, members = seasons.load(2004, True)
+            targets = [f for f, *_ in now if f.competition in ('E0', 'Champions League')]
+            with mock.patch.object(sealed, 'NINE', ('E0', 'E1', 'SP1')):
+                x = np.zeros(12)
+                p = sealed.weekly(past, now, targets, members, sealed.TIERS, 2004, x, sealed.learn_spreads(past, members, 2004, sealed.TIERS, x))
+            q = sealed.plain(past, now, targets, members, 2004, np.zeros(12), 'clue')
+            return [f.day for f in targets], p, q
+        for day, first in ((start, start + timedelta(7)), (start - timedelta(1), start)):
+            (days, *one), (_, *two) = self.changed(day, call)
+            for a, b in zip(one, two):
+                moved = [d for d, u, v in zip(days, a, b) if abs(u - v).max() > 1e-9]
+                self.assertGreaterEqual(min(moved), first)
+                self.assertLess(min(moved), first + timedelta(14))
+
+    def test_settings_and_spreads_stop_before_10_june(self):
+        def call(seasons):
+            trains, seen, real = [], [], sealed.Domestic
+            with (mock.patch.object(sealed, 'NINE', ('E0', 'E1', 'SP1')),
+                  mock.patch.object(sealed, 'Domestic', side_effect=lambda train, *a: trains.append(train) or real(train, *a)),
+                  mock.patch.object(sealed, 'fit', side_effect=lambda net: seen.append(trains[-1]) or (None, None, np.zeros(len(net.location))))):
+                spreads = sealed.forecast(seasons, 2004)['spreads']
+            return *seen, spreads
+        for day, counts in ((date(2004, 6, 9), True), (date(2004, 6, 10), False)):
+            one, two = self.changed(day, call, league=True)
+            self.assertEqual([a != b for a, b in zip(one, two)], [counts] * 3)
+
+    def test_the_elo_curve_uses_only_earlier_seasons(self):
+        tuning = 10, 20, 1.
+        call = lambda seasons: sealed.elo(seasons, (2003, 2004), tuning)
+        with mock.patch.object(sealed, 'TIERS', defaultdict(lambda: 1, E1=2)):
+            one, two = self.changed(date(2004, 6, 30), call)   # the first matches of 2004/05
+        self.assertEqual(one[2003], two[2003])
+        early = [k for k in one[2004] if k[:10] <= '2004-06-30']
+        self.assertTrue(early and all(one[2004][k] == two[2004][k] for k in early))
+        self.assertNotEqual(one[2004], two[2004])
+        with mock.patch.object(sealed, 'minimize', return_value=mock.Mock(success=False, x=np.array([2.3, .55, 0]))), self.assertRaises(ArithmeticError):
+            call(stored(invented(range(2000, 2005))))
+
+
+    def test_thirds_run_from_the_strongest_club_to_the_weakest(self):
+        seasons = invented(range(2000, 2005))
+        for q in (q for rows in seasons.values() for q in rows if q[2] == 'E0'):
+            q[5] = 3 if q[3] < q[4] else -3
+        with mock.patch.object(sealed, 'NINE', ('E0', 'E1', 'SP1')), mock.patch.object(sealed, 'fit', side_effect=ForecastTests.settings):
+            found = sealed.forecast(stored(seasons), 2004)['thirds']
+        self.assertEqual([found[f'ENG:E0{i}'] for i in (0, 1, 4, 5)], [0, 0, 2, 2])
+
+
 class BuildTests(unittest.TestCase):
+    def test_the_seasons_must_hold_exactly_the_published_matches(self):
+        rows = invented([2012])
+        lines = [','.join([str(q[0]), *q[1:5], *(c[4:-1] if c[4:-1] in ('E0', 'SP1') else '' for c in q[3:5]), 'home', '', '']) for q in rows['2012'] if len(q) == 8]
+        same = {c: c for q in rows['2012'] for c in q[3:5]}
+        with (tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'LIST', Path(folder) / 'list.csv'),
+              mock.patch.object(sealed, 'SCORED', (2012,)), mock.patch.object(sealed, 'NINE', ('E0', 'E1', 'SP1'))):
+            def listed(lines):
+                sealed.LIST.write_text('\n'.join(['header', *lines]) + '\n')
+                sealed.check(stored(rows), same)
+            listed(lines)
+            for wrong in (lines[1:], [lines[0].replace('home', 'neutral'), *lines[1:]], [lines[0].replace('2012-', '2013-'), *lines[1:]], [lines[0][:-1] + ',awarded', *lines[1:]]):
+                with self.assertRaisesRegex(ValueError, 'match list differs'):
+                    listed(wrong)
+            sealed.LIST.write_text('header\n' + lines[0][:-1] + 'yes,\n' + lines[1] + '\n')
+            self.assertEqual(sealed.moved(same), ['|'.join(lines[0].split(',')[1:5])])
+
+    def test_serbia_and_montenegro_count_as_one_country(self):
+        match = lambda home, away: sealed.abroad(sealed.Fixture(2012, date(2012, 7, 5), 'Europa League', '', home, away, '', '', 'nominal', 'main'))
+        self.assertEqual([match('serbia:a', 'montenegro:b'), match('serbia-and-montenegro:a', 'serbia:b'), match('serbia:a', 'croatia:b')], [False, False, True])
+
+    def test_nothing_reads_a_score_before_the_forecasts(self):
+        row = (('2012-08-18', 'E0', 'ENG:a', 'ENG:b'), 3, .7)
+        with mock.patch.object(sealed, 'parse', return_value=([row], {})):
+            for blind, end in ((True, (0, None)), (False, (3, .7))):
+                self.assertEqual({r[0][3:] for r in sealed.football([2012], blind).values()}, {end})
+
+    @unittest.skipUnless(importlib.util.find_spec('polars'), 'needs polars')
+    def test_a_blind_look_at_the_wide_source_leaves_the_scores_unread(self):
+        import polars as pl
+        row = dict(date=date(2012, 9, 18), full_time='F', competition='UEFA CL', home_ident='a', away_ident='b', home_country='x', away_country='y', level='international', continent='europe')
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'SOURCE', Path(folder) / 'games.parquet'):
+            pl.DataFrame([row | dict(gh=4, ga=1)]).write_parquet(sealed.SOURCE)
+            self.assertEqual([[(r['gh'], r['ga']) for r in sealed.source(2012, 2012, blind)[1]] for blind in (False, True)], [[(4, 1)], [(0, 0)]])
+            pl.DataFrame([row]).write_parquet(sealed.SOURCE)   # no score columns at all
+            self.assertEqual((len(sealed.source(2012, 2012, True)[1]), len(sealed.fixtures())), (1, 1))
+
     def test_names_join_from_dates_alone(self):
         rows = [r for r in invented([2001])['2001'] if r[2] == 'E0']
         ours = {('E0', 2001): [(date.fromisoformat(r[1]), r[3], r[4]) for r in rows]}
@@ -90,10 +203,11 @@ class BuildTests(unittest.TestCase):
         row = lambda day, home, away, gh, ga, how='F': dict(date=day, gh=gh, ga=ga, full_time=how, competition='UEFA CL', season=2014, home_ident=home, away_ident=away,
                                                             home_country=home, away_country=away)
         uefa = [row(date(2014, 8, 1), 'a', 'b', 2, 0), row(date(2014, 8, 8), 'b', 'a', 4, 1, 'E'),   # level after 90 minutes, so 2-0
-                row(date(2014, 9, 1), 'c', 'd', 2, 1, 'E'), row(date(2014, 8, 6), 'Celtic', 'd', 3, 0)]
+                row(date(2014, 9, 1), 'c', 'd', 2, 1, 'E'), row(date(2014, 8, 6), 'Celtic', 'd', 3, 0),
+                row(date(2018, 6, 26), 'La Fiorita', 'Lincoln', 0, 2)]   # played at Lincoln's ground
         with mock.patch.object(sealed, 'source', return_value=(defaultdict(list), uefa)), mock.patch.object(sealed, 'SHARED', {}):
             seasons, info = sealed.build({}, 2014, 2014)
-        self.assertEqual([(q[3], q[5]) for q in seasons[2014]], [('a:a', 2), ('b:b', 2), ('c:c', 0)])
+        self.assertEqual([(q[3], q[5]) for q in seasons[2014]], [('a:a', 2), ('b:b', 2), ('c:c', 0), ('Lincoln:Lincoln', 2)])
         self.assertEqual(info['notes'], {'second legs with extra time': 1, 'single matches with extra time': 1, 'awarded, left out': 1})
 
     def test_a_club_at_its_own_ground_is_the_home_side(self):
@@ -102,7 +216,142 @@ class BuildTests(unittest.TestCase):
         self.assertEqual((final('Drita', 'Coloma', '2018-06-26'), final('Fiorita', 'Lincoln', '2018-06-26'), final('Ajax', 'Porto', '2018-09-26')), ('neutral', 'away', 'home'))
 
 
+class StepTests(unittest.TestCase):
+    """The command line on invented seasons, with made-up chances in place of the fits."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home, self.code, self.public = Path(folder.name), {'code': 1}, set()
+        (self.home / 'development.json').write_text(json.dumps(invented(range(2000, 2005))))
+
+        def chance(seasons, year):
+            fixtures = [f for f, *_ in seasons.rows(year) if sealed.abroad(f) or sealed.league(f)]
+            p = {n: np.random.default_rng([year, i]).dirichlet([4, 3, 3], len(fixtures)).tolist() for i, n in enumerate(('clue', 'base', 'july', 'narrow'))}
+            return dict(keys=[[str(k) for k in f.key] for f in fixtures], p=p, thirds={c: i % 3 for i, c in enumerate(sorted({c for f in fixtures for c in (f.home, f.away)}))})
+
+        def published(token):
+            if token not in self.public:
+                raise ValueError('Publish this first')
+
+        for name, value in dict(HOME=self.home, REHEARSED=(2003, 2004), SCORED=(2003, 2004), NINE=('E0', 'E1', 'SP1'), TOP=('E0', 'SP1'), forecast=chance,
+                                identity=lambda: self.code, published=published, reproduced=lambda report: None).items():
+            patch = mock.patch.object(sealed, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def step(self, *words, rehearse=True):
+        with mock.patch('sys.argv', ['sealed', *map(str, words), *(['--rehearse'] if rehearse else [])]), contextlib.redirect_stdout(io.StringIO()) as out:
+            sealed.main()
+        return out.getvalue().split()
+
+    def refuses(self, reason, *words, **options):
+        with self.assertRaisesRegex(ValueError, reason):
+            self.step(*words, **options)
+
+    def sealed(self):
+        token, = self.step('prepare')
+        for year in (2003, 2004):
+            self.assertEqual(self.step('forecast', token, '--year', year)[:2], [str(year), 'sealed'])
+        lock, = self.step('seal', token)
+        return token, lock, next((self.home / 'rehearsal').iterdir())
+
+    def test_the_seal_holds_every_forecast_and_the_limit_of_the_candidate(self):
+        token, lock, folder = self.sealed()
+        self.assertEqual((sealed.digest(folder / 'prepared.json'), sealed.digest(folder / 'locked.json')), (token, lock))
+        held = json.loads((folder / 'locked.json').read_text())
+        self.assertEqual(sorted(held['files']), ['2003.json', '2004.json', 'elo.json'])
+        uefa = sealed.frame(sealed.Seasons(self.home / 'development.json'), sealed.load(folder, (2003, 2004)), (2003, 2004))[0]
+        ours, _, sides = sealed.groups([r[1] for r in uefa])
+        most = [sealed.limit(np.array([r[3][i] for r in uefa])[ours], sides[:, ours], np.random.default_rng(sealed.SEED)) for i in (0, 1)]
+        self.assertEqual(held['bias'], most[0])
+        self.assertNotEqual(*most)
+        report = json.loads(' '.join(self.step('score', lock)))
+        self.assertEqual(report['bias']['limit'], most[0])
+
+    def test_changed_files_code_and_late_forecasts_are_refused(self):
+        token, lock, folder = self.sealed()
+        self.refuses('already sealed', 'forecast', token, '--year', 2004)
+        self.refuses('Not a season', 'forecast', token, '--year', 2002)
+        self.refuses('No run', 'score', token)
+        kept = (folder / '2003.json').read_text()
+        (folder / '2003.json').write_text(kept.replace('"thirds"', '"Thirds"'))
+        self.refuses('Changed forecasts', 'score', lock)
+        (folder / '2003.json').write_text(kept)
+        self.code = {'code': 2}
+        self.refuses('Changed code', 'score', lock)
+        self.assertNotEqual(self.step('prepare'), [token])
+        self.assertEqual(len(list((self.home / 'rehearsal').iterdir())), 2)
+        self.code = {'code': 1}
+        self.step('score', lock)
+
+    def test_the_real_run_needs_public_hashes_and_scores_once(self):
+        token, lock, folder = self.sealed()
+        shutil.copytree(self.home / 'rehearsal', self.home / 'test')
+        (self.home / 'test' / folder.name / 'locked.json').unlink()
+        self.refuses('Publish', 'forecast', token, '--year', 2004, rehearse=False)
+        self.public.add(token)
+        self.assertEqual(self.step('seal', token, rehearse=False), [lock])
+        self.refuses('Publish', 'score', lock, rehearse=False)
+        self.public.add(lock)
+        self.step('score', lock, rehearse=False)
+        self.refuses('Already scored', 'score', lock, rehearse=False)
+
+    def test_preparing_needs_public_inputs_and_the_published_matches(self):
+        whole = {int(y): rows for y, rows in invented(range(2000, 2006)).items()}
+        known = json.dumps({str(y): whole[y] for y in range(2000, 2003)})
+        (self.home / 'development.json').write_text(known)
+        (self.home / 'list.csv').write_text('header\n')
+        info, hashes = dict(names={'a': 'b'}), {'file': 'hash'}
+        with (mock.patch.object(sealed, 'LIST', self.home / 'list.csv'), mock.patch.object(sealed, 'NEW', self.home), mock.patch.object(sealed, 'football'),
+              mock.patch.object(sealed, 'build', side_effect=lambda *a: (whole, info)), mock.patch.object(sealed, 'sources', return_value=hashes)):
+            for value in (sealed.digest(self.home / 'list.csv'), sealed.fingerprint(hashes), sealed.fingerprint(info['names'])):
+                self.refuses('Publish', 'prepare', rehearse=False)
+                self.public.add(value)
+            self.refuses('match list differs', 'prepare', rehearse=False)
+            self.assertFalse((self.home / 'test').exists())
+            with mock.patch.object(sealed, 'check'):
+                self.step('prepare', rehearse=False)
+                whole[2001][0][5] += 1
+                self.refuses('development seasons changed', 'prepare', rehearse=False)
+
+
 class JudgeTests(unittest.TestCase):
+    def test_each_condition_turns_at_its_published_value(self):
+        inf, low = float('inf'), 1e-6
+        # Matches, opponent, least lead, whether that lead itself passes, and the bound to stay above.
+        table = [('every', 'elo', .005, True, 0), ('every', 'base', .0025, True, 0), ('ours', 'elo', 0, False, -.005), ('ours', 'base', 0, False, -.005),
+                 ('direct', 'elo', -inf, True, -.01), ('direct', 'base', -inf, True, -.01)]
+        for (matches, opponent, lead, equal, edge), rule in zip(table, sealed.RULE, strict=True):
+            self.assertEqual((matches, opponent), rule[:2])
+            passes = lambda mean, bound: sealed.holds(mean, bound, *rule[2:])
+            self.assertEqual([passes(1, edge + low), passes(1, edge)], [True, False])
+            if lead > -inf:
+                self.assertEqual([passes(lead + low, 1), passes(lead, 1), passes(lead - low, 1)], [True, equal, False])
+
+    def test_thirds_by_hand(self):
+        f = sealed.Fixture(2012, date(2012, 9, 1), 'E0', '', 'a', 'b', 'E0', 'E0', 'nominal', 'main')
+        files = {2012: dict(thirds=dict(a=0, b=2)), 2013: dict(thirds=dict(a=0, b=2))}
+        rows = [(2012, f, 0, [[.5, .3, .2]]), (2012, f, 1, [[.5, .3, .2]]), (2013, f, 2, [[.5, .3, .2]]), (2013, f, 0, [[.5, .3, .2]])]
+        with mock.patch.object(sealed, 'bound', side_effect=lambda v: list(v) if len(v) else None), mock.patch.object(sealed.np, 'mean', side_effect=lambda v: round(sum(v) / len(v), 6) if v else None):
+            found = sealed.thirds(files, rows, (2012, 2013), 0)
+        # The home side is expected to take 65% of the points. It took 100 and 50, then 0 and 100.
+        self.assertEqual((found['strong'], found['weak']), ([10, -15], [-10, 15]))
+
+    def test_the_rehearsal_must_give_the_published_table(self):
+        names = 'clue', 'base', 'elo every', 'elo ours'
+        report = dict(matches={k: v[0] for k, v in sealed.DEVELOPMENT.items()}, loss={k: dict(zip(names, v[1:])) for k, v in sealed.DEVELOPMENT.items()},
+                      thirds=dict(weekly={k: (v, v, v) for k, v in sealed.THIRDS.items()}), passed=True)
+        sealed.reproduced(report)
+        for path, value in ((('matches', 'ours'), 2525), (('loss', 'every', 'clue'), .9205), (('loss', 'direct', 'elo ours'), 1.), (('thirds', 'weekly', 'weak'), (-.46,)), (('passed',), False)):
+            wrong = json.loads(json.dumps(report))
+            inner = wrong
+            for key in path[:-1]:
+                inner = inner[key]
+            inner[path[-1]] = value
+            with self.assertRaises(ValueError):
+                sealed.reproduced(wrong)
+
     def test_bounds_and_limits(self):
         mean, low, high = sealed.bound([1, 2, 3, 4, 5, 6, 7])
         self.assertAlmostEqual(mean, 4)
@@ -114,19 +363,22 @@ class JudgeTests(unittest.TestCase):
         p = rng.dirichlet([4, 3, 3], 900)
         sides = np.zeros((2, 900))
         sides[0, :300], sides[1, 300:600] = 1, -1
-        failed = 0
+        draw = lambda p: (rng.random(900)[:, None] > np.cumsum(p, 1)[:, :2]).sum(1)
+        failed, most = 0, sealed.limit(p, sides, rng, draws=4000)
         for _ in range(100):
-            gaps, limit = sealed.bias(p, (rng.random(900)[:, None] > np.cumsum(p, 1)[:, :2]).sum(1), sides, rng, draws=400)
-            failed += abs(gaps).max() >= limit
+            failed += abs(sealed.bias(p, sides)(draw(p)).sum(1)).max() >= most
         self.assertLess(failed, 13)
         true = p.copy()
         true[:300] = np.array([.1, .2, .7])
-        gaps, limit = sealed.bias(p, (rng.random(900)[:, None] > np.cumsum(true, 1)[:, :2]).sum(1), sides, rng, draws=400)
-        self.assertLess(gaps[0], -limit)
+        gaps = sealed.bias(p, sides)(draw(true))
+        self.assertLess(gaps.sum(1)[0], -most)
+        # The same error in every season stands out with seasons as units, and luck doesn't.
+        self.assertEqual(sealed.by_season(gaps, np.arange(900) % 7), 2 / 128)
+        self.assertGreater(sealed.by_season(sealed.bias(p, sides)(draw(p)), np.arange(900) % 7), .05)
 
     def test_the_published_conditions(self):
         """A better forecast passes every lead, an equal one doesn't, and each opponent faces the matches it was tuned for."""
-        rng, scored, rows, files = np.random.default_rng(2), (2012, 2013, 2014), {}, {}
+        scored, rows = (2012, 2013, 2014), {}
         for year in scored:
             rows[str(year)] = []
             for i in range(900):
@@ -134,8 +386,8 @@ class JudgeTests(unittest.TestCase):
                 rows[str(year)].append([year, (date(year, 9, 1) + timedelta(i // 5)).isoformat(), 'Champions League', f'{one[1]}:{i}', f'{two[1]}:{i}x', 0, None, 'nominal'])
                 for (div, land), club in ((one, f'{one[1]}:{i}'), (two, f'{two[1]}:{i}x')):
                     rows[str(year)].append([year, date(year, 8, 1).isoformat(), div, club, f'{land}:rest {div}', 0, None])
-        def world(sharp):
-            data, sealed_files = json.loads(json.dumps(rows)), dict(elo=dict(every={}, ours={}))
+        def world(sharp, most=99., moved=(), edge=1.):
+            rng, data, sealed_files = np.random.default_rng(2), json.loads(json.dumps(rows)), dict(elo=dict(every={}, ours={}))
             for year in scored:
                 games = [q for q in data[str(year)] if len(q) == 8]
                 true = rng.dirichlet([2, 1.5, 1.5], len(games))
@@ -146,14 +398,29 @@ class JudgeTests(unittest.TestCase):
                 sealed_files[year] = dict(keys=keys, thirds={}, p=dict(clue=true.tolist(), base=flat.tolist(), july=flat.tolist(), narrow=flat.tolist()))
                 for name in ('every', 'ours'):
                     sealed_files['elo'][name][str(year)] = {'|'.join(k): p for k, p in zip(keys, flat.tolist())}
-            with mock.patch.object(sealed, 'thirds', return_value={k: (0., -1., 1.) for k in range(3)}):
-                return sealed.judge(stored(data), sealed_files, scored)
+            with mock.patch.object(sealed, 'TOP', ('E0', 'SP1')), mock.patch.object(sealed, 'thirds', return_value={k: (0., -edge, edge) for k in range(3)}):
+                return sealed.judge(stored(data), sealed_files, scored, most, moved)
         good, same = world(True), world(False)
         self.assertEqual(good['matches'], dict(every=2700, ours=1800, direct=900))
         self.assertTrue(all(c['passed'] for c in good['conditions']))
         self.assertEqual([c['passed'] for c in same['conditions']], [False] * 4 + [True] * 2)
         self.assertEqual([c['opponent'] for c in good['conditions']], ['elo every', 'base', 'elo ours', 'base', 'elo ours', 'base'])
         self.assertFalse(same['passed'])
+        self.assertTrue(good['passed'])
+        # The bias limit alone can fail the test.
+        strict = world(True, most=1e-6)
+        self.assertTrue(all(c['passed'] for c in strict['conditions']))
+        self.assertFalse(strict['passed'])
+        self.assertEqual([c['lead'] for c in good['conditions']], [c['unmoved'] for c in good['conditions']])
+        # So can the thirds, at two points.
+        self.assertEqual([world(True, edge=e)['passed'] for e in (1.999, 2.)], [True, False])
+        # Without the matches moved abroad the leads change, and the decision still uses all of them.
+        fewer = world(True, moved={'|'.join((q[1], q[2], q[3], q[4])) for y in rows.values() for q in y[:400] if len(q) == 8})
+        self.assertEqual([c['lead'] for c in fewer['conditions']], [c['lead'] for c in good['conditions']])
+        self.assertTrue(all(c['lead'] != c['unmoved'] for c in fewer['conditions']))
+        # The bias check is on the candidate: it was drawn from the truth, `base` wasn't.
+        self.assertLess(max(map(abs, good['bias']['gaps'].values())), 3)
+        self.assertEqual(good['bias']['gaps'].keys(), {'E0', 'SP1', 'draws'})
 
 
 if __name__ == '__main__':
