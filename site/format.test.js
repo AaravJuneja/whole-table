@@ -1,5 +1,14 @@
 import {test, expect} from 'bun:test';
-import {runShare, rangeScale, verdict, versus} from './src/format.ts';
+import {divisionChecks, runShare, rangeScale, verdict, versus} from './src/format.ts';
+
+test('division checks name only the divisions that cleared them', () => {
+  expect(divisionChecks([], 9)).toBe('No division has cleared all its checks yet.');
+  expect(divisionChecks(['Championship'], 9)).toBe('One division cleared all its checks: Championship.');
+  expect(divisionChecks(['La Liga', 'Serie A'], 9)).toBe('2 divisions cleared all their checks: La Liga and Serie A.');
+  const three = ['Championship', 'Ligue 1', 'Serie A'];
+  expect(divisionChecks(three, 9)).toBe('3 divisions cleared all their checks: Championship, Ligue 1 and Serie A.');
+  expect(divisionChecks(three, 3)).toBe('Every division cleared all its checks.');
+});
 
 test('shares of runs round only where it cannot mislead', () => {
   expect(runShare(.4185)).toBe('42%');

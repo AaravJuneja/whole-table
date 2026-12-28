@@ -16,13 +16,13 @@ const deviation = 'Difference in standard deviations';
 <Layout title="Forecast checks" cover="arch">
   <Fragment slot="intro">
     <p>How well could the model predict matches using only earlier results?</p>
-    <p>We test three seasons, from {seasons[0]} to {seasons.at(-1)}, against Elo ratings and the usual frequencies of wins, draws and losses.</p>
-    {isFindings && <p><strong>The model had a lower error score than both on {cross!.matches} matches between divisions. It failed the check on preseason thirds,</strong> which is why our ranking is only provisional.</p>}
+    <p>We tested three seasons, from {seasons[0]} to {seasons.at(-1)}, against Elo ratings and the usual frequencies of wins, draws and losses.</p>
+    {isFindings && <p>The model beat both on {cross!.matches} matches between divisions. <strong>It failed the check on league thirds.</strong> Both rankings use this model, so both are provisional.</p>}
   </Fragment>
   <section class="block first">
     <h2>How accurate were the forecasts?</h2>
     <p>Log loss penalises a confident wrong prediction more than a cautious one. A lower score is better.</p>
-    <table class="forecasts"><caption>{prefix}Mean log loss</caption>
+    <table class="forecasts"><caption>{prefix}Mean log loss, {seasons[0]} to {seasons.at(-1)}</caption>
       <thead><tr><th scope="col">Group</th>{scoreLabels.map(label => <th scope="col">{label}</th>)}</tr></thead>
       <tbody>{scores.map(s => <tr>
         <th scope="row">{s.group}{s.note && <small>{s.note}</small>}</th>
@@ -54,7 +54,7 @@ const deviation = 'Difference in standard deviations';
     </table>
   </section>
   <section class="block"><h2>Publication checks</h2>
-    {isFindings && <p>We set these limits before scoring the forecasts. Our rule said one failure would stop every ranking. We have since published it as provisional, and the check still counts as failed.</p>}
+    {isFindings && <p>We set these limits before scoring the forecasts. Our rule said one failure would stop every ranking. We have since published both as provisional. The check still counts as failed.</p>}
     <Checks list={data.checks} /></section>
   {isFindings && <Recheck />}
   <p><a class="back" href="/predictions/">{isExample ? 'See example match predictions' : 'See the match predictions'}</a></p>

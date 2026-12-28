@@ -2,6 +2,7 @@
 import Layout from '../../Layout.astro';
 import { data, isExample, isFindings, seasonPaths } from '../../data';
 import type { Season } from '../../export';
+import { divisionChecks } from '../../format';
 import Findings from '../../Findings.astro';
 import Ranges from '../../Ranges.astro';
 
@@ -14,22 +15,21 @@ const rows = (order
   : divisions.flatMap(d => d.state === 'placed' ? [{...league(d), rank: d.rank, estimate: d.figures.whole}] : [])
 ).sort((a, b) => b.estimate.value - a.estimate.value);
 const withheld = divisions.filter(d => d.state !== 'placed');
-const open = order?.filter(d => d.unresolved).length;
-const name = (id: string) => divisions.find(d => d.id === id)!.name;
-const cleared = order?.filter(d => !d.unresolved).map(d => name(d.id));
+const cleared = divisions.filter((_, i) => order && !order[i]!.unresolved).map(d => d.name);
+const years = data.accuracy.seasons;
 ---
 <Layout title={isFindings ? 'Provisional ranking' : 'League strength'} cover="bend" season={season}>
   <Fragment slot="intro">
     <p>How would each league fare against the same opponents? We give every club equal weight, from champions to last place.</p>
-    {isFindings ? <p><strong>This isn’t the final version.</strong> The model beat Elo ratings on matches between divisions, but failed one of the checks we set beforehand. This is our best answer so far, and we’re still working on it.</p>
+    {isFindings ? <p><strong>Both rankings are provisional.</strong> They use the same model. It <a href="/checks/">failed one forecast check</a> on matches from {years[0]} to {years.at(-1)}.</p>
       : <p>These estimates are still being tested, and the ranges show how uncertain they are.</p>}
     <p><a href={`${base}/versus/`}>Compare two leagues</a> or <a href={`${base}/versus/#meetings`}>see how the divisions connect</a>.</p>
   </Fragment>
   {rows.length > 0 && <section aria-label="League strength estimates">
-    <Ranges column="Division" rows={rows} caption={order ? `Provisional · failed 1 of ${data.checks.length} checks` : `${isExample ? 'Example' : 'Europe'} · ${rows.length} of ${divisions.length} divisions compared`} />
+    <Ranges column="Division" rows={rows} caption={order ? `${season.season} · Provisional ranking` : `${isExample ? 'Example' : 'Europe'} · ${rows.length} of ${divisions.length} divisions compared`} />
     {order && <>
       <p class="note"><strong>We can separate three groups, but not the leagues inside them.</strong> The Premier League stands alone. La Liga, Serie A, the Bundesliga and Ligue 1 are too close to order. So are the Eredivisie, Primeira Liga, Championship and Segunda.</p>
-      <p class="note">Treat this as a draft. Only the {cleared!.slice(0, -1).join(', ')} and {cleared!.at(-1)} cleared every check on their own place in the table. The other {['no','one','two','three','four','five','six','seven','eight','nine'][open!]} still have one open, and a better model could move any of them.</p>
+      <p class="note">We also check each division’s place in the table. {divisionChecks(cleared, divisions.length)} A better model could move any division.</p>
     </>}
     <p class="note">A win counts as one point, a draw as half and a loss as zero. The middle line marks 50%, an even contest. Open a division to see which others the results can separate.</p>
     <details><summary>Why can two divisions have the same rank range?</summary>

@@ -5,7 +5,7 @@ import { crossDivision } from './export';
 import Thirds from './Thirds.astro';
 import type { Season } from './export';
 const {season: {season, divisions, base}} = Astro.props as {season: Season};
-const {scores, limits, calibration} = data.accuracy;
+const {scores, limits, calibration, seasons} = data.accuracy;
 const cross = scores.find(s => s.group === crossDivision)!;
 const failed = data.checks.filter(c => c.status === 'fail').length;
 const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
@@ -13,14 +13,14 @@ const worst = Math.max(...calibration.flatMap(r => r.kind === 'third' && 'standa
 ---
 <section class="block">
   <h2>Why it’s provisional</h2>
-  <p>We went back to each July and forecast the season ahead using only earlier results. We also split every league into thirds by estimated strength at that point, not by final position. The top third went on to earn more than the model expected, and the middle third earned less.</p>
+  <p>We tested the model behind both rankings on matches from {seasons[0]} to {seasons.at(-1)}. Each July we forecast the season ahead using only earlier results. We split every league into thirds by estimated strength that July. The top third earned more than the model expected, and the middle third earned less.</p>
   <Thirds />
   <p class="note">A win counts as one point, a draw as half and a loss as zero. Each match gives one result per club. Gaps are in percentage points. They look small, but across thousands of matches the largest was {worst.toFixed(2)} standard deviations from the forecast. Our limit was {limits.third!.toFixed(2)}.</p>
 </section>
 <section class="block">
   <h2>What held up</h2>
   <p>We also forecast {cross.matches} matches between clubs from different divisions. The model scored {cross.model.toFixed(3)}, better than Elo at {cross.elo.toFixed(3)} and simple base rates at {cross.baseRates.toFixed(3)}. Lower is better on this score, called log loss.</p>
-  <p>{words[failed]} of the {words[data.checks.length].toLowerCase()} publication checks failed. We locked the limits before scoring the forecasts, so we can’t move them now. Our rule said one failure meant no ranking at all. We later decided to show it anyway, labelled as provisional. <a href="/checks/">See every check</a> or <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#result-the-release-check-failed-26-december-2026">read the full record</a>.</p>
+  <p>{words[failed]} of the {words[data.checks.length].toLowerCase()} publication checks failed. We set the limits before scoring the forecasts. Our rule said one failure meant no ranking at all. We later decided to publish both tables as provisional. <a href="/checks/">See every check</a> or <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#result-the-release-check-failed-26-december-2026">read the full record</a>.</p>
   <p><strong>New experiment:</strong> We tried updating an improved model every week. It then passed a one-time test on 47,886 matches in 13 other divisions, beating a tougher Elo rating. It only forecasts matches within a league, so it can’t improve this ranking yet. <a href="/checks/#experiment">See the comparison</a>.</p>
 </section>
 <section class="block">

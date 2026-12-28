@@ -16,6 +16,10 @@ interface Props { season: Season; division: Division; strip: number }
 const {season: {season, base, divisions, order}, division: d, strip} = Astro.props;
 const {evidence: e, finalTable: table} = d;
 const placing = order?.find(p => p.id === d.id);
+const history = seasons.flatMap(year => {
+  const estimate = year.order?.find(p => p.id === d.id)?.whole;
+  return estimate ? [{name: year.season, estimate}] : [];
+});
 const pairs = Astro.props.season.pairs.filter(p => (p.a === d.id || p.b === d.id) && p.status !== 'withheld');
 const thirds = ['top', 'middle', 'bottom'] as const;
 const labels = {top: 'Top', middle: 'Middle', bottom: 'Bottom'};
@@ -31,11 +35,17 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   <Fragment slot="intro">
     {!isExample && logos[d.id] && <img class="label" src={`/art/logo-${d.id}.svg`} alt={`${d.name} logo`} />}
     <p>{d.country} · Tier {d.tier} · {d.clubs.length} clubs</p>
-    {placing ? <p><strong>Provisional rank: {position(placing.rank)} divisions compared.</strong> The model behind it <a href="/checks/">failed one of our checks</a>, so this isn’t the final version.</p>
+    {placing ? <p><strong>Provisional rank: {position(placing.rank)} divisions compared.</strong> Both seasons use the same model. It <a href="/checks/">failed one forecast check</a>.</p>
       : d.state === 'placed' ? <p><strong>Estimated rank: {position(d.rank)} divisions compared.</strong> These estimates are still being tested, and the ranges show how uncertain they are.</p>
       : <p><strong>{d.state === 'domestic' ? 'Domestic profile' : `Not rated for ${season}`}.</strong> {d.reason}</p>}
     <nav class="jumps" aria-label="On this page">{pairs.length > 0 && <a href="#pairs">Compare leagues</a>}<a href="#evidence">Match evidence</a><a href="#final">Final table</a></nav>
   </Fragment>
+  {history.length > 1 && <section class="block first">
+    <h2>Points share by season</h2>
+    <p>We give every club in that season’s league equal weight. Each faces a mix of opponents from all nine divisions.</p>
+    <Ranges column="Season" domestic={false} rows={history} caption={`${d.name} · Provisional estimates`} />
+    <p class="note">The estimates share five seasons of results. The 90% ranges overlap. We haven’t tested whether the league got stronger or weaker.</p>
+  </section>}
   {d.state !== 'not_rated' && <section class="block first">
     <h2>{d.state === 'placed' ? 'Whole table' : 'Within this division'}</h2>
     <p>{d.state === 'placed' ? 'Expected points share against the same mix of opponents from all nine divisions.' : 'Figures show percentage points (pp) above or below this division’s median against its own clubs. They cannot be compared across leagues.'} We group clubs by estimated strength. Extra clubs go in the middle third.</p>
@@ -47,7 +57,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
         rows={d.clubs.map(c => ({name:c.name, estimate:c.estimate, note:c.newcomer ? 'Newcomer' : undefined}))} />
     </details>
   </section>}
-  {pairs.length > 0 && <section class:list={['block', {first: d.state === 'not_rated'}]} id="pairs">
+  {pairs.length > 0 && <section class:list={['block', {first: d.state === 'not_rated' && history.length < 2}]} id="pairs">
     <h2>Which leagues can we separate?</h2>
     <p>{order && 'These comparisons are provisional too. '}One league must come out ahead in at least 95.5% of the same model runs. A result below that threshold leaves the question open. The gap is this division’s estimate minus the other’s, in percentage points.</p>
     {pairs.map(p => {
@@ -78,7 +88,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
     </table>}
     {e.largest && <p>Most matches against other divisions: {e.largest.clubs.join(', ')} ({e.largest.matches} of {e.direct.matches}, {share(e.largest.share)}{e.largest.clubs.length > 1 && ' each'}).</p>}
     <p>UEFA matches against clubs outside the nine divisions: {e.outside}. <a href={`${base}/versus/#meetings`}>See how all nine divisions connect</a>.</p>
-    {isFindings && <p>These checks ask whether the matches can support a shared comparison. Passing them does not override the <a href="/checks/">failed forecast check</a>.{d.checks.some(c => c.id === 'link-removal' && c.status === 'review') && ' Link removal is unresolved because our simulations leave some error in each shift. Allowing for it, at least one could be over the limit, even if the figure shown is below it.'}</p>}
+    {isFindings && <p>These checks ask whether the matches can support a shared comparison. Passing them does not override the <a href="/checks/">failed forecast check</a>.{d.checks.some(c => c.id === 'link-removal' && c.status === 'review') && ' The link removal check is still open. Model runs give us an estimate of how much each result shifts when we remove matches. Even a shift that looks small could exceed the limit.'}</p>}
     <Checks list={d.checks} />
   </section>
   <section class="block" id="final">

@@ -5,7 +5,7 @@ import { data, isFindings, latest } from '../data';
 <Layout title="The method" cover="runs">
   <Fragment slot="intro">
     <p>A champion can beat the best in Europe. What does that tell us about the team in last place?</p>
-    <p>We use five seasons of results to estimate how every club would do against the same opposition.</p>
+    <p>We estimate how every club would do against the same mix of opponents.</p>
   </Fragment>
   <article class="prose">
     <h2>Count every club</h2>
@@ -17,20 +17,20 @@ import { data, isFindings, latest } from '../data';
       </div>
       <figcaption><span>Four wins, two draws and four losses earn <strong>5 of 10</strong> possible points.</span><strong>50% <span>points share</span></strong></figcaption>
     </figure>
-    <p>We average the expected points shares of all clubs on the {latest.season} roster to get the league estimate.</p>
+    <p>We average the expected points shares of all the clubs in a league that season. {isFindings && `Both rankings use results from 2020/21 onwards. That gives us five seasons for ${data.season} and six for ${latest.season}.`}</p>
     <h2>Follow the matches</h2>
     <p>Domestic matches tell us most about differences within a division. Domestic cups link tiers. UEFA matches connect clubs across countries, but the clubs that qualify often come from the top of the table. <a href="/versus/#meetings">Trace the links between divisions</a>.</p>
     <p>Our model allows for home advantage and for clubs to perform differently in Europe. The main comparison uses their estimated strength without that extra European effect. If every European entrant from a division plays unusually well abroad, the model may still overestimate the division.</p>
     <p>We test what happens when we remove important links or change the starting assumptions. A division can have enough evidence for a domestic profile while its place among other leagues remains uncertain.</p>
     {isFindings ? <>
     <h2>Decide what to publish</h2>
-    <p>Before scoring any forecast, we wrote down five checks. The model had to recover known strengths in simulations, score at least as well as Elo and better than simple base rates on matches between divisions, and pass two comparisons of forecast and actual points shares.</p>
+    <p>Before scoring any forecast, we wrote down five checks. The model had to recover known strengths in test runs, score at least as well as Elo and better than simple base rates on matches between divisions, and pass two comparisons of forecast and actual points shares.</p>
     <p>One comparison looked at each top division’s clubs in UEFA matches. The other looked at league matches, with clubs split into thirds by their estimated strength each July.</p>
-    <p>It failed the second comparison. Clubs in the top third did better than forecast, and clubs in the middle did worse. We don’t know why yet.</p>
-    <p>Our rule said a failure meant no ranking. After seeing the result we chose to show it anyway, marked as provisional, because it’s the best comparison we have. Changing the limit would make the check meaningless, so it still counts as failed. A new model will need new simulations and its own checks. We will also have to say that we have already seen these seasons.</p>
+    <p>It failed the second comparison on matches from {data.accuracy.seasons[0]} to {data.accuracy.seasons.at(-1)}. Clubs in the top third did better than forecast, and clubs in the middle did worse.</p>
+    <p>Our rule said a failure meant no ranking. After seeing the result we chose to show both rankings as provisional. Changing the limit would make the check meaningless, so it still counts as failed. A new model will need its own checks. We will also have to say that we have already seen these seasons.</p>
     </> : null}
     <h2>Read the range</h2>
-    <p>The model gives us {data.model.draws.toLocaleString('en-GB')} possible sets of strengths, which we call runs. The dot shows the middle estimate. The line covers the central 90% of runs. A long line means more uncertainty.</p>
+    <p>Each model run gives us one possible set of strengths. The dot shows the middle estimate. The line covers the central 90% of runs. A long line means more uncertainty.</p>
     <p>We compare two leagues within each run. One must come out ahead in at least 95.5% of runs for us to call it stronger. Otherwise we say “The results do not separate these leagues.” They could still differ. Overlap between the two lines alone cannot tell us.</p>
     <p><a href="/checks/">See how the forecasts performed</a> or <a href="/data/">inspect the sources</a>.</p>
   </article>

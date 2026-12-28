@@ -3,14 +3,16 @@ import Layout from '../../../Layout.astro';
 import Ranges from '../../../Ranges.astro';
 import Connections from '../../../Connections.astro';
 import Picture from '../../../Picture.astro';
-import { isFindings, seasons } from '../../../data';
+import { isFindings, latest, seasons } from '../../../data';
 import type { Export, Season } from '../../../export';
 import { date, points, runShare, verdict, versus } from '../../../format';
 
 export function getStaticPaths() {
+  // Keep the same pair when switching seasons on the overview with the meetings grid.
+  const {a, b} = latest.pairs.find(p => p.status === 'not_separated') ?? latest.pairs[0];
   return seasons.flatMap(season => {
     const path = season.base.slice(1) || undefined;
-    const opening = season.pairs.find(p => p.status === 'not_separated') ?? season.pairs[0];
+    const opening = season.pairs.find(p => p.a === a && p.b === b)!;
     return [{params: {season: path, pair: undefined}, props: {season, pair: opening}},
       ...season.pairs.map(pair => ({params: {season: path, pair: `${pair.a}/${pair.b}`}, props: {season, pair}}))];
   });

@@ -1,7 +1,8 @@
 ---
 import { readFileSync } from 'node:fs';
 import Picture from './Picture.astro';
-import { isExample, isFindings, latest } from './data';
+import { data, isExample, isFindings, latest, seasons } from './data';
+import SeasonTicket from './SeasonTicket.astro';
 import type { Season } from './export';
 import { posters, number, openings, type Cover } from './posters';
 import './site.css';
@@ -27,6 +28,11 @@ const colour = (from: string): string => {
   return found[2] ? colour(found[2]) : found[1];
 };
 const league = strip ? divisions[strip - 1] : undefined;
+const [other, ...more] = Astro.props.season ? seasons.filter(s => s.base !== base).map(s =>
+  ({season: s.season, href: `${s.base}${path.slice(base.length)}#reading`})) : [];
+const local = (url: string) => url === '/' || url === '/versus/' ? base + url : url;
+const years = data.accuracy.seasons;
+const period = Astro.props.season ? season : cover === 'arch' ? `${years[0]} to ${years.at(-1)}` : '';
 ---
 <!doctype html>
 <html lang="en">
@@ -36,7 +42,7 @@ const league = strip ? divisions[strip - 1] : undefined;
     <meta name="theme-color" content={colour(ground)} />
     <meta name="robots" content="noindex" />
     {!isExample && <link rel="canonical" href={new URL(path, Astro.site)} />}
-    <title>{isExample ? 'Example: ' : ''}{pageTitle} | Whole Table</title>
+    <title>{isExample ? 'Example: ' : ''}{pageTitle}{other && ` ${season}`} | Whole Table</title>
     <link rel="icon" href={ball} type="image/webp" />
     <link rel="preload" href="/fonts/barlowcondensed0.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/dmsans0.woff2" as="font" type="font/woff2" crossorigin />
@@ -49,8 +55,8 @@ const league = strip ? divisions[strip - 1] : undefined;
     {isExample && <div class="warning">Example only. All leagues, clubs and figures are invented.</div>}
     <header>
       <div class="wrap bar">
-        <a class="brand" href="/"><img src={ball} alt="" width="32" height="32" /> Whole Table</a>
-        <nav aria-label="Site">{openings.map(([id, href, label]) => <a href={href} aria-current={path === href ? 'page' : (league && href === '/') || (full && href === '/posters/') || (film && cover === id) ? 'location' : undefined}>{label}</a>)}</nav>
+        <a class="brand" href={local('/')}><img src={ball} alt="" width="32" height="32" /> Whole Table</a>
+        <nav aria-label="Site">{openings.map(([id, href, label]) => <a href={local(href)} aria-current={path === local(href) ? 'page' : (league && href === '/') || (full && href === '/posters/') || (film && cover === id) ? 'location' : undefined}>{label}</a>)}</nav>
       </div>
     </header>
     <main id="content">
@@ -66,7 +72,7 @@ const league = strip ? divisions[strip - 1] : undefined;
             </svg>}
           </div>
           <div class="cue">
-            <span>{season}</span>
+            {other ? <span class="edition">{season}<a href={other.href}>See {other.season}</a></span> : <span>{period || 'Whole Table'}</span>}
             <a href="#reading">{cues[cover] ?? title} <span aria-hidden="true">↓</span></a>
             <span>{cues[cover] ? `${divisions.length} divisions` : 'Experimental'}</span>
           </div>
@@ -82,7 +88,14 @@ const league = strip ? divisions[strip - 1] : undefined;
           </figcaption>
         </figure>}
         <div class="intro">
-          {!full && <div class="season">{season} <span>{isExample ? 'Fictional example' : 'Experimental'}</span></div>}
+          {other ? <nav class="editions" aria-label="Season">
+            <SeasonTicket season={season} />
+            <a href={other.href}>See {other.season}</a>
+            {more.length > 0 && <details>
+              <summary>More seasons</summary>
+              <div>{more.map(s => <a href={s.href}>{s.season}</a>)}</div>
+            </details>}
+          </nav> : !full && <div class="season">{period && <strong>{period}</strong>} <span>{isExample ? 'Fictional example' : 'Experimental'}</span></div>}
           <h1 class:list={{long: title.length > 26, broad: words.some(word => word.length > 11)}}>{film ? words.map((word,i) => <>{i > 0 && ' '}<span>{word}</span></>) : `${full ? `${number(cover)}. ` : ''}${title}`}</h1>
           <slot name="intro" />
         </div>
@@ -91,12 +104,12 @@ const league = strip ? divisions[strip - 1] : undefined;
       </div>
     </main>
     <footer>
-      {film && <a class:list={['next', {wide: nextTitle.length > 8}]} href={league ? `${base}/#division-${league.id}` : nextUrl}>
+      {film && <a class:list={['next', {wide: nextTitle.length > 8}]} href={league ? `${base}/#division-${league.id}` : local(nextUrl)}>
         <img src="/art/leather-440.webp" alt="" width="220" height="220" loading="lazy" />
         <span>{nextTitle} <span aria-hidden="true">↗</span></span>
       </a>}
       <div class="wrap bar">
-        <a class="brand" href="/">Whole Table</a>
+        <a class="brand" href={local('/')}>Whole Table</a>
         <nav aria-label="More"><a href="/data/">Data and credits</a><a href="/posters/">Poster collection</a><a href="https://github.com/AaravJuneja/whole-table">Research</a></nav>
       </div>
     </footer>
