@@ -2540,3 +2540,25 @@ The full fit and all 44 check fits met the sampler limits, so we publish the tab
 **One date is wrong in the input.** Rijeka v Sparta Prague started on 23 October 2025 and finished on 24 October. Our rule uses the day a match ends, but the list says 23 October. The 1-0 result is right. Changing the date only reorders the matches, so the model would see the same information. We kept these fits and will use the right date from the next season's list on.
 
 The table is still provisional, because the model failed its league thirds check. The export is [`site/season-2025.json`](site/season-2025.json), SHA-256 `df11c26b73b47e3ec74b4417d569bcc911d6fd1104cc1026ca50bcaa3b5b7282`. The full fit used the model at commit `08f5d64141efa70cc7fc20f1f3c13d3ef0281b63`.
+
+### Provisional ranking for 2026/27 so far, plan of 28 December 2026
+
+Written before fitting. The site shows [2025/26](#provisional-ranking-for-202526-plan-of-28-december-2026) as the latest full season. We also want a table for the season being played now.
+
+**The method is the same.** We keep the registered model, its priors, sampler settings and limits, and all matches from 2020/21. We add the 2026/27 matches up to 22 December 2026 and estimate every division's strength in 2026/27, with this season's clubs. [`research/season.py`](research/season.py) runs it and nothing in `model/` changes.
+
+**This isn't a new test, and it isn't a forecast of the final table.** The model already failed its league thirds check, and we have seen these results. The season is under halfway in every division, so the table can still move. We will publish it whatever order it gives, unless the full fit fails the sampler limits.
+
+**It says nothing about the [live forecasts](#forecasts-before-kickoff-rule-of-28-december-2026).** Those come from another model. We don't score them here, and matches played before 1 January 2027 never count towards that test.
+
+**Matches.** The 23,329 used for 2025/26, plus 1,839 from 2026/27:
+
+| Matches | Count | Checked against |
+| --- | ---: | --- |
+| League matches in the nine divisions | 1,502 | Football-Data.co.uk's results against the results grids on Wikipedia. We checked every difference elsewhere, and Football-Data was right each time |
+| UEFA matches from the league phase on | 324 | Wikipedia's results against its league tables for all 108 clubs, and OpenLigaDB |
+| Domestic cup matches between tiers | 13 | Wikipedia: 11 in the EFL Cup and 2 in the Copa del Rey |
+
+UEFA scores are after 90 minutes. As before, matches between two outside clubs count and qualifying rounds don't. A home match moved to another country has no home advantage. This list also has the right date for Rijeka v Sparta Prague in 2025. The input manifest is `a674bcf679c3147e80c6effb00bd4afacf29b2993a0bfbaacb2fe7c61e702ecc`.
+
+**Checks.** Each division gets the same three checks on its own place as for 2025/26. We don't repeat the simulations or forecast checks.
