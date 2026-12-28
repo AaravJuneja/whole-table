@@ -2704,3 +2704,7 @@ If everything passes, the new comparison replaces the provisional ones and stays
 - **One name, two clubs:** Football-Data.co.uk calls both Excelsior Mouscron, dissolved in 2009, and the later Royal Excel Mouscron "Mouscron". We leave this as it is.
 
 No spelling or code changed, and no score was shown.
+
+#### Sealed test, inputs locked 29 December 2026
+
+`prepare` gave `35b6460912b1184606cecfe1dc01a99cc0250acaf4c8b0d9dec3e5aafef9444c`, the SHA-256 of [`research/sealed-prepared.json`](research/sealed-prepared.json). That file lists the hash of the code and data and holds no scores. The code is the same as in the practice run. From here a wrong club name stays in, and only a program error can be fixed, once.
