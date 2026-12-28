@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional term: see NOTICE
 // Cloudflare compresses a page only if it may also add its bot script to it.
 // build.ts compresses the pages and styles instead, and this sends those copies.
 export default {
