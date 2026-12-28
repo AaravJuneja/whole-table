@@ -1,6 +1,36 @@
-# Research and decision plan
+# Plan
 
-**Phase 1:** complete. See [FINDINGS.md](FINDINGS.md) for the results and [README.md](README.md) for the document index. The current path is the [22 December correction](#path-correction-22-december-2026) below. Where an older section disagrees with it, the correction applies. Building and deploying a regularly updated site at no cost is the project goal; each build or deployment step starts only when requested. Nothing here authorizes spending, trials, or contact with providers.
+**Status, 29 December 2026:** the [site](https://league.squeakyfiddlepro.me/) shows provisional rankings for three seasons. A newer model has passed its forecast test, but not yet the simulations and placement checks it needs before it can replace them. [EXPERIMENTS.md](EXPERIMENTS.md) has every rule and result.
+
+## Done
+
+- **Rankings:** nine European divisions in 2024/25, 2025/26 and 2026/27 so far. All three are provisional, because the model behind them [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026).
+- **Match forecasts:** 22 divisions, [signed before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts). The site shows the nine.
+- **The newer league model:** it [passed its one-time test](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 UEFA matches.
+
+## Next
+
+We publish after each step.
+
+1. **Update 2026/27 after matches.** Add confirmed results soon after they're played, instead of refitting by hand.
+2. **Finish the better ranking.** Run the [500 simulations](EXPERIMENTS.md#known-answer-simulations). Then publish the limits for the placement checks, and only after that fit the new ranking. If any part fails, the provisional tables stay and we publish the failure.
+3. **Club pages and club against club,** starting with clubs in the same division.
+4. **Older seasons,** from 2023/24 backwards as far as the checked data goes. The first target is 2004/05.
+5. **More leagues,** in Europe first. A worldwide ranking is a separate question, because so few matches link the continents.
+6. **A last design pass and a write-up.**
+
+The live forecasts face [one decision](EXPERIMENTS.md#forecasts-before-kickoff-rule-of-28-december-2026), on the first 8,000 matches from 1 January 2027. The "experimental" label stays at least until they pass.
+
+## What doesn't change
+
+- Every club counts equally, and ranks are shown as ranges.
+- One league is called stronger only when it's ahead in at least 95.5% of model runs.
+- Limits are published before scoring and never loosened. Failures are published too.
+- No paid services, no JavaScript in the browser and no raw files we aren't allowed to share.
+
+## Earlier plans
+
+Everything below is kept as a record of what we planned between 14 and 26 December 2026. Where it disagrees with the sections above, the sections above apply. In particular, the first release it describes didn't happen, because a release-wide check failed.
 
 ## Path correction, 22 December 2026
 

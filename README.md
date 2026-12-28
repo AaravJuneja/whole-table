@@ -32,7 +32,10 @@ A win counts as one point, a draw as half and a loss as zero, so 50% is an even 
 - **Uncertainty stays visible.** Each division gets a range of possible ranks. We only call one stronger when the evidence is clear.
 - **Checks come first.** We write down the limits before scoring forecasts, then publish what happened, including the failures.
 
-On 508 matches between divisions from 2022/23 to 2024/25, the forecasts scored better than Elo ratings. They [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026) because clubs in the top third of their division did better than forecast. A [newer model that updates every week](research/README.md) passed [its own test](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches inside leagues, but can't compare them yet. It now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch.
+On 508 matches between divisions from 2022/23 to 2024/25, the forecasts scored better than Elo ratings. They [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026) because clubs in the top third of their division did better than forecast. A [newer model that updates every week](research/README.md) has done better:
+
+- **Inside leagues:** it passed [its one-time test](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches. It now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch.
+- **Between leagues:** a version that also uses European matches passed [another one-time test](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 UEFA matches. It still has to pass simulations and placement checks before it can replace the table above.
 
 ## The posters
 
@@ -67,10 +70,12 @@ The site is Astro, HTML and CSS, with no JavaScript in the browser. The models a
 | [EXPERIMENTS.md](EXPERIMENTS.md) | Every plan, test and result, in order |
 | [METHODOLOGY.md](METHODOLOGY.md) | How clubs become a league figure, and what we left out |
 | [DATA.md](DATA.md) | Where the match data comes from and what we can share |
-| [PLAN.md](PLAN.md) | What has to happen before the ranking is final |
+| [PLAN.md](PLAN.md) | Where the project stands and what comes next |
 | [FINDINGS.md](FINDINGS.md) | What we learned before building the model |
 | [RANKING-SYSTEMS.md](RANKING-SYSTEMS.md) | How other rankings work |
 | [PILOT.md](PILOT.md) | Which seasons and matches we checked first |
+| [research/README.md](research/README.md) | The newer models, and how to try them |
+| [site/EXPORT.md](site/EXPORT.md) | The file format the site reads |
 | [DESIGN.md](DESIGN.md) and [HOSTING.md](HOSTING.md) | Design and hosting decisions |
 
 The [`live-results`](https://github.com/AaravJuneja/whole-table/tree/live-results) branch holds OpenLigaDB match results, checked every three hours. Found a mistake? [Report a problem](https://github.com/AaravJuneja/whole-table/issues/new?template=report-a-problem.yml).

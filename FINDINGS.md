@@ -1,5 +1,8 @@
 # Phase 1 findings: Global domestic football league strength
 
+> [!NOTE]
+> This is what we knew before building a model. For results since then, see [EXPERIMENTS.md](EXPERIMENTS.md). For the current plan, see [PLAN.md](PLAN.md).
+
 **Evidence checked through 14 December 2026.** The main European case study uses completed 2024/25 seasons. Later sources are dated. Counts described as inspections are from public records; coverage, plans, refresh claims, and advertised limits are provider statements unless identified otherwise. Phase 1 did not include an authenticated paid-feed audit, multi-provider latency measurement, executed contract review, or worldwide completeness census.
 
 ## A. Executive summary
