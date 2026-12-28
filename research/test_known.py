@@ -94,6 +94,15 @@ class KnownTests(unittest.TestCase):
         self.assertAlmostEqual(spread(None), spread(fitted))
         self.assertGreater(spread(2.), 1.2 * spread(fitted))
 
+    def test_uncertain_settings_widen_the_ranges(self):
+        def spread(cover):
+            share, strength, _ = known.compare(self.rows, OURS, TIERS, self.x, np.random.default_rng(1), draws=4000, spreads={}, cover=cover)
+            self.assertEqual(share.shape, (4000, 3))
+            return (strength - strength.mean(1, keepdims=True)).std(0).mean()
+        fixed = spread(None)
+        self.assertAlmostEqual(spread(1e-12 * np.eye(12)) / fixed, 1, delta=.05)
+        self.assertGreater(spread(np.eye(12)), 1.04 * fixed)
+
     def test_settings_come_from_our_leagues_and_the_comparison_uses_what_was_learned(self):
         ours, seen = ('A1', 'B1'), {}
         def settings(net, start, curvature):
