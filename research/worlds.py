@@ -1,11 +1,16 @@
 """Known-answer worlds for the league comparison. EXPERIMENTS.md holds the limits, the seed and the hash of the input.
 
+  python -m research.worlds plan <seed>
   python -m research.worlds run <folder> <seed> <scenario> <first world> <last world>
-  python -m research.worlds judge <folder> <seed> <commit> <worlds of scenario 1> <2> <3>
+  python -m research.worlds judge <folder> <seed>
+
+`plan` prints the hash of the commit, input, seed and numbers of worlds. `run` and `judge` refuse until EXPERIMENTS.md holds it.
+With `--pilot`, before the seed, nothing needs publishing, the numbers of worlds are 20, 20 and 4, and the seed must be a pilot's.
 
 The input holds the 2020/21 to 2024/25 schedule without its results, and the settings of the real fit with their uncertainty.
 """
 
+from hashlib import sha256
 import json
 import subprocess
 import sys
@@ -16,19 +21,37 @@ from pathlib import Path
 
 import numpy as np
 
-from model.inputs import CONTINENTAL, Fixture, digest
+from model.inputs import CONTINENTAL, Fixture
+from model.strength import PRIOR_LOCATION, PRIOR_SCALE
 from . import known
-from .fresh import ROOT, write
+from .fresh import ROOT, published, write
 
 
 INPUT = ROOT / '.pilot-local' / 'sealed' / 'worlds.json'
 OURS = ('E0', 'E1', 'D1', 'I1', 'F1', 'N1', 'P1', 'SP1', 'SP2')
 LEVEL, CLOSE, EFFECT = 100, 50, 50  # Elo points: spread of first-season leagues, a close pair, and the larger UEFA effect
+COUNTED, PILOT = (200, 200, 100), (20, 20, 4)
+PILOT_SEEDS = (2026122804,)
 PAIRS = [(i, j) for i in range(len(OURS)) for j in range(i)]
 
 
-def read():
-    held = json.loads(INPUT.read_text())
+def plan(seed, planned):
+    """What a run is bound to."""
+    git = lambda *a: subprocess.run(['git', *a], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
+    if git('status', '--porcelain'):
+        raise ValueError('Commit the code first')
+    return dict(commit=git('rev-parse', 'HEAD'), input=sha256(INPUT.read_bytes()).hexdigest(), seed=seed, worlds=list(planned))
+
+
+def token(made):
+    return sha256(json.dumps(made, sort_keys=True).encode()).hexdigest()
+
+
+def read(expected):
+    body = INPUT.read_bytes()
+    if sha256(body).hexdigest() != expected:
+        raise RuntimeError('The input changed')
+    held = json.loads(body)
     rows = [(Fixture(year, date.fromisoformat(day), *rest), 0, 0. if shots else None) for year, day, *rest, shots in held['schedule']]
     centers = {tuple(k.split('|')): v for k, v in held['centers'].items()}
     return rows, defaultdict(lambda: 1, held['tiers']), *(np.array(held[k]) for k in ('settings', 'curvature', 'cover')), centers
@@ -62,8 +85,8 @@ def trouble(scenario, rows, rng):
     return spreads, several
 
 
-def world(scenario, number, seed):
-    rows, tiers, real, curvature, cover, centers = read()
+def world(held, scenario, number, seed):
+    rows, tiers, real, curvature, cover, centers = held
     rng, fitting = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, scenario, number]).spawn(2))
     x = real + np.linalg.cholesky(cover) @ rng.standard_normal(len(real))
     spreads, change = trouble(scenario, rows, rng)
@@ -73,15 +96,12 @@ def world(scenario, number, seed):
     strength = strength - strength.mean(1, keepdims=True)
     found, alone = known.verdict(one, two), known.verdict(one)
     return dict(share=share.tolist(), means=(means - means.mean()).tolist(), estimate=strength.mean(0).tolist(), sd=strength.std(0).tolist(),
-                draw=float(np.mean([r[1] == 0 for r in results])), settings=(fitted - x).tolist(), effect=float(np.exp(fitted[4])),
+                draw=float(np.mean([r[1] == 0 for r in results])), settings=(fitted - x).tolist(), effect=float(known.ELO * np.exp(PRIOR_LOCATION[4] + PRIOR_SCALE[4] * fitted[4])),
                 share_range=found['share'].tolist(), gap=found['gap'].tolist(), ahead=found['ahead'].tolist(), alone=alone['share'].tolist())
 
 
-def run(folder, seed, scenario, first, last):
-    git = lambda *a: subprocess.run(['git', *a], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
-    if git('status', '--porcelain'):
-        raise ValueError('Commit the code first')
-    made = dict(commit=git('rev-parse', 'HEAD'), input=digest(INPUT), seed=seed)
+def run(folder, made, scenario, first, last):
+    held = read(made['input'])
     folder.mkdir(parents=True, exist_ok=True)
     for number in range(first, last + 1):
         path = folder / f'{scenario}-{number}.json'
@@ -89,20 +109,22 @@ def run(folder, seed, scenario, first, last):
             continue
         row, began = dict(scenario=scenario, world=number, made=made), time.time()
         try:
-            row |= world(scenario, number, seed)
+            row |= world(held, scenario, number, made['seed'])
         except (ArithmeticError, np.linalg.LinAlgError, RuntimeError, ValueError) as error:
             row['error'] = str(error)
         write(path, row)
         print(scenario, number, row.get('error', ''), f'{time.time() - began:.0f} s', flush=True)
 
 
-def judge(folder, seed, commit, scenario, planned):
+def judge(folder, made, scenario):
     """The published limits for one scenario. A failed or missing world counts as not covered."""
+    planned = made['worlds'][scenario - 1]
     rows = [json.loads(p.read_text()) if (p := folder / f'{scenario}-{n}.json').exists() else dict(error='missing') for n in range(planned)]
-    made = dict(commit=commit, input=digest(INPUT), seed=seed)
     if any((r['scenario'], r['world'], r['made']) != (scenario, n, made) for n, r in enumerate(rows) if r.get('error') != 'missing'):
         raise ValueError('A world is not the planned one')
     good = [r for r in rows if 'error' not in r]
+    if not good:
+        return dict(worlds=planned, lost=planned, passed=False)
     a = {k: np.array([r[k] for r in good]) for k in ('share', 'means', 'share_range', 'gap', 'ahead', 'alone', 'estimate', 'sd', 'draw')}
     lost = planned - len(good)
     held = lambda ends, true: np.concatenate([(ends[:, 0] <= true) & (true <= ends[:, 1]), np.zeros((lost, true.shape[1]), bool)])
@@ -122,20 +144,32 @@ def judge(folder, seed, commit, scenario, planned):
 
 
 def ratio(part, whole):
-    """A ratio of sums and its one-sided 95% upper bound, with worlds as clusters. No event at all gives 3 over the number of worlds."""
+    """A ratio of sums and its one-sided 95% upper bound, with worlds as clusters. No event at all gives 3 over the number of worlds, and no rate if there was nothing to count."""
     part, whole = np.asarray(part, float), np.asarray(whole, float)
-    found, n = part.sum() / whole.sum(), len(part)
-    return found, 3 / n if not part.any() else found + 1.645 * np.sqrt(n / (n - 1) * ((part - found * whole)**2).sum()) / whole.sum()
+    n = len(part)
+    if not part.any():
+        return 0. if whole.any() else None, 3 / n
+    found = part.sum() / whole.sum()
+    return found, found + 1.645 * np.sqrt(n / (n - 1) * ((part - found * whole)**2).sum()) / whole.sum()
 
 
 def main():
-    step, folder, seed, *rest = sys.argv[1:]
+    step, *rest = sys.argv[1:]
+    pilot = '--pilot' in rest
+    folder, seed, *rest = [Path('.')] * (step == 'plan') + [v for v in rest if v != '--pilot']
+    if (int(seed) in PILOT_SEEDS) != pilot:
+        raise ValueError('A pilot needs a pilot seed, and a counted run any other')
+    made = plan(int(seed), PILOT if pilot else COUNTED)
+    if step == 'plan':
+        print(json.dumps(made), token(made))
+        return
+    if not pilot:
+        published(token(made))
     if step == 'run':
-        run(Path(folder), int(seed), *map(int, rest))
+        run(Path(folder), made, *map(int, rest))
     else:
-        for scenario, planned in enumerate(map(int, rest[1:]), 1):
-            if planned:
-                print(scenario, json.dumps(judge(Path(folder), int(seed), rest[0], scenario, planned), indent=1, default=float))
+        for scenario in (1, 2, 3):
+            print(scenario, json.dumps(judge(Path(folder), made, scenario), indent=1, default=float))
 
 
 if __name__ == '__main__':

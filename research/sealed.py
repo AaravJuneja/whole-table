@@ -10,13 +10,11 @@ import os
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from hashlib import sha256
-from itertools import product
 from pathlib import Path
 
 import numpy as np
 from scipy.optimize import linear_sum_assignment, minimize
 from scipy.special import expit
-from scipy.stats import t as student
 
 from model.inputs import Fixture, digest
 from .confirm import ALIAS as KNOWN, parse
@@ -39,12 +37,7 @@ PREFIX = dict(E='ENG', EC='ENG', SC='SCO', D='GER', SP='ESP', I='ITA', F='FRA', 
 ALIAS = {**KNOWN, 'Roda': 'Roda JC'}
 UEFA = {'UEFA CL': 'Champions League', 'UEFA EL': 'Europa League'}
 ELO = dict(every=(10, 20, 1.), ours=(15, 10, .85))  # K, UEFA K, share of a UEFA update that moves the whole league
-RULE = [('every', 'elo', .005, 0.), ('every', 'base', .0025, 0.), ('ours', 'elo', 0., -.005), ('ours', 'base', 0., -.005),
-        ('direct', 'elo', None, -.01), ('direct', 'base', None, -.01)]
 SEED = 2026122810
-# The published table on 2004/05 to 2011/12: matches, then loss of the candidate, `base` and both Elos. Then points minus forecast by thirds.
-DEVELOPMENT = dict(every=(4813, .9199, .9275, .9345, .9445), ours=(2526, .9267, .9360, .9429, .9370), direct=(862, .9781, .9906, 1.0007, .9906))
-THIRDS = dict(strong=-.15, middle=-.26, weak=.46)
 
 
 def country(div):
@@ -210,12 +203,6 @@ def outcome(margin):
     return 0 if margin > 0 else 1 if margin == 0 else 2
 
 
-def bound(values):
-    """Mean of the season values and its one-sided 95% lower bound."""
-    half = student.ppf(.95, len(values) - 1) * np.std(values, ddof=1) / len(values)**.5
-    return float(np.mean(values)), float(np.mean(values) - half), float(np.mean(values) + half)
-
-
 def bias(p, sides):
     """Turns outcomes into points minus forecast of each country's clubs, and draws, in SDs under the forecasts."""
     share = p[:, 0] + .5 * p[:, 1]
@@ -231,15 +218,6 @@ def limit(p, sides, rng, draws=20000):
     """The 95% point of the largest absolute sum if the forecasts are right. It needs no result."""
     gaps, edges = bias(p, sides), np.cumsum(p, 1)[:, :2]
     return float(np.quantile([abs(gaps((rng.random(len(p))[:, None] > edges).sum(1)).sum(1)).max() for _ in range(draws)], .95))
-
-
-def by_season(gaps, year):
-    """The same largest sum with whole seasons as units: the share of all sign changes of the seasons that give one at least as large."""
-    total = np.stack([gaps[:, year == s].sum(1) for s in np.unique(year)], 1)
-    total = total / np.sqrt((total**2).sum(1, keepdims=True))
-    signs = np.array(list(product((1, -1), repeat=total.shape[1])))
-    largest = abs(total @ signs.T).max(0)
-    return float((largest >= largest[0] - 1e-9).mean())
 
 
 def groups(fixtures):
@@ -262,58 +240,6 @@ def frame(seasons, sealed, scored):
                 name = '|'.join(key)
                 uefa.append((year, f, outcome(g), [*p, sealed['elo']['every'][str(year)][name], sealed['elo']['ours'][str(year)][name]]))
     return uefa, domestic
-
-
-def holds(mean, low, least, floor):
-    return bool(low > floor and (least is None or (mean >= least if least else mean > 0)))
-
-
-def reproduced(report):
-    """The rehearsal must give the published development table, up to fits that stop at slightly different points."""
-    for name, (count, *losses) in DEVELOPMENT.items():
-        found = [report['loss'][name][n] for n in ('clue', 'base', 'elo every', 'elo ours')]
-        if report['matches'][name] != count or abs(np.subtract(found, losses)).max() > .0004:
-            raise ValueError(f'The development table differs for {name}: {report["matches"][name]} matches, {found}')
-    if any(abs(report['thirds']['weekly'][n][0] - v) > .1 for n, v in THIRDS.items()) or not report['passed']:
-        raise ValueError(f'The development checks differ: {report["thirds"]["weekly"]}')
-
-
-def judge(seasons, sealed, scored, most, moved=()):
-    """The published conditions. `most` is the sealed bias limit, `moved` the keys of matches played in another country."""
-    uefa, domestic = frame(seasons, sealed, scored)
-    year, y = np.array([r[0] for r in uefa]), np.array([r[2] for r in uefa])
-    p = dict(zip(('clue', 'base', 'july', 'narrow', 'elo every', 'elo ours'), np.array([r[3] for r in uefa]).transpose(1, 0, 2), strict=True))
-    loss = {n: -np.log(q[np.arange(len(y)), y]) for n, q in p.items()}
-    ours, direct, sides = groups([r[1] for r in uefa])
-    sets, stay = dict(every=np.ones(len(y), bool), ours=ours, direct=direct), np.array(['|'.join(map(str, r[1].key)) not in moved for r in uefa])
-    report = dict(matches={n: int(w.sum()) for n, w in sets.items()}, loss={n: {k: float(v[w].mean()) for k, v in loss.items()} for n, w in sets.items()}, conditions=[])
-    for name, opponent, least, floor in RULE:
-        other = 'base' if opponent == 'base' else 'elo every' if name == 'every' else 'elo ours'
-        lead = loss[other] - loss['clue']
-        by = [float(lead[sets[name] & (year == s)].mean()) for s in scored]
-        mean, low, _ = bound(by)
-        report['conditions'].append(dict(matches=name, opponent=other, lead=mean, bound=low, seasons=by, least=least, floor=floor,
-                                         unmoved=float(np.mean([lead[sets[name] & stay & (year == s)].mean() for s in scored])),
-                                         without=[float(np.mean(by[:i] + by[i+1:])) for i in range(len(by))],
-                                         passed=holds(mean, low, least, floor)))
-    gaps = bias(p['clue'][ours], sides[:, ours])(y[ours])
-    total = gaps.sum(1)
-    report['bias'] = dict(gaps=dict(zip((*TOP, 'draws'), total.tolist(), strict=True)), limit=most, passed=bool(abs(total).max() < most),
-                          seasons=by_season(gaps, year[ours]))
-    report['thirds'] = {n: thirds(sealed, domestic, scored, i) for i, n in ((0, 'weekly'), (2, 'july'))}
-    report['passed'] = (all(c['passed'] for c in report['conditions']) and report['bias']['passed']
-                        and all(-2 < low and high < 2 for _, low, high in report['thirds']['weekly'].values()))
-    return report
-
-
-def thirds(sealed, domestic, scored, column):
-    """Points minus forecast per match, in percentage points, of the clubs ranked strong, middle and weak on 1 July."""
-    total = defaultdict(list)
-    for year, f, y, p in domestic:
-        gap = 100 * (1 - y / 2 - p[column][0] - .5 * p[column][1])
-        for club, sign in ((f.home, 1), (f.away, -1)):
-            total[sealed[year]['thirds'][club], year].append(sign * gap)
-    return {n: bound([np.mean(total[k, s]) for s in scored]) for k, n in enumerate(('strong', 'middle', 'weak'))}
 
 
 def pair(ours, theirs):
@@ -518,18 +444,40 @@ def sources():
 
 def check(seasons, names):
     """The seasons must hold exactly the published matches, with the same sides, grounds and groups."""
-    want, have = set(), set()
+    want, have = [], set()
     for year, day, competition, home, away, one, two, place, _, note in listed():
         if not note:
             sides = [(names[home], one), (names[away], two)]
-            want.add((year, day, competition, *(sides[::-1] if place == 'away' else sides), 'neutral' if place == 'neutral' else 'nominal'))
+            want.append((year, day, competition, *(sides[::-1] if place == 'away' else sides), 'neutral' if place == 'neutral' else 'nominal'))
     for year in SCORED:
         for f, *_ in seasons.rows(year):
             if abroad(f):
                 have.add((year, f.day.isoformat(), f.competition, (f.home, f.home_division if f.home_division in NINE else ''),
                           (f.away, f.away_division if f.away_division in NINE else ''), f.venue))
+    if len(set(want)) != len(want):
+        raise ValueError('Two listed matches became one')
+    want = set(want)
     if want != have:
         raise ValueError(f'The match list differs: {sorted(want - have)[:5]} against {sorted(have - want)[:5]}')
+
+
+def gaps(years):
+    """What the league files lack, from names and dates alone: matches of our nine divisions that aren't there, and rows without a result."""
+    found = {}
+    for year in years:
+        for div in TIER:
+            path = (NEW if div in NINE else RAW / 'weekly-confirmation') / f'{div}-{year % 100:02d}{(year + 1) % 100:02d}.csv'
+            rows, dropped = parse(path, year, div, ALIAS)
+            if dropped['late_club']:
+                raise ValueError(f'A club of {path.name} first appears after December')
+            have = Counter(tuple(r[0][2:]) for r in rows)
+            clubs = sorted({c for pair in have for c in pair})
+            absent = [f'{a} v {b}' for a in clubs for b in clubs if a != b and not have[a, b]] if div in NINE else []
+            if div in NINE and max(have.values()) > 1:
+                raise ValueError(f'A match is listed twice in {path.name}')
+            if absent or dropped['incomplete']:
+                found[path.name] = dict(absent=absent, without_result=dropped['incomplete'])
+    return found
 
 
 def moved(names):
@@ -549,6 +497,7 @@ def download():
                 body = fetch(f'mmz4281/{path.stem[-4:]}/{div}.csv')[0]
                 part = path.with_suffix('.part')
                 part.write_bytes(body)
+                parse(part, year, div, ALIAS)
                 part.rename(path)
                 time.sleep(1.5)
             rows, dropped = parse(path, year, div, ALIAS)
@@ -595,7 +544,7 @@ def prepare(base, scored, rehearse):
     if not rehearse:
         start |= dict(sources=sources(), list=digest(LIST), files={p.name: digest(p) for p in sorted(NEW.glob('*.csv'))})
         seasons, info = build(football(range(2000, 2019)), 2000, 2018)
-        for token in (digest(LIST), fingerprint(start['sources']), fingerprint(info['names'])):
+        for token in (digest(LIST), fingerprint(start['sources']), fingerprint(dict(names=info['names'], gaps=gaps(SCORED)))):
             published(token)
         plain_rows = lambda rows: sorted(json.dumps(q) for q in rows)
         if any(plain_rows(seasons[int(y)]) != plain_rows(rows) for y, rows in parts[0].items()):
@@ -648,8 +597,10 @@ def main():
         seen = {c for rows in json.loads((HOME / 'development.json').read_text()).values() for q in rows for c in q[3:5]}
         print(json.dumps({k: v for k, v in info.items() if k != 'names'}, indent=1))
         print('new Football-Data names', sorted(c for c in set(info['names'].values()) - seen if c[3] == ':' and c[:3].isupper()))
-        NAMES.write_text(json.dumps(info['names'], indent=1, sort_keys=True, ensure_ascii=False) + '\n')
-        print(len(info['names']), 'names', fingerprint(info['names']))
+        joined = dict(names=info['names'], gaps=gaps(SCORED))
+        NAMES.write_text(json.dumps(joined, indent=1, sort_keys=True, ensure_ascii=False) + '\n')
+        print('missing', json.dumps(joined['gaps'], indent=1, ensure_ascii=False))
+        print(len(info['names']), 'names', fingerprint(joined))
     elif args.step == 'prepare':
         print(prepare(base, scored, args.rehearse))
     else:
@@ -665,17 +616,23 @@ def main():
             print(args.year, 'sealed', digest(path))
         elif args.step == 'seal':
             print(seal(folder, seasons, scored))
+            print('bias limit', json.loads((folder / 'locked.json').read_text())['bias'])
+            print('scoring code', digest(ROOT / 'research' / 'scoring.py'))
         else:
             lock = json.loads((folder / 'locked.json').read_text())
             if lock['prepared'] != digest(folder / 'prepared.json') or lock['files'] != {n: digest(folder / n) for n in names(scored)}:
                 raise ValueError('Changed forecasts')
             if any(base.glob('*/result.json')) and not args.rehearse:
                 raise ValueError('Already scored')
-            report = judge(seasons, load(folder, scored), scored, lock['bias'], json.loads((folder / 'prepared.json').read_text()).get('moved', ()))
-            write(folder / 'result.json', report)
+            from . import scoring
+            code = digest(ROOT / 'research' / 'scoring.py')
+            if not args.rehearse:
+                published(code)
+            report = scoring.judge(seasons, load(folder, scored), scored, lock['bias'], json.loads((folder / 'prepared.json').read_text()).get('moved', ()))
+            write(folder / 'result.json', report | dict(scoring=code))
             print(json.dumps(report, indent=1))
             if args.rehearse:
-                reproduced(report)
+                scoring.reproduced(report)
 
 
 if __name__ == '__main__':
