@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 import numpy as np
 from scipy.special import expit
@@ -75,6 +76,24 @@ class KnownTests(unittest.TestCase):
             held.append([*((low <= share) & (share <= high)), np.quantile(gap, .05) <= means[0] - means[2] <= np.quantile(gap, .95)])
         self.assertTrue((np.mean(held, 0) > .78).all(), np.mean(held, 0))
         self.assertLess(np.mean(held), .98)
+
+    def test_the_effect_abroad_widens_the_gap_between_countries(self):
+        x = self.x.copy()
+        x[4] = 3
+        def spread(countries):
+            strength = known.compare(self.rows, OURS, TIERS, x, np.random.default_rng(1), countries, draws=1000)[1]
+            return (strength[:, 0] - strength[:, 2]).std()
+        self.assertGreater(spread(True), 1.2 * spread(False))
+
+    def test_settings_come_from_our_leagues_and_the_comparison_uses_what_was_learned(self):
+        ours, seen = ('A1', 'B1'), {}
+        def settings(net, start, curvature):
+            seen.update(rows=net.count, divisions=set(net.membership.values()))
+            return self.x
+        with mock.patch.object(known, 'settings', settings), mock.patch.object(known, 'learn_spreads', return_value={'A1': .5}):
+            _, _, x, spreads = known.figures(self.rows, ours, TIERS, np.random.default_rng(1), draws=50)
+        self.assertEqual(seen, dict(rows=sum(f.competition != 'A2' for f, *_ in self.rows), divisions=set(ours)))
+        self.assertEqual(spreads, {'A1': .5})
 
     def test_league_gaps_and_draws_can_follow_real_football(self):
         wide, near = ([self.invent(s, level=n)[2].std() for s in range(20)] for n in (400, 50))

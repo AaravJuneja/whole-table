@@ -65,6 +65,19 @@ class EuropeTests(unittest.TestCase):
         self.assertAlmostEqual(scale[net.index['abroad', 'AAA']], np.exp(net.settings(x)[4]))
         self.assertAlmostEqual(scale[net.index['abroad', 'AAA']], scale[net.index['europe', 'AAA:A10']])
 
+    def test_a_learned_spread_scales_the_clubs_of_its_division_only(self):
+        plain, net = self.net(), self.net(spreads={'A1': .5})
+        ratio = net.prior(self.x)[2] / plain.prior(self.x)[2]
+        for key, i in net.index.items():
+            self.assertAlmostEqual(ratio[i], .5 if key[0] == 'club' and self.members[key[1:]] == 'A1' else 1)
+
+    def test_weekly_forecasts_use_the_spreads_and_the_effect(self):
+        abroad = [f for f in self.targets if f.home[:3] != f.away[:3]]
+        run = lambda spreads, countries: weekly(self.train, self.season, abroad, self.members, TIERS, 2004, self.x, spreads, countries)
+        plain = run({}, True)
+        self.assertGreater(abs(run({'A1': .5}, True) - plain).max(), 1e-3)
+        self.assertGreater(abs(run({}, False) - plain).max(), 1e-4)
+
     def test_one_step_of_the_spreads_matches_a_direct_calculation(self):
         with mock.patch.object(europe, 'STEPS', 1):
             found = learn_spreads(self.train, self.members, 2004, TIERS, self.x)
