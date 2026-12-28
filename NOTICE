@@ -2,9 +2,14 @@ Whole Table
 Copyright (C) 2026 Aarav Juneja
 https://league.squeakyfiddlepro.me
 
-The code is free software under the GNU Affero General Public License,
-version 3 only. See LICENSE. It comes without any warranty.
+The code in this repository is free software under the GNU Affero General
+Public License, version 3 only. See LICENSE. It comes without any warranty.
 
-Additional term under section 7(b) of that licence: keep this notice,
-including the author's name and the link above, in every copy and every
-modified version, and in the legal notices those versions display.
+That licence doesn't cover our writing, charts, results or artwork, or other
+people's data, logos, fonts and icons. Their terms are under "Licence" in
+https://github.com/AaravJuneja/whole-table/blob/main/README.md
+
+Additional term under section 7(b) of that licence, for all of the code: you
+must preserve the author attribution in the first three lines of this file,
+in the code and in any Appropriate Legal Notices displayed by works
+containing it.
