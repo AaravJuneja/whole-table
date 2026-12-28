@@ -84,7 +84,7 @@ const provisional = object({commit: text, draws: positive,
 
 const day = z.iso.datetime({precision: -1});
 const predictions = object({updated: day, goal: positive, counted: count, missed: count,
-  matches: z.array(object({league: id, date, time: z.string().regex(/^\d\d:\d\d$/), batch: positive, home: text, away: text,
+  matches: z.array(object({league: id, date, time: z.string().regex(/^\d\d:\d\d$/).optional(), batch: positive, home: text, away: text,
     chances: z.tuple([share, share, share]).refine(p => Math.abs(p[0] + p[1] + p[2] - 1) < 1e-6, 'Chances must add up to 1'),
     outcome: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional()}))});
 
@@ -211,7 +211,7 @@ export function loadPredictions(value: unknown, data: Export): Predictions {
   const result = predictions.parse(value);
   requireValid(result.missed <= result.counted && result.counted <= result.goal, 'Predictions: impossible counts');
   requireValid(result.matches.every(m => m.home !== m.away && data.divisions.some(d => d.id === m.league)), 'Predictions: unknown league');
-  requireValid(result.matches.every((m, i, all) => !i || all[i-1].date + all[i-1].time <= m.date + m.time), 'Predictions: out of order');
+  requireValid(result.matches.every((m, i, all) => !i || all[i-1].date + (all[i-1].time ?? '') <= m.date + (m.time ?? '')), 'Predictions: out of order');
   return result;
 }
 

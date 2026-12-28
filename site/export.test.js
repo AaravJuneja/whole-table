@@ -3,7 +3,7 @@ import {mkdtempSync, writeFileSync, rmSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {load, loadProvisional} from './src/export.ts';
+import {load, loadPredictions, loadProvisional} from './src/export.ts';
 import {example} from './example.ts';
 
 const release = () => ({...example(), kind: 'release'});
@@ -221,4 +221,12 @@ test('the provisional order must match the failed run', () => {
     change(wrong);
     expect(() => loadProvisional(wrong, data)).toThrow();
   }
+});
+
+test('a match without a kickoff time comes first on its day', () => {
+  const match = {league: 'one', date: '2027-01-05', batch: 1, home: 'A', away: 'B', chances: [.5, .3, .2]};
+  const load = matches => loadPredictions({updated: '2027-01-04T00:00Z', goal: 8000, counted: 0, missed: 0, matches}, {divisions: [{id: 'one'}]});
+  const timed = {...match, home: 'C', time: '15:00'};
+  expect(load([match, timed]).matches).toHaveLength(2);
+  expect(() => load([timed, match])).toThrow('out of order');
 });

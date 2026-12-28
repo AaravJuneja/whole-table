@@ -28,7 +28,7 @@ const extra = Math.round(weekly.matches * weekly.drawGapPoints / 100);
   {predictions ? <>
     <section class="schedule" id="next">
       <h2>Next matches</h2>
-      <p>Kickoffs in UK time, as listed when we made each forecast. <span>Updated <time datetime={predictions.updated}>{update}</time>.</span></p>
+      <p>Kickoffs are in UK time and can change. <span>Updated <time datetime={predictions.updated}>{update}</time>.</span></p>
       {next.length ? <Fixtures matches={next} /> : <p class="empty">No forecasts for upcoming matches yet.</p>}
     </section>
     <section class="schedule" id="results">
@@ -43,8 +43,8 @@ const extra = Math.round(weekly.matches * weekly.drawGapPoints / 100);
       {predictions.counted === 0 && predictions.updated < start && <p><strong>Counting starts on {date(start)}.</strong></p>}
       <p>Can our forecasts beat a strong Elo rating? Football is full of luck, so a few hundred matches can’t tell us. We’ll judge them once, at {goal}, and publish the answer either way.</p>
       {!isExample && <p>The test covers 22 divisions, so the count includes matches we don’t show here.</p>}
-      {predictions.missed === 1 && <p>We missed one match because its forecast wasn’t ready in time. We don’t fill in missed forecasts later.</p>}
-      {predictions.missed > 1 && <p>We missed {predictions.missed.toLocaleString('en-GB')} matches because their forecasts weren’t ready in time. We don’t fill them in later.</p>}
+      {predictions.missed === 1 && <p>We missed one match because it had no valid forecast before kickoff. We don’t fill it in later.</p>}
+      {predictions.missed > 1 && <p>We missed {predictions.missed.toLocaleString('en-GB')} matches because they had no valid forecast before kickoff. We don’t fill them in later.</p>}
       {!isExample && <>
         <nav class="jumps" aria-label="Forecast records"><a href={rule}>Read the rule</a><a href={record}>See the public record</a></nav>
         <p class="note">Fixtures and results: <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a></p>

@@ -29,7 +29,7 @@ jobs:
           if [ "$age" -gt 192 ]; then echo '::error::No new forecasts for eight days'; exit 1; fi
           for batch in batches/*.json; do
             name=$(basename "$batch" .json)
-            [ -e "signatures/$name.jsonl" ] && continue
+            [ -s "signatures/$name.jsonl" ] && continue
             age=$(( ($(date +%s) - $(git log -1 --format=%ct -- "$batch")) / 3600 ))
             if [ "$age" -gt 6 ]; then echo "::error::Batch $name has no saved signature"; exit 1; fi
           done

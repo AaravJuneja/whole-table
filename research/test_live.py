@@ -117,6 +117,12 @@ class RecordTests(unittest.TestCase):
         self.assertIsNone(first(signed + timedelta(hours=2), '2027-01-09', '2027-01-09T15:00Z'))
 
 
+    def test_a_result_without_a_kickoff_time_is_a_miss(self):
+        table = b'Div,Date,Time,HomeTeam,AwayTeam,FTHG,FTAG,HS,AS\nE2,02/01/2027,,A,B,1,0,5,3\nE2,02/01/2027,15:00,C,D,1,0,5,3\n'
+        forecasts = [game('2027-01-02') | {n: [.4, .3, .3] for n in live.NAMES} | dict(home=f'ENG:{a}', away=f'ENG:{b}') for a, b in ('AB', 'CD')]
+        rows = live.ledger([dict(matches=forecasts)], [datetime(2027, 1, 1, tzinfo=timezone.utc)], live.results(table, 'E2', 2026))
+        self.assertEqual([(r['home'], r['forecast'] is not None) for r in rows], [('ENG:A', False), ('ENG:C', True)])
+
     def test_one_forecast_counts_for_one_result(self):
         forecast = game('2027-01-05') | {n: [.4, .3, .3] for n in live.NAMES}
         played = [[[day, 'E2', 'ENG:A', 'ENG:B'], 1, None, f'{day}T15:00Z'] for day in ('2027-01-06', '2027-01-11')]
@@ -138,6 +144,19 @@ class RecordTests(unittest.TestCase):
             self.assertEqual(rows, played[:38])
             with self.assertRaisesRegex(ValueError, 'Too early'):
                 live.cohort(played, datetime(2027, 2, 8, tzinfo=timezone.utc))
+
+    def test_a_match_without_a_time_keeps_its_place_and_waits_for_the_end_of_its_day(self):
+        played = [[['2027-01-01', 'E2', f'ENG:{a}', 'ENG:X'], 0, None, '2027-01-01T00:00Z' + mark] for a, mark in (('Z', ''), ('A', live.UNTIMED))]
+        with mock.patch.object(live, 'SIZE', 1):
+            self.assertEqual(live.cohort(played, datetime(2027, 3, 1, tzinfo=timezone.utc)), played[1:])
+            with self.assertRaisesRegex(ValueError, 'Too early'):
+                live.cohort(played, datetime(2027, 1, 31, 12, tzinfo=timezone.utc))
+        self.assertEqual(live.end_of(date(2027, 10, 31)) - live.kickoff(date(2027, 10, 31), None), timedelta(hours=25))
+
+    def test_a_signature_without_a_log_time_proves_nothing(self):
+        answer = json.dumps([dict(verificationResult=dict(verifiedTimestamps=[dict(type='TimestampAuthority', timestamp='2027-01-01T00:00:00Z')]))])
+        with mock.patch.object(live.subprocess, 'run', return_value=mock.Mock(stdout=answer)):
+            self.assertIsNone(live.signed_at(Path('batch')))
 
 
 class JudgeTests(unittest.TestCase):
@@ -162,7 +181,9 @@ class JudgeTests(unittest.TestCase):
         self.assertTrue(many['against']['elo']['passed'] and not many['passed'])
 
     def test_no_forecasts_at_all_is_a_failure(self):
-        self.assertFalse(live.judge(self.rows(1, .6, live.SIZE))['passed'])
+        report = live.judge(self.rows(1, .6, live.SIZE))
+        self.assertFalse(report['passed'])
+        self.assertIsNone(json.loads(live.text(report))['calibration']['draws']['low'])
 
     def test_a_clear_bias_fails(self):
         rows = self.rows(1, .6)
