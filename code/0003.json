@@ -1,0 +1,12 @@
+{
+ "model/inputs.py": "eea49aa90cd3fea3b1de4ac2362eb3fddf1bb3096569ab90970a78c6b047053a",
+ "model/strength.py": "955d6a2e13a859c3281d735350349fbd81267d3c74391a0cf4421bf06fc349b9",
+ "requirements-nuts.txt": "fd2659c6485a2bc274b8991bcf76322f98b9f1d0ba836defb4cf6b6e67a1960a",
+ "research/confirm.py": "3330f26506f333535e065eaa00ec858ddffd2ab32d84bcc999630c962f20730d",
+ "research/domestic.py": "af065ab5cf0b922943d1db4762267907657a5672d179feecc403dd6dfe07b3e0",
+ "research/elo.json": "d8ddfac22ec91658a8c1f558a68fb31a37ca64910f77c1c34202ceb40f88396d",
+ "research/elo.py": "42ffd6c1a54d4c5fbcc89f40754716fdcf2573e88275808b0b90504b5a509a0a",
+ "research/fresh.py": "db4a47d9d384daad559b7486f6c757aacf8369a840854aa9c70ddca4eb51aba9",
+ "research/live.py": "c209db4db8168ae97d34d845b04e60fa677d24ad19ffd95e8502c04f6480b4b1",
+ "research/weekly.py": "7eef118094a0c71ea993952fd83f44a2a52707494b8720b350f8e25f913b5cf0"
+}
