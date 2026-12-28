@@ -386,6 +386,8 @@ class JudgeTests(unittest.TestCase):
                 rows[str(year)].append([year, (date(year, 9, 1) + timedelta(i // 5)).isoformat(), 'Champions League', f'{one[1]}:{i}', f'{two[1]}:{i}x', 0, None, 'nominal'])
                 for (div, land), club in ((one, f'{one[1]}:{i}'), (two, f'{two[1]}:{i}x')):
                     rows[str(year)].append([year, date(year, 8, 1).isoformat(), div, club, f'{land}:rest {div}', 0, None])
+        kept = []
+
         def world(sharp, most=99., moved=(), edge=1.):
             rng, data, sealed_files = np.random.default_rng(2), json.loads(json.dumps(rows)), dict(elo=dict(every={}, ours={}))
             for year in scored:
@@ -399,6 +401,7 @@ class JudgeTests(unittest.TestCase):
                 for name in ('every', 'ours'):
                     sealed_files['elo'][name][str(year)] = {'|'.join(k): p for k, p in zip(keys, flat.tolist())}
             with mock.patch.object(sealed, 'TOP', ('E0', 'SP1')), mock.patch.object(sealed, 'thirds', return_value={k: (0., -edge, edge) for k in range(3)}):
+                kept[:] = data, sealed_files
                 return sealed.judge(stored(data), sealed_files, scored, most, moved)
         good, same = world(True), world(False)
         self.assertEqual(good['matches'], dict(every=2700, ours=1800, direct=900))
@@ -418,9 +421,12 @@ class JudgeTests(unittest.TestCase):
         fewer = world(True, moved={'|'.join((q[1], q[2], q[3], q[4])) for y in rows.values() for q in y[:400] if len(q) == 8})
         self.assertEqual([c['lead'] for c in fewer['conditions']], [c['lead'] for c in good['conditions']])
         self.assertTrue(all(c['lead'] != c['unmoved'] for c in fewer['conditions']))
-        # The bias check is on the candidate: it was drawn from the truth, `base` wasn't.
-        self.assertLess(max(map(abs, good['bias']['gaps'].values())), 3)
         self.assertEqual(good['bias']['gaps'].keys(), {'E0', 'SP1', 'draws'})
+        # Draws by hand, from the candidate's chances and not those of `base`.
+        data, files = kept
+        clue = [(q[5] == 0, p[1]) for year in scored for q, p in zip([q for q in data[str(year)] if len(q) == 8], files[year]['p']['clue']) if q[3][:3] == 'ENG']
+        by_hand = sum(drawn - p for drawn, p in clue) / sum(p * (1 - p) for _, p in clue)**.5
+        self.assertAlmostEqual(good['bias']['gaps']['draws'], by_hand)
 
 
 if __name__ == '__main__':
