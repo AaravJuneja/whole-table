@@ -203,10 +203,18 @@ class BuildTests(unittest.TestCase):
         self.assertEqual([match('serbia:a', 'montenegro:b'), match('serbia-and-montenegro:a', 'serbia:b'), match('serbia:a', 'croatia:b')], [False, False, True])
 
     def test_nothing_reads_a_score_before_the_forecasts(self):
-        row = (('2012-08-18', 'E0', 'ENG:a', 'ENG:b'), 3, .7)
-        with mock.patch.object(sealed, 'parse', return_value=([row], {})):
-            for blind, end in ((True, (0, None)), (False, (3, .7))):
-                self.assertEqual({r[0][3:] for r in sealed.football([2012], blind).values()}, {end})
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'TIER', {'E0': 1}), mock.patch.object(sealed, 'NEW', Path(folder)):
+            def found(goals, blind):
+                (sealed.NEW / 'E0-1213.csv').write_text(f'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,HS,AS\nE0,18/08/2012,a,b,{goals},4,2\n')
+                return sealed.football([2012], blind)['E0', 2012]
+            self.assertEqual(found('3,0', True), [(date(2012, 8, 18), 'ENG:a', 'ENG:b', 0, None)])
+            self.assertEqual([r[3] for r in found('3,0', False)], [3])
+            # The blind look never turns a goal into a number, so it can't notice an impossible one.
+            self.assertEqual(found('x,y', True), found('3,0', True))
+            found('x,y', True)
+            self.assertEqual(sealed.gaps([2012]), {'E0-1213.csv': dict(absent=['ENG:b v ENG:a'], without_result=[])})
+            with self.assertRaises(ValueError):
+                found('x,y', False)
 
     @unittest.skipUnless(importlib.util.find_spec('polars'), 'needs polars')
     def test_a_blind_look_at_the_wide_source_leaves_the_scores_unread(self):
@@ -227,7 +235,9 @@ class BuildTests(unittest.TestCase):
                 (sealed.NEW / 'E0-1213.csv').write_text('\n'.join(['Div,Date,HomeTeam,AwayTeam,FTHG,FTAG', *lines]) + '\n')
                 return sealed.gaps([2012])
             self.assertEqual(found(lines), {})
-            self.assertEqual(found([line('10/08/2012', 'a', 'b', ','), *lines[1:]]), {'E0-1213.csv': dict(absent=['ENG:a v ENG:b'], without_result=['a v b'])})
+            self.assertEqual(found([line('10/08/2012', 'a', 'b', ','), *lines[1:]]), {'E0-1213.csv': dict(absent=['ENG:a v ENG:b'], without_result=['ENG:a v ENG:b'])})
+            with mock.patch.object(sealed, 'ALIAS', {'a.': 'a'}):   # another spelling of the same club
+                self.assertEqual(found([line('10/08/2012', 'a.', 'b'), *lines[1:]]), {})
             for wrong, reason in (([*lines, lines[0]], 'listed twice'), ([*lines, line('01/12/2012', 'a', 'd', ',')], 'no result'),
                                   # Without its December result this club would first appear in January, and so not count as a member.
                                   ([*lines, line('01/12/2012', 'a', 'd', ','), line('05/01/2013', 'd', 'a')], 'after December')):
@@ -287,7 +297,12 @@ class StepTests(unittest.TestCase):
         for name, value in dict(HOME=self.home, REHEARSED=(2003, 2004), SCORED=(2003, 2004), NINE=('E0', 'E1', 'SP1'), TOP=('E0', 'SP1'), forecast=chance,
                                 identity=lambda: self.code, published=published).items():
             self.replace(sealed, name, value)
-        self.replace(scoring, 'reproduced', mock.Mock())
+        self.reproduced, real = mock.Mock(), sealed.scorer
+
+        def scorer():
+            module, code, run = real()
+            return module, code, lambda: (run(), setattr(module, 'reproduced', self.reproduced))
+        self.replace(sealed, 'scorer', scorer)
 
     def replace(self, module, name, value):
         patch = mock.patch.object(module, name, value)
@@ -315,7 +330,7 @@ class StepTests(unittest.TestCase):
         self.assertEqual((sealed.digest(folder / 'prepared.json'), sealed.digest(folder / 'locked.json')), (token, lock))
         held = json.loads((folder / 'locked.json').read_text())
         self.assertEqual(sorted(held['files']), ['2003.json', '2004.json', 'elo.json'])
-        uefa = sealed.frame(sealed.Seasons(self.home / 'development.json'), sealed.load(folder, (2003, 2004)), (2003, 2004))[0]
+        uefa = sealed.frame(sealed.Seasons(self.home / 'development.json'), sealed.load(folder, (2003, 2004))[0], (2003, 2004))[0]
         ours, _, sides = sealed.groups([r[1] for r in uefa])
         most = [sealed.limit(np.array([r[3][i] for r in uefa])[ours], sides[:, ours], np.random.default_rng(sealed.SEED)) for i in (0, 1)]
         self.assertEqual(held['bias'], most[0])
@@ -330,7 +345,7 @@ class StepTests(unittest.TestCase):
         self.refuses('No run', 'score', token)
         kept = (folder / '2003.json').read_text()
         (folder / '2003.json').write_text(kept.replace('"thirds"', '"Thirds"'))
-        self.refuses('Changed file: 2003.json', 'score', lock)
+        self.refuses('Changed forecasts', 'score', lock)
         (folder / '2003.json').write_text(kept)
         self.code = {'code': 2}
         self.refuses('Changed code', 'score', lock)
@@ -342,9 +357,9 @@ class StepTests(unittest.TestCase):
         data.write_text(kept + ' ')
         self.refuses('Changed file: development.json', 'score', lock)
         data.write_text(kept)
-        scoring.reproduced.assert_not_called()
+        self.reproduced.assert_not_called()
         self.step('score', lock)
-        scoring.reproduced.assert_called_once()
+        self.reproduced.assert_called_once()
 
     def test_the_forecasts_must_cover_every_match_once(self):
         token, _, folder = self.sealed()
@@ -359,6 +374,20 @@ class StepTests(unittest.TestCase):
         rows = invented([2004])['2004']
         with self.assertRaisesRegex(ValueError, 'listed twice'):
             stored({'2004': [*rows, [*rows[0][:5], 3, None]]}).rows(2004)
+
+    def test_the_limit_comes_from_the_forecasts_that_are_hashed(self):
+        token, _, folder = self.sealed()
+        lock, path = folder / 'locked.json', folder / '2004.json'
+        kept, before = json.loads(lock.read_text()), path.read_bytes()
+        lock.unlink()
+
+        def swapped(*args):
+            path.write_text('{}')
+            return kept['bias']
+        with mock.patch.object(sealed, 'limit', side_effect=swapped):
+            self.step('seal', token)
+        self.assertEqual(json.loads(lock.read_text()), kept)
+        self.assertEqual(kept['files']['2004.json'], sealed.sha256(before).hexdigest())
 
     def test_only_one_process_scores_and_only_the_test_has_a_rehearsal(self):
         _, lock, _ = self.sealed()
@@ -387,12 +416,13 @@ class StepTests(unittest.TestCase):
         self.refuses('Publish', 'score', lock, rehearse=False)
         self.replace(sealed, 'ROOT', self.home)
         (self.home / 'research').mkdir()
-        (self.home / 'research' / 'scoring.py').write_text('repaired')
+        (self.home / 'research' / 'scoring.py').write_text('def judge(*a):\n    return dict(repaired=True)\n')
         self.public.add(sealed.digest(sealed.ROOT / 'research' / 'scoring.py'))
         self.step('score', lock, rehearse=False)
-        self.assertEqual(json.loads(next((self.home / 'test').glob('*/result.json')).read_text())['scoring'], sealed.digest(sealed.ROOT / 'research' / 'scoring.py'))
+        # The code that ran is the code that was hashed, not a module imported earlier.
+        self.assertEqual(json.loads(next((self.home / 'test').glob('*/result.json')).read_text()), dict(repaired=True, scoring=sealed.digest(sealed.ROOT / 'research' / 'scoring.py')))
         self.refuses('Already scored', 'score', lock, rehearse=False)
-        scoring.reproduced.assert_not_called()
+        self.reproduced.assert_not_called()
 
     def test_preparing_needs_public_inputs_and_the_published_matches(self):
         whole = {int(y): rows for y, rows in invented(range(2000, 2006)).items()}

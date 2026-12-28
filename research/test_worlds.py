@@ -36,7 +36,7 @@ class JudgeTests(unittest.TestCase):
         (self.folder / f'{scenario}-{number}.json').write_text(json.dumps(row | changes))
 
     def judge(self, **changes):
-        return worlds.judge(self.folder, self.made | changes, 1)
+        return worlds.judge(worlds.collect(self.folder, self.made), self.made | changes, 1)
 
     def test_sound_ranges_pass_and_each_limit_can_fail_alone(self):
         for n in range(100):
@@ -160,6 +160,9 @@ class PlanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'closed'):
                 self.command('run', '7', '3', '0', '0')
             folder, = Path(home).iterdir()
+            with self.assertRaisesRegex(ValueError, 'closed'):   # a world that was still running when the run closed
+                worlds.save(folder, folder / '3-0.json', {})
+            self.assertEqual(judge.call_args.args[0].keys(), {'1-0.json', '2-0.json'})
             for name in ('3-0.json', '1-0.json'):   # one more world, or another version of one
                 kept = (folder / name).read_text() if (folder / name).exists() else None
                 (folder / name).write_text('{}')

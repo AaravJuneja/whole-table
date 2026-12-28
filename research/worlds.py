@@ -12,12 +12,14 @@ With `--pilot`, before the seed, nothing needs publishing, the numbers of worlds
 The input holds the 2020/21 to 2024/25 schedule without its results, and the settings of the real fit with their uncertainty.
 """
 
+import fcntl
 from hashlib import sha256
 import json
 import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
@@ -103,9 +105,24 @@ def world(held, scenario, number, seed):
                 share_range=found['share'].tolist(), gap=found['gap'].tolist(), ahead=found['ahead'].tolist(), alone=alone['share'].tolist())
 
 
-def run(folder, made, scenario, first, last):
-    held = read(made['input'])
+@contextmanager
+def held(folder):
+    """One process at a time saves a world or closes the run."""
     folder.mkdir(parents=True, exist_ok=True)
+    with (folder / 'lock').open('w') as file:
+        fcntl.flock(file, fcntl.LOCK_EX)
+        yield
+
+
+def save(folder, path, row):
+    with held(folder):
+        if (folder / 'closed.json').exists():
+            raise ValueError('This run is closed')
+        write(path, row)
+
+
+def run(folder, made, scenario, first, last):
+    given = read(made['input'])
     for number in range(first, last + 1):
         if (folder / 'closed.json').exists():
             raise ValueError('This run is closed')
@@ -114,30 +131,36 @@ def run(folder, made, scenario, first, last):
             continue
         row, began = dict(scenario=scenario, world=number, made=made), time.time()
         try:
-            row |= world(held, scenario, number, made['seed'])
+            row |= world(given, scenario, number, made['seed'])
         except (ArithmeticError, np.linalg.LinAlgError, RuntimeError, ValueError) as error:
             row['error'] = str(error)
-        write(path, row)
+        save(folder, path, row)
         print(scenario, number, row.get('error', ''), f'{time.time() - began:.0f} s', flush=True)
 
 
+def collect(folder, made):
+    """The planned worlds that exist, as the bytes of their files."""
+    return {p.name: p.read_bytes() for k, n in enumerate(made['worlds'], 1) for i in range(n) if (p := folder / f'{k}-{i}.json').exists()}
+
+
 def close(folder, made, missing):
-    """Fix which worlds a counted run has before anyone sees a result."""
-    found = {p.name: sha256(p.read_bytes()).hexdigest() for k, n in enumerate(made['worlds'], 1) for i in range(n) if (p := folder / f'{k}-{i}.json').exists()}
-    path, absent = folder / 'closed.json', sum(made['worlds']) - len(found)
-    if not path.exists():
-        if absent and not missing:
-            raise ValueError(f'{absent} worlds have not run')
-        folder.mkdir(parents=True, exist_ok=True)
-        write(path, dict(made=made, files=found))
-    if json.loads(path.read_text()) != dict(made=made, files=found):
-        raise ValueError('The worlds changed after the run was closed')
+    """Fix which worlds a counted run has before anyone sees a result, and return exactly those."""
+    with held(folder):
+        found, path = collect(folder, made), folder / 'closed.json'
+        record, absent = dict(made=made, files={n: sha256(b).hexdigest() for n, b in found.items()}), sum(made['worlds']) - len(found)
+        if not path.exists():
+            if absent and not missing:
+                raise ValueError(f'{absent} worlds have not run')
+            write(path, record)
+        if json.loads(path.read_text()) != record:
+            raise ValueError('The worlds changed after the run was closed')
+    return found
 
 
-def judge(folder, made, scenario):
+def judge(found, made, scenario):
     """The published limits for one scenario. A failed or missing world counts as not covered."""
     planned = made['worlds'][scenario - 1]
-    rows = [json.loads(p.read_text()) if (p := folder / f'{scenario}-{n}.json').exists() else dict(error='missing') for n in range(planned)]
+    rows = [json.loads(found[name]) if (name := f'{scenario}-{n}.json') in found else dict(error='missing') for n in range(planned)]
     if any((r['scenario'], r['world'], r['made']) != (scenario, n, made) for n, r in enumerate(rows) if r.get('error') != 'missing'):
         raise ValueError('A world is not the planned one')
     good = [r for r in rows if 'error' not in r]
@@ -187,10 +210,9 @@ def main():
     if step == 'run':
         run(folder, made, *map(int, rest))
     else:
-        if not pilot:
-            close(folder, made, missing)
+        found = collect(folder, made) if pilot else close(folder, made, missing)
         for scenario in (1, 2, 3):
-            print(scenario, json.dumps(judge(folder, made, scenario), indent=1, default=float))
+            print(scenario, json.dumps(judge(found, made, scenario), indent=1, default=float))
 
 
 if __name__ == '__main__':
