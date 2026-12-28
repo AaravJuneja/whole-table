@@ -216,6 +216,25 @@ class BuildTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 found('x,y', False)
 
+    def test_both_looks_name_the_clubs_of_every_division_alike(self):
+        countries = dict(E0='ENG', E1='ENG', SP1='ESP', SP2='ESP', D1='GER', I1='ITA', F1='FRA', P1='POR', N1='NED')
+        self.assertEqual(tuple(countries), sealed.NINE)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'TIER', dict.fromkeys(countries, 1)), mock.patch.object(sealed, 'NEW', Path(folder)), mock.patch.object(sealed, 'SCORED', (2012,)):
+            fetched = lambda path: (f'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,HS,AS\n{path[-7:-4].strip("/")},18/08/2012,a,b,9,0,4,2\n'.encode(),)
+            with mock.patch('research.live.download', side_effect=fetched), mock.patch('time.sleep'), contextlib.redirect_stdout(io.StringIO()):
+                sealed.download()
+            blind, whole = sealed.football([2012], True), sealed.football([2012])
+        for div, name in countries.items():
+            clubs = (date(2012, 8, 18), f'{name}:a', f'{name}:b')
+            self.assertEqual((blind[div, 2012], whole[div, 2012]), ([(*clubs, 0, None)], [(*clubs, 3, float(np.log(4.5 / 2.5)))]))
+
+    def test_impossible_rows_are_refused(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'NEW', Path(folder)):
+            for row in ('18/08/2012,a,a,1,0,4,2', '18/08/2013,a,b,1,0,4,2', '18/08/2012,a,b,-1,0,4,2', '18/08/2012,a,b,1,0,4.5,2', '18/08/2012,a,b,1,0,-4,2', '1,a,b,1,0,4,2'):
+                (sealed.NEW / 'E0-1213.csv').write_text(f'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,HS,AS\nE0,{row}\n')
+                with self.subTest(row), self.assertRaisesRegex(ValueError, 'row 2'):
+                    list(sealed.results(2012, 'E0'))
+
     @unittest.skipUnless(importlib.util.find_spec('polars'), 'needs polars')
     def test_a_blind_look_at_the_wide_source_leaves_the_scores_unread(self):
         import polars as pl
@@ -246,7 +265,7 @@ class BuildTests(unittest.TestCase):
 
     def test_a_broken_download_is_not_kept(self):
         with (tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'NEW', Path(folder)), mock.patch.object(sealed, 'SCORED', (2012,)),
-              mock.patch('research.live.download', return_value=(b'broken',)), mock.patch.object(sealed, 'parse', side_effect=ValueError('Unreadable'))):
+              mock.patch('research.live.download', return_value=(b'broken',)), mock.patch.object(sealed, 'results', side_effect=ValueError('Unreadable'))):
             with self.assertRaisesRegex(ValueError, 'Unreadable'):
                 sealed.download()
             self.assertEqual(list(Path(folder).glob('*.csv')), [])
@@ -388,6 +407,21 @@ class StepTests(unittest.TestCase):
             self.step('seal', token)
         self.assertEqual(json.loads(lock.read_text()), kept)
         self.assertEqual(kept['files']['2004.json'], sealed.sha256(before).hexdigest())
+
+    def test_the_manifest_used_is_the_one_that_was_hashed(self):
+        token, lock, folder = self.sealed()
+        path, real = folder / 'prepared.json', sealed.sha256
+        kept = path.read_bytes()
+
+        def swapping(body):
+            if body == kept:
+                path.write_text('{}')
+            return real(body)
+        with mock.patch.object(sealed, 'sha256', swapping):
+            opened = sealed.opened(self.home / 'rehearsal', 'prepared.json', token)
+        self.assertEqual(opened[2], json.loads(kept))
+        self.refuses('Changed file: prepared.json', 'score', lock)   # before any season is loaded
+        self.reproduced.assert_not_called()
 
     def test_only_one_process_scores_and_only_the_test_has_a_rehearsal(self):
         _, lock, _ = self.sealed()

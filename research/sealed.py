@@ -19,7 +19,7 @@ from scipy.optimize import linear_sum_assignment, minimize
 from scipy.special import expit
 
 from model.inputs import Fixture, digest
-from .confirm import ALIAS as KNOWN, parse, records
+from .confirm import ALIAS as KNOWN, records
 from .domestic import Domestic, conditional, fit
 from .europe import Europe, learn_spreads, weekly
 from .fresh import RAW, ROOT, published, write
@@ -437,11 +437,7 @@ def football(years, blind=False):
                     found[q[2], year].append((date.fromisoformat(q[1]), *q[3:]))
             continue
         for div in TIER:
-            if blind:
-                found[div, year] = [(day, home, away, 0, None) for day, home, away, done in listing(year, div) if done]
-                continue
-            for (day, _, home, away), margin, shots in parse(league_file(year, div), year, div, ALIAS)[0]:
-                found[div, year].append((date.fromisoformat(day), home, away, margin, shots))
+            found[div, year] = [(day, home, away, 0, None) for day, home, away, done, _ in listing(year, div) if done] if blind else list(results(year, div))
     return found
 
 
@@ -475,20 +471,38 @@ def check(seasons, names):
         raise ValueError(f'The match list differs: {sorted(want - have)[:5]} against {sorted(have - want)[:5]}')
 
 
-def listing(year, div):
-    """Date, clubs and whether there is a result for each row of a league file. Goals and shots stay unread text."""
-    path = league_file(year, div)
+def listing(year, div, path=None):
+    """Date, clubs, whether there is a result, and the row itself, for each row of a league file. Goals and shots stay unread text."""
+    path = path or league_file(year, div)
     for line, row in records(path.read_bytes(), div, path.name):
         cell = lambda *names: next((v for n in names if (v := (row.get(n) or '').strip())), '')
-        clubs, result = [cell('HomeTeam', 'HT'), cell('AwayTeam', 'AT')], [bool(cell('FTHG', 'HG')), bool(cell('FTAG', 'AG'))]
-        if any(clubs) or any(result):
-            day = cell('Date')
+        clubs, goals = [cell('HomeTeam', 'HT'), cell('AwayTeam', 'AT')], [cell('FTHG', 'HG'), cell('FTAG', 'AG')]
+        if any(clubs) or any(goals):
+            day, done = cell('Date'), all(clubs) and all(goals)
             try:
                 day = datetime.strptime(day, '%d/%m/%Y' if len(day.split('/')[-1]) == 4 else '%d/%m/%y').date()
             except ValueError:
-                if all(clubs) and all(result):
+                if done:
                     raise ValueError(f'Unreadable date in {path.name}, row {line}') from None
-            yield day, *(f'{country(div)}:{ALIAS.get(c, c)}' if c else '?' for c in clubs), all(clubs) and all(result)
+            clubs = [f'{country(div)}:{ALIAS.get(c, c)}' if c else '?' for c in clubs]
+            if done and (clubs[0] == clubs[1] or not date(year, 7, 1) <= day <= date(year + 1, 6, 30)):
+                raise ValueError(f'Invalid match in {path.name}, row {line}')
+            yield day, *clubs, done, (line, goals, [cell('HS'), cell('AS')])
+
+
+def results(year, div, path=None):
+    """Every match with a result: date, clubs, capped home margin and log shot ratio."""
+    path = path or league_file(year, div)
+    for day, home, away, done, (line, goals, shots) in listing(year, div, path):
+        if not done:
+            continue
+        try:
+            goals, shots = [int(g) for g in goals], [float(s) for s in shots] if all(shots) else None
+        except ValueError:
+            raise ValueError(f'Unreadable goals or shots in {path.name}, row {line}') from None
+        if min(goals) < 0 or shots and (min(shots) < 0 or not all(s.is_integer() for s in shots)):
+            raise ValueError(f'Invalid goals or shots in {path.name}, row {line}')
+        yield day, home, away, max(-3, min(3, goals[0] - goals[1])), float(np.log((shots[0] + .5) / (shots[1] + .5))) if shots and sum(shots) else None
 
 
 def gaps(years):
@@ -497,11 +511,11 @@ def gaps(years):
     for year in years:
         for div in TIER:
             name, rows = league_file(year, div).name, list(listing(year, div))
-            have, first = Counter((home, away) for _, home, away, done in rows if done), {}
-            for day, home, away, done in rows:
+            have, first = Counter((home, away) for _, home, away, done, _ in rows if done), {}
+            for day, home, away, done, _ in rows:
                 for c in (home, away) if done else ():
                     first[c] = min(first.get(c, day), day)
-            # Results must not decide who is in a division, and `parse` drops a club that first appears after December.
+            # Results must not decide who is in a division, and a club that first appears after December isn't one of its clubs.
             if {c for r in rows for c in r[1:3]} - {'?'} != set(first):
                 raise ValueError(f'A club of {name} has no result')
             if any(day > date(year, 12, 31) for day in first.values()):
@@ -509,7 +523,7 @@ def gaps(years):
             if div in NINE and max(have.values()) > 1:
                 raise ValueError(f'A match is listed twice in {name}')
             absent = [f'{a} v {b}' for a in sorted(first) for b in sorted(first) if a != b and not have[a, b]] if div in NINE else []
-            blank = [f'{home} v {away}' for _, home, away, done in rows if not done]
+            blank = [f'{home} v {away}' for _, home, away, done, _ in rows if not done]
             if absent or blank:
                 found[name] = dict(absent=absent, without_result=blank)
     return found
@@ -527,18 +541,18 @@ def download():
     NEW.mkdir(exist_ok=True)
     for year in SCORED:
         for div in NINE:
-            path = NEW / f'{div}-{year % 100:02d}{(year + 1) % 100:02d}.csv'
+            path = league_file(year, div)
             if not path.exists():
                 body = fetch(f'mmz4281/{path.stem[-4:]}/{div}.csv')[0]
                 part = path.with_suffix('.part')
                 part.write_bytes(body)
-                parse(part, year, div, ALIAS)
+                list(results(year, div, part))
                 part.rename(path)
                 time.sleep(1.5)
-            rows, dropped = parse(path, year, div, ALIAS)
-            clubs = {c for r in rows for c in r[0][2:]}
-            print(year, div, len(rows), 'matches', len(clubs), 'clubs', sum(r[2] is not None for r in rows), 'with shots',
-                  '' if len(rows) == len(clubs) * (len(clubs) - 1) else 'NOT EVERY MATCH', {k: v for k, v in dropped.items() if v} or '', flush=True)
+            rows = list(results(year, div))
+            clubs = {c for r in rows for c in r[1:3]}
+            print(year, div, len(rows), 'matches', len(clubs), 'clubs', sum(r[4] is not None for r in rows), 'with shots',
+                  '' if len(rows) == len(clubs) * (len(clubs) - 1) else 'NOT EVERY MATCH', flush=True)
 
 
 def identity():
@@ -627,24 +641,26 @@ def prepare(base, scored, rehearse):
 
 
 def opened(base, name, token):
-    """The folder whose file has this hash, with the code and data it was prepared with."""
-    folder = next((p.parent for p in base.glob(f'*/{name}') if digest(p) == token), None)
+    """The folder whose file has this hash, what that file and the manifest say, and the data it was prepared with."""
+    held = {p.parent: p.read_bytes() for p in base.glob(f'*/{name}')}
+    folder = next((f for f, body in held.items() if sha256(body).hexdigest() == token), None)
     if folder is None:
         raise ValueError('No run has this hash')
-    start, paths = read(folder / 'prepared.json'), [HOME / 'development.json', *folder.glob('seasons.json')]
+    lock = json.loads(held[folder])
+    start = read(folder / 'prepared.json', lock['prepared']) if name == 'locked.json' else lock
+    paths = [HOME / 'development.json', *folder.glob('seasons.json')]
     if start['code'] != identity() or len(paths) != len(start['data']):
         raise ValueError('Changed code or data')
-    return folder, Seasons(*(read(p, expected) for p, expected in zip(paths, start['data'])))
+    return folder, lock, start, Seasons(*(read(p, expected) for p, expected in zip(paths, start['data'])))
 
 
-def score(base, folder, seasons, scored, token, rehearse):
+def score(base, folder, seasons, scored, lock, start, rehearse):
     """Score the sealed forecasts. One process at a time for the whole test, whichever folder it opens."""
     with (base / 'scoring.lock').open('w') as hold:
         fcntl.flock(hold, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if any(base.glob('*/result.json')) and not rehearse:
             raise ValueError('Already scored')
-        lock = read(folder / 'locked.json', token)
-        start, (sealed, hashes) = read(folder / 'prepared.json', lock['prepared']), load(folder, scored)
+        sealed, hashes = load(folder, scored)
         if hashes != lock['files']:
             raise ValueError('Changed forecasts')
         scoring, code, start_scoring = scorer()
@@ -694,7 +710,7 @@ def main():
     else:
         if not args.rehearse:
             published(args.token)
-        folder, seasons = opened(base, 'locked.json' if args.step == 'score' else 'prepared.json', args.token)
+        folder, lock, start, seasons = opened(base, 'locked.json' if args.step == 'score' else 'prepared.json', args.token)
         if args.step == 'forecast':
             if args.year not in scored or (folder / 'locked.json').exists():
                 raise ValueError('Not a season of this test, or already sealed')
@@ -707,7 +723,7 @@ def main():
             print('bias limit', json.loads((folder / 'locked.json').read_text())['bias'])
             print('scoring code', digest(ROOT / 'research' / 'scoring.py'))
         else:
-            score(base, folder, seasons, scored, args.token, args.rehearse)
+            score(base, folder, seasons, scored, lock, start, args.rehearse)
 
 
 if __name__ == '__main__':
