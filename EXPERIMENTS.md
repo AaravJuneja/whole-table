@@ -2581,9 +2581,9 @@ The full fit and all 44 check fits met the sampler limits, so we have a table to
 
 - **24 of the 36 pairs are separated.** The three groups are the same as in 2025/26: the Premier League, the next four, and the last four. No order inside a group is clear.
 - **Six divisions clear all three checks,** against seven in 2025/26. Link removal is open for three:
-  - Without its own most linked clubs, the Bundesliga moves by 0.79 standard deviations. Simulation error means it could be more than the limit of 3.
-  - Without its own most linked clubs, La Liga moves by 16 Elo points. That's over the 10 points we allow when a cut doesn't measurably lower precision.
-  - Segunda also moves by 16 points without La Liga's most linked clubs, and by 10.2 points without the Conference League.
+  - **Bundesliga,** without its own most linked clubs: it shifts by 0.79 standard deviations. With twice the simulation error that could be anything from 0.51 to 4.35, and the limit is 3.
+  - **La Liga,** without its own most linked clubs: its strength relative to the other divisions falls by 16.5 Elo points. This cut doesn't measurably lower precision, so the limit is 10 points including twice the simulation error.
+  - **Segunda,** under that same limit of 10 points: it falls by 16.2 points without La Liga's most linked clubs. Without the Conference League it rises by 10.2 points, but that could be anything from 9.5 to 10.9.
 - **We tested no change between seasons.** The two tables share every match up to 2025/26, and each division's two 90% ranges overlap. The season is also under halfway.
 
 The table is still provisional, because the model failed its league thirds check. The export is [`site/season-2026.json`](site/season-2026.json), SHA-256 `232a3f5a38c97009a68f1e9d923e787f279aafebb792ed36180ca892b358d396`. The full fit used the model at commit `fd9abe7779d0e7d41925a9a1a7451cc9da1a6224`.

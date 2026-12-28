@@ -146,6 +146,7 @@ function validateTable({id, finalTable, clubs, evidence}: Division) {
 function validateEvidence(d: Division, data: Pick<Season, 'season' | 'inputsFrom' | 'cutoff' | 'divisions'>) {
   const {window, domestic, direct, largest, opponents} = d.evidence;
   const fail = `${d.id}: inconsistent match evidence`;
+  requireValid(domestic.expected === d.clubs.length * (d.clubs.length - 1), `${d.id}: wrong number of league matches`);
   requireValid(window.from <= window.to && window.to <= data.season && domestic.used + domestic.notes.length + (domestic.remaining ?? 0) === domestic.expected, fail);
   unique(opponents.map(o => o.division), `${d.id} opponent`);
   for (const o of opponents) {
@@ -250,10 +251,12 @@ function validateOrder(data: Pick<Provisional, 'divisions' | 'pairs'>, divisions
   }
   for (const p of data.pairs) {
     validatePair(p);
-    if (p.status === 'withheld') continue;
+    requireValid(p.status !== 'withheld', `${p.a}/${p.b}: missing comparison`);
     const [a, b] = [p.a, p.b].map(name => data.divisions.find(d => d.id === name)!);
-    // Both are medians of the same runs, so they can only differ a little.
-    requireValid(Math.abs(p.gap.value - (a!.whole.value - b!.whole.value)) <= .01, `${p.a}/${p.b}: the gap contradicts the estimates`);
+    // These hold for any set of runs. The middle gap needn't equal the gap between the two middle estimates.
+    const {value, low, high} = p.gap, {whole: x} = a!, {whole: y} = b!;
+    requireValid(value >= x.low - y.high && value <= x.high - y.low && (p.aAhead <= .5 || value >= 0) && (p.bAhead <= .5 || value <= 0) &&
+      (p.status !== 'a_stronger' || low >= 0) && (p.status !== 'b_stronger' || high <= 0), `${p.a}/${p.b}: the gap contradicts the estimates`);
     if (p.status === 'not_separated') continue;
     const [ahead, behind] = p.status === 'a_stronger' ? [a, b] : [b, a];
     requireValid(ahead!.whole.value > behind!.whole.value && ahead!.rank.best <= behind!.rank.best && ahead!.rank.worst <= behind!.rank.worst,
@@ -288,14 +291,17 @@ export function loadSeason(raw: unknown, findings: Export, base = ''): Season {
 // Newest first. The latest full season has the plain addresses and the others sit under their own.
 export function checkAddresses(seasons: Season[]) {
   unique(seasons.map(s => s.base), 'season address');
+  requireValid(seasons.every(s => !s.base || s.base === `/${s.season.replace('/', '-')}`), 'A season has the wrong address');
   requireValid(seasons.every((s, i) => !i || seasons[i-1]!.season > s.season), 'Seasons must be newest first');
   requireValid(seasons.find(s => !s.partial)?.base === '', 'The latest full season needs the plain addresses');
   return seasons;
 }
 
-export const asSeason = (data: Export, provisional: Provisional | null, base: string): Season =>
-  ({season: data.season, inputsFrom: data.inputsFrom, cutoff: data.cutoff, computedOn: data.computedOn, model: data.model,
-    divisions: data.divisions, pairs: (provisional ?? data).pairs, base, partial: false, label: data.season, order: provisional && provisional.divisions});
+export function asSeason(data: Export, provisional: Provisional | null, base: string): Season {
+  requireValid(!data.divisions.some(d => d.evidence.domestic.remaining), `${data.season} still has matches to play`);
+  return {season: data.season, inputsFrom: data.inputsFrom, cutoff: data.cutoff, computedOn: data.computedOn, model: data.model,
+    divisions: data.divisions, pairs: (provisional ?? data).pairs, base, partial: false, label: data.season, order: provisional && provisional.divisions};
+}
 
 export function load(raw: unknown, kind: Export['kind']): Export {
   const data = schema.parse(raw);

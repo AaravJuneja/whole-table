@@ -7,8 +7,8 @@ const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
 ---
 <Layout title="Data & sources" cover="ultra">
   <Fragment slot="intro">
-    <p>We compare the {latest.season} clubs in nine divisions using matches from {date(latest.inputsFrom)} to {date(latest.cutoff)}.</p>
-    <p>{isExample ? 'This preview uses invented records. No match results have been published here.' : 'Each league page shows the matches that link it to other divisions and the source for its final table.'}</p>
+    <p>We compare the clubs in nine divisions, season by season, using matches since {date(latest.inputsFrom)}.</p>
+    <p>{isExample ? 'This preview uses invented records. No match results have been published here.' : 'Each league page shows how many matches link it to other divisions and the source for its league table.'}</p>
     <nav class="jumps" aria-label="On this page"><a href="#calculations">Calculation record</a><a href="#reuse">Using our work</a><a href="#credits">Credits</a></nav>
   </Fragment>
   {isFindings && <section class="block first">
@@ -27,7 +27,7 @@ const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
     </article>
     <article class="entry">
       <h3>A check against UEFA</h3>
-      <p>We compared our European results since 2020/21 with <a href="https://www.uefa.com/nationalassociations/uefarankings/club/">UEFA’s club coefficients</a>. The matches and points agree for 664 of 692 club seasons. The other 28 fit known differences: 22 fit extra time, which we leave out, four fit matches UEFA awarded, and two clubs hadn’t yet received UEFA’s minimum points. We didn’t need to correct any result.</p>
+      <p>We compared every club’s European results since 2020/21, including clubs from outside our nine divisions, with <a href="https://www.uefa.com/nationalassociations/uefarankings/club/">UEFA’s club coefficients</a>. The matches and points agree for 664 of 692 club seasons. The other 28 fit known differences: 22 fit extra time, which we leave out, four fit matches UEFA awarded, and two clubs hadn’t yet received UEFA’s minimum points. We didn’t need to correct any result.</p>
       <p>Each season’s ranking also shows <a href="/#uefa">UEFA’s country ranking</a> beside ours. The model doesn’t use either one.</p>
     </article>
   </section>}

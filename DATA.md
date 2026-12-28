@@ -87,7 +87,7 @@ The match list stays private for the same reason.
 **28 December 2026.** UEFA publishes [country](https://www.uefa.com/nationalassociations/uefarankings/country/) and [club](https://www.uefa.com/nationalassociations/uefarankings/club/) coefficients. We use them in two ways and credit UEFA for both. The model uses neither.
 
 - **As a comparison.** Each season's page shows UEFA's country rank and points beside our rank range.
-- **As a check.** We compared the matches and points of our clubs in UEFA competitions from 2020/21 to 22 December 2026. They agree for 664 of 692 club seasons. The other 28 fit known differences: 22 fit extra time, which we leave out, 4 fit awarded matches (Villarreal v Qarabağ and Tottenham v Rennes), and 2 clubs hadn't yet received UEFA's minimum points.
+- **As a check.** We compared the matches and points of every club in our UEFA matches from 2020/21 to 22 December 2026, after pairing the clubs by country and name. They agree for 664 of 692 club seasons. The other 28 fit known differences: 22 fit extra time, which we leave out, 4 fit awarded matches (Villarreal v Qarabağ and Tottenham v Rennes), and 2 clubs hadn't yet received UEFA's minimum points.
 
 We don't share the downloaded files.
 

@@ -11,6 +11,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import subprocess
 from typing import NamedTuple
 import unicodedata
 
@@ -88,12 +89,17 @@ def run(season, output):
                 raise
 
 
+def engine(commit):
+    """The Git trees of the model and its requirements at one commit."""
+    return subprocess.run(['git', 'rev-parse', f'{commit}:model', f'{commit}:requirements-nuts.txt'], cwd=FACTS.parent, check=True, capture_output=True, text=True).stdout
+
+
 def check_identity(season, identity, fit, matches, results, membership, network, chosen):
     """Refuse a saved fit of other matches, another check or another season, even if its figures have the right shape."""
     keep, fixed = chosen['keep'], chosen['fixed_coordinates']
     rows = results if keep is None else results[keep]
     expected = {
-        'input_manifest': SEASONS[season].manifest, 'final_season': season, 'stream': fit.stream,
+        'input_manifest': SEASONS[season].manifest, 'final_season': season, 'stream': fit.stream, 'synthetic': False,
         'seed': fits.seed_words(fit.purpose, season, fit.stream),
         'fixture_count': len(rows), 'outcomes_sha256': sha256(rows.astype('<i4').tobytes()).hexdigest(),
         'keep_sha256': None if keep is None else sha256(keep.tobytes()).hexdigest(),
@@ -103,6 +109,8 @@ def check_identity(season, identity, fit, matches, results, membership, network,
         'state_keys': [list(key) for key in network.index],
     }
     wrong = [key for key, value in expected.items() if identity[key] != value]
+    if not identity['source']['working_tree_clean'] or engine(identity['source']['commit']) != engine('HEAD'):
+        wrong.append('source')
     if wrong:
         raise ValueError(f'{fit.key} is a different fit: {", ".join(wrong)}')
 

@@ -9,6 +9,9 @@ export const points = (v: number) => `${(v * 100).toFixed(1)} pp`;
 export const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', {dateStyle: 'long', timeZone: 'UTC'});
 export const versus = (a: string, b: string, base = '') => `${base}/versus/${[a,b].sort().join('/')}/#reading`;
 
+export const ticket = ({season, partial}: {season: string; partial?: boolean}, latest: string) =>
+  partial ? 'Season so far' : season < latest ? 'Past season' : 'Latest full season';
+
 export function divisionChecks(cleared: string[], total: number) {
   if (!cleared.length) return 'No division has cleared all its checks yet.';
   if (cleared.length === total) return 'Every division cleared all its checks.';

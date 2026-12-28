@@ -261,8 +261,17 @@ test('a season in progress says how many matches are left', () => {
   d.finalTable.rows[0].played++, d.finalTable.rows[0].drawn++, d.finalTable.rows[0].points++;
   d.finalTable.rows[1].played++, d.finalTable.rows[1].drawn++, d.finalTable.rows[1].points++;
   expect(() => loadSeason(season, data, '/2026-27')).toThrow('final table totals disagree');
-  delete d.evidence.domestic.remaining;
-  expect(() => loadSeason(season, data, '/2026-27')).toThrow();
+  const [incomplete, division] = unfinished(data);
+  delete division.evidence.domestic.remaining;
+  expect(() => loadSeason(incomplete, data, '/2026-27')).toThrow('final table totals disagree');
+  division.evidence.domestic.expected = division.evidence.domestic.used;
+  expect(() => loadSeason(incomplete, data, '/2026-27')).toThrow('wrong number of league matches');
+});
+
+test('the season of the forecast checks is finished', () => {
+  const data = findings();
+  data.divisions[0].evidence.domestic.remaining = 1;
+  expect(() => asSeason(data, null, '/2024-25')).toThrow('still has matches to play');
 });
 
 test('the latest full season has the plain addresses', () => {
@@ -270,6 +279,7 @@ test('the latest full season has the plain addresses', () => {
   const all = (partial, full, old) => [loadSeason(unfinished(data)[0], data, partial), loadSeason(later(data), data, full), asSeason(data, null, old)];
   expect(checkAddresses(all('/2026-27', '', '/2024-25'))).toHaveLength(3);
   expect(() => checkAddresses(all('/2026-27', '', ''))).toThrow('Duplicate season address');
+  expect(() => checkAddresses(all('/2024-25', '', '/2026-27'))).toThrow('wrong address');
   expect(() => checkAddresses(all('', '/2025-26', '/2024-25'))).toThrow('latest full season');
   expect(() => checkAddresses(all('/2026-27', '/2025-26', ''))).toThrow('latest full season');
   expect(() => checkAddresses(all('/2026-27', '', '/2024-25').reverse())).toThrow('newest first');
@@ -282,6 +292,7 @@ const second = s => {
   Object.assign(b, {whole: {value: .6, low: .5, high: .7}, rank: {best: 1, worst: 8, of: 9}});
   for (const p of s.pairs) p.gap = {value: s.divisions.find(d => d.id === p.a).whole.value - s.divisions.find(d => d.id === p.b).whole.value, low: -1, high: 1};
   Object.assign(s.pairs[0], {status: 'b_stronger', aAhead: .03, bAhead: .97});
+  s.pairs[0].gap.high = -.01;
   return [a, b];
 };
 
@@ -294,8 +305,11 @@ test('ranks and gaps must agree with a pair whose second league is ahead', () =>
   expect(attempt(() => {})).not.toThrow();
   expect(attempt((a, b) => b.rank.best = 3)).toThrow('the ranks contradict the pair');
   expect(attempt((a, b) => a.rank.worst = 7)).toThrow('the ranks contradict the pair');
-  expect(attempt((a, b, p) => p.gap.value = -.189)).toThrow('the gap contradicts the estimates');
-  expect(attempt((a, b, p) => p.gap.value = -.191)).not.toThrow();
+  // The middle gap may differ from the gap between the two middle estimates, but not in ways the same runs can't produce.
+  for (const gap of [{value: -.15}, {value: -.25}, {value: -.39}, {high: 0}]) expect(attempt((a, b, p) => Object.assign(p.gap, gap))).not.toThrow();
+  for (const gap of [{value: -.41}, {value: .005, high: .01}, {value: .2, high: .3}, {high: .01}]) {
+    expect(attempt((a, b, p) => Object.assign(p.gap, gap))).toThrow('the gap contradicts the estimates');
+  }
 });
 
 for (const [name, change, message] of [
@@ -312,8 +326,13 @@ for (const [name, change, message] of [
   ['a release', s => s.kind = 'release', ''],
   ['matches from another season', s => s.divisions[0].evidence.window.to = '2024/25', 'evidence from another season'],
   ['another number of model runs', s => s.model = {...s.model, draws: 1}, 'different numbers of model runs'],
-  ['a pair its ranks contradict', s => Object.assign(s.pairs[0], {status: 'a_stronger', aAhead: .97, bAhead: .03}), 'contradict the pair'],
-  ['a gap its estimates do not show', s => s.pairs[0].gap.value = .02, 'the gap contradicts the estimates'],
+  ['a pair its ranks contradict', s => Object.assign(s.pairs[0], {status: 'a_stronger', aAhead: .97, bAhead: .03, gap: {value: .05, low: 0, high: .1}}), 'contradict the pair'],
+  ['a gap its estimates do not show', s => s.pairs[0].gap = {value: .21, low: .1, high: .3}, 'the gap contradicts the estimates'],
+  ['a gap on the wrong side of its runs', s => Object.assign(s.pairs[0], {aAhead: .4, bAhead: .6, gap: {value: .01, low: -.1, high: .1}}), 'the gap contradicts the estimates'],
+  ['the other wrong side', s => Object.assign(s.pairs[0], {aAhead: .6, bAhead: .4, gap: {value: -.01, low: -.1, high: .1}}), 'the gap contradicts the estimates'],
+  ['a clear lead whose range reaches zero', s => Object.assign(s.pairs[0], {status: 'a_stronger', aAhead: .97, bAhead: .03, gap: {value: .05, low: -.01, high: .1}}), 'the gap contradicts the estimates'],
+  ['a missing comparison', s => s.pairs[0] = {a: s.pairs[0].a, b: s.pairs[0].b, status: 'withheld'}, 'missing comparison'],
+  ['invented matches to come', s => { const d = s.divisions[0].evidence.domestic; d.expected += 10; d.remaining = 10; }, 'wrong number of league matches'],
   ['its first match after its last', s => s.inputsFrom = '2031-01-01', 'Invalid season order'],
   ['a division in another country', s => s.divisions[0].country = 'Other', 'changed identity'],
   ['a division in another tier', s => s.divisions[0].tier++, 'changed identity'],

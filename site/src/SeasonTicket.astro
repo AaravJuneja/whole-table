@@ -1,12 +1,13 @@
 ---
 import { latest } from './data';
 import type { Season } from './export';
+import { ticket } from './format';
 interface Props { season: Season }
 const {season} = Astro.props;
 const archive = season.season < latest.season;
 ---
 <span class:list={['ticket', {archive, partial: season.partial}]} aria-current="true">
-  <span>{season.partial ? 'Season so far' : archive ? 'Past season' : 'Latest full season'}<strong>{season.season}</strong></span>
+  <span>{ticket(season, latest.season)}<strong>{season.season}</strong></span>
   <span class="stub"><img src="/art/leather-96.webp" alt="" width="36" height="36" /></span>
 </span>
 
