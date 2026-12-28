@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional term: see NOTICE
 // All names, results, checks and estimates are invented. No model runs here.
 const panel = [
   ['aster', 'Aster League', 'Asterune', 18, .561, 1, 4],

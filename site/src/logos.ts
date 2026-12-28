@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional term: see NOTICE
 // Unchanged files that Wikimedia Commons marks as public domain for copyright. They remain trademarks.
 export const logos: Record<string, string> = {
   bundesliga: 'Bundesliga_logo.svg',

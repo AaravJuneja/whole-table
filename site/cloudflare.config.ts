@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional term: see NOTICE
 export default {
   worker: {
     name: "whole-table",

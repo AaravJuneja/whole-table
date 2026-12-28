@@ -2587,3 +2587,161 @@ The full fit and all 44 check fits met the sampler limits, so we have a table to
 - **We tested no change between seasons.** The two tables share every match up to 2025/26, and each division's two 90% ranges overlap. The season is also under halfway.
 
 The table is still provisional, because the model failed its league thirds check. The export is [`site/season-2026.json`](site/season-2026.json), SHA-256 `232a3f5a38c97009a68f1e9d923e787f279aafebb792ed36180ca892b358d396`. The full fit used the model at commit `fd9abe7779d0e7d41925a9a1a7451cc9da1a6224`.
+
+### League model against sealed seasons, rule of 29 December 2026
+
+#### Question
+
+Does a model that learns from every European league forecast UEFA matches better than a strong Elo, and better than a simpler model that sees the same matches?
+
+A pass reads: "On these seasons it forecast UEFA matches better than this Elo and this simpler model, and it wasn't clearly worse on our own clubs' matches." **It says nothing about which league is stronger.** Leagues in different countries meet only in UEFA competitions, so a country that raises its game there would look stronger than it is. Whole leagues need the simulations and placement checks below as well.
+
+#### What was already seen
+
+- `clue` below is our weekly forecast model for matches within a league, tested earlier in this file. It uses results, shots where we have them and each club's Elo from the summer.
+- We compared about ten versions of the model on 2004/05 to 2011/12, so the leads below are probably too high. It also led on 2022/23 to 2024/25, seasons we had seen before.
+- We hold files with top-flight and UEFA scores from 2012/13 to 2018/19. This model has never read them. Some English and Spanish results from 2016/17 and results of the five largest leagues from 2017/18 were used in earlier Elo experiments. Thirteen other divisions were scored with weekly `clue` on 27 and 28 December 2026.
+- We don't hold Football-Data.co.uk's files for our nine divisions in these seasons. We download them after this rule is public.
+
+| 2004/05 to 2011/12, log loss averaged over matches, lower is better | Every match, 4,813 | Our clubs, 2,526 | Our leagues against each other, 862 |
+| --- | ---: | ---: | ---: |
+| Candidate | 0.9199 | 0.9267 | 0.9781 |
+| `base` on the same matches | 0.9275 | 0.9360 | 0.9906 |
+| Elo tuned for every match | 0.9345 | 0.9429 | 1.0007 |
+| Elo tuned for our clubs | 0.9445 | 0.9370 | 0.9906 |
+
+#### The model
+
+`research/europe.py`: weekly `clue` on 54 European top flights, the Liechtenstein Cup, the lower divisions we hold, the Champions League and the Europa League.
+
+- **Settings:** twelve, fitted each summer on our nine divisions and every UEFA match, from the four seasons before.
+- **Spread of clubs in each division:** learned from the same four seasons. Both use only matches before 10 June.
+- **UEFA effect of each country,** by the country in our data's club names: shared by its divisions, as large as the fitted UEFA deviation of single clubs, and never part of a league's strength.
+- **Strengths:** refitted every seven days from 1 July, using only matches from earlier days. Weeks before 1 July follow the same grid.
+- **Shots:** where the files have them. In Segunda, the Primeira Liga and the Eredivisie that is only from 2017/18.
+
+#### Opponents, both of which decide
+
+- **`base`:** the simpler weekly model on the same matches, with its own settings fitted on that same network.
+- **Elo with a level for each country's leagues,** from 2000/01, updated daily: home advantage 65, goal-margin weight 1, summer carry-over 0.9. For every match: K 10, UEFA K 20, and all of a UEFA update moves that level. For our clubs and for our leagues against each other: K 15, UEFA K 10, and 85% moves the level. UEFA matches between two clubs of the same country use the league K and move no level. Here Serbia and Montenegro are two countries, so their few meetings use the UEFA K, though we don't score them. Before each season its chances are fitted on all UEFA matches from 2001/02 to the season before. We tuned both versions on the development seasons with hindsight, which favours them there. Elo works through whole seasons in turn, so for a qualifier in the last days of June it may already know league results up to 30 June, which the candidate doesn't.
+
+#### Matches
+
+- Every Champions League and Europa League match of 2012/13 to 2018/19, qualifying included, between clubs of different countries: 4,835, of which 2,694 (56%) involve none of our clubs. 680 are between two of our leagues. A UEFA season starts on 10 June. A club's country is that of the league it plays in. Serbia and Montenegro count as one, because our data still names clubs of both after their old shared league.
+- The result after 90 minutes and stoppage time. A second leg that went to extra time was level over both legs after 90 minutes, so its 90-minute margin follows from the first leg. A single match that went to extra time counts as a draw.
+- **The published match list is final.** It names every match, its date, sides, ground and group, and every match left out, and it was made without scores. Four awarded matches are left out, two of them played to the end. Three matches that were stopped and finished a day later count on the later day. If we later find a match that should have been left out, it stays in and still counts, and we name it next to the result.
+- The frozen source file decides any disagreement about a UEFA score.
+- A club that can't be joined to a league stays in, as an outside club of its country.
+- Only matches with no home side are neutral. A home match moved to another country keeps its home side.
+- Awarded league matches stay as the league files list them.
+
+#### Passing
+
+**Lead** is the opponent's loss minus the candidate's, averaged within each season and then over the seven seasons equally. **Bound** is the lead minus t s / √7, where s is the standard deviation of the seven season leads and t is the 95% point of Student's t with six degrees of freedom, about 1.943. Nothing is rounded before deciding.
+
+| Matches | Lead over Elo | Lead over `base` | Bound, against both |
+| --- | ---: | ---: | ---: |
+| Every match | at least 0.005 | at least 0.0025 | above 0 |
+| Our clubs | above 0 | above 0 | above -0.005 |
+| Our leagues against each other | reported | reported | above -0.010 |
+
+**No clear bias.** For each of our seven countries' top flights, add up points minus forecast (win 1, draw 0.5, loss 0) over its clubs' matches against other countries. Do the same for draws in our clubs' matches. Divide each sum by its standard deviation under the candidate's forecasts. The largest absolute value must be below the 95% point of the same maximum in 20,000 sets of results drawn from those forecasts, seed 2026122810. We publish that limit with the sealed forecasts. Errors shared within a season could raise a sound model's chance of failing from 5% to about 12%.
+
+**League matches.** Before each season, rank the clubs of each division by the candidate's strength from matches before 10 June and split them into thirds, extra clubs in the middle. For each third take points minus forecast per match, pooled over the nine divisions, in weekly forecasts. Here a win is 100 points, a draw 50 and a loss 0. The mean of the seven season values, plus and minus t s / √7, must lie inside -2 to 2 points for all three.
+
+All of these must hold. **Chance of passing the table's conditions together:** about 67% if the true lead is as large as in development, 45% at three quarters, 23% at half and 1% if there is none. The bias check lowers 67% to roughly 62%. Leads varied a lot between only eight development seasons, so these are rough.
+
+**Limits of a pass.** The last row can't rule out league gaps that are wrong by less than about 47 Elo. Domestic cups and the Conference League will enter the ranking but aren't tested here.
+
+**Reported, never decisive:** each season, leaving out each season, forecasts made before the season from matches before 10 June, the leads without the 15 matches moved to another country, `clue` on our divisions alone, and a bias check that treats whole seasons as units by changing their signs in all 128 ways.
+
+#### Order, so that nobody can look first
+
+Every step is a command of `research/sealed.py`, and each one after `list` refuses to run until this file on `main` holds the hash it needs.
+
+1. **Publish** this rule and the code, which is merge commit `40ac45d19e1658cf32f0cdb64037d53d3593d5ba`. We publish any later change to the test's code before the step that uses it. Every command is `OPENBLAS_NUM_THREADS=1 uv run --no-project --with polars==2.2.0 --with-requirements requirements-nuts.txt --python 3.13 python -m research.sealed <step>`, here with Python 3.13.18, NumPy 2.5.5 and SciPy 1.18.1. The match list has the SHA-256 `f727862ac3c6aa4fef1f7412d0bdb0f0a8c254767882f426555d4de030fa6d10`, and the 93 source files we hold have the joint hash `fee88d22e0c617bc30151c0972f0698c902c14beb508054f84a1e7ba92d4dffa` (`list` prints both). The code has reproduced the development table.
+2. **`download`** the nine divisions' files. **`names`** joins club names by fixture dates. It has to open the files, but it shows only names, dates and counts. We publish the full list of names, every match of our nine divisions that is absent, every match in any division's file without a result, and one hash of it all. Those league matches are left out. It stops if a club has no result before January, so that missing results can't change which clubs are in a division. It also stops if one of our nine divisions doesn't have its known number of clubs, so that a missing club can't go unnoticed. A file with no result at all isn't kept. No scored UEFA match may be absent. **Before `prepare`** we may correct how a club's name is spelled or joined, or how a file is read. We then publish the change and its reason, repeat the practice run on 2004/05 to 2011/12, and run `names` again. Settings, matches and limits stay the same. After `prepare`, a wrong join stays in and we name it next to the result.
+3. **`prepare`** checks those published hashes before it reads a score, then checks every input and names a folder after their hash. We publish the hash it prints and the file behind it, `prepared.json`, which lists the hash of every code and input file and holds no scores.
+4. **`forecast`** runs once for each of the seven seasons. It has to read a season's results to forecast its later weeks, but it shows no score, loss or strength. We ran the same steps on 2004/05 to 2011/12 first, and they gave the table above to within 0.0004. We also changed all 9,023 results from December 2011 on, and none of the 1,818 earlier forecasts moved.
+5. **`seal`** checks that the forecasts cover every match exactly once and that every one holds valid chances and the right split into thirds, then adds both Elo versions and the bias limit. We publish one hash covering all forecasts, the limit, the code and the data, the limit itself, and the hash of `research/scoring.py`. We also publish the file behind the first hash, which holds the limit and the hash of every forecast file.
+6. **`score`** runs once, and we publish the result either way.
+
+**If something goes wrong.** A run that is only interrupted continues in the same folder with the same inputs. If a program error stops it after `prepare` and before every forecast is sealed, we may fix it once, publish the change and a new `prepare` hash, and run all seven seasons again in a new folder, keeping the old one. Settings, matches and limits can't change. If a fit still fails, the test ends without a decision and is never repeated on these seasons. Scoring is a separate file outside the seal, so an error there can be fixed and its new hash published, but only if no result was shown. The hashes of the sealed file and of every forecast must stay the same. Once a result file exists, that file is the result.
+
+#### Known-answer simulations
+
+They replace every result on the real 2020/21 to 2024/25 schedule with an invented one, then run the whole comparison. Home advantage, draws, the newcomer effect and the effect of past Elo are centred on fitted values. First-season league levels have a standard deviation of 100 Elo. Settings are as uncertain as in the real fit, and the comparison's ranges allow for that: it is run at eight settings drawn around the fitted ones and the draws are pooled. Each simulated fit starts its search from the real fitted settings, where a real fit starts from zero. The rule for stopping is the same. **Ranges and claims must hold both with the fitted UEFA effect and with it set to 50 Elo:** a range runs from the lower of the two lower ends to the higher of the two upper ends. The code is `research/worlds.py`. A pilot on other seeds comes first, and we publish its result and then one hash of the final code, the input, a new seed and the numbers of worlds. The program refuses to run a counted world before that.
+
+**We widened the ranges after a poor pilot.** In the last twelve pilot worlds of scenarios 1 and 2, the 90% ranges covered only 85%. We then let the settings vary and made ranges hold with both UEFA effects. If the new pilot changes the method, we publish the change and run another pilot on a new seed. Once the first counted world starts, nothing changes, and the counted worlds are run once. The limits below never change.
+
+1. **The method is right,** 200 worlds, apart from its own shortcut for matches without shots: the worlds add the shot noise exactly, and the fit approximates it.
+2. **Several things wrong at once,** 200 worlds: stronger clubs enter Europe, club spreads are 0.7 to 1.4 times the usual, and one league's newcomers are 75 Elo better or worse than expected.
+3. **English clubs play 50 Elo better in UEFA matches only,** 100 worlds, reported.
+
+For 1 and 2, each judged separately:
+
+- **Coverage:** average the nine divisions' coverage of the 90% ranges in each world. The mean over worlds minus 1.645 standard errors is at least 85%.
+- **Floor:** every division and every pair is covered in at least 80% of worlds.
+- **Wrong claims:** W is the number of "clearly stronger" claims that point the wrong way on pairs truly within 50 Elo, and N is the number of such pairs, claimed or not. W/N plus 1.645 standard errors, clustered by world, is at most 5%. If W is zero, also when there are no such pairs, 3 divided by the number of finished worlds takes the place of that sum.
+- **Failures:** at most 1% of the planned worlds fail or are missing. They count as not covered and are never replaced. Their pairs can't enter W or N, because they hold no claims. We publish the reason for each. A finished world is one that ran without an error. Before showing any result, the program closes the run and records the hash of every finished world. After that no world can be added or changed. The files of single worlds can be opened before that, but the plan, the seed and the limits are already public by then. If every world fails, the scenario fails.
+
+If 1 or 2 fails, the provisional tables stay and we publish the failure.
+
+#### Before a league is placed
+
+- **"Clearly stronger"** needs at least 95.5% of model runs, both with the fitted UEFA effect and with it set to 50 Elo.
+- Starting-strength, evidence-removal, second-tier and full-sampling checks are needed too. **Their exact limits will be published before any new ranking is fitted. Until then the new model places no division.** The provisional tables on the site use the older model.
+
+If everything passes, the new comparison replaces the provisional ones and stays "experimental". If the sealed test, the simulations or the placement checks fail, the provisional tables stay and we publish the failure.
+
+#### Sealed test, names published 29 December 2026
+
+`download` fetched all 63 files, nine divisions over seven seasons, each with its known number of clubs. `names` joined 1,710 club names from fixture dates. The full list and the matches without a result are in [`research/sealed-names.json`](research/sealed-names.json), and its hash is `1ed35a409dc78e0b5150aef06b4f1a2611de4f4d090d73a2b77cf2cb424c79d0`.
+
+- **Absent matches of our nine divisions:** none.
+- **Matches without a result:** two, both in Greece: Niki Volos v OFI in 2014/15 and Panathinaikos v Olympiakos in 2018/19.
+- **Names checked by hand:** the 16 joins whose two names look least alike are all the same club or its successor. One club was joined to two names, Oftasspor and its later name Hacettepespor.
+- **One name, two clubs:** Football-Data.co.uk calls both Excelsior Mouscron, dissolved in 2009, and the later Royal Excel Mouscron "Mouscron". We leave this as it is.
+
+No spelling or code changed, and no score was shown.
+
+#### Sealed test, inputs locked 29 December 2026
+
+`prepare` gave `35b6460912b1184606cecfe1dc01a99cc0250acaf4c8b0d9dec3e5aafef9444c`, the SHA-256 of [`research/sealed-prepared.json`](research/sealed-prepared.json). That file lists the hash of the code and data and holds no scores. The code is the same as in the practice run. From here a wrong club name stays in, and only a program error can be fixed, once.
+
+#### Sealed test, forecasts locked 29 December 2026
+
+All seven seasons ran without an error or a restart. `seal` gave `7487286f0b7e78ba7a4655284522c2876aa9f4f8e4df22411039a412630144f3`, the SHA-256 of [`research/sealed-locked.json`](research/sealed-locked.json). That file holds the hash of every forecast file, both Elo versions and the bias limit.
+
+- **Bias limit:** 2.7210046303605147 standard deviations, for the largest of the country and draw gaps.
+- **Scoring code:** `research/scoring.py`, `e87a3668b43dff40e4d9bbe199a5e65ecd51fac91981380e4e82df2c1dd69177`.
+
+No score has been shown. `score` runs next, once, and we publish the result either way.
+
+#### Sealed test result, 29 December 2026
+
+**The new league model passed every condition.** `score` ran once, on 4,835 UEFA matches from 2012/13 to 2018/19 that it had never been scored on. The full output is in [`research/sealed-result.json`](research/sealed-result.json), and its hash is `d75cf67f09bfd51c39b86dbf642e65c27e49cff8865397363d9e3e02b125f29c`. The code and forecasts match the hashes published before.
+
+| Log loss averaged over matches, lower is better | Every match, 4,835 | Our clubs, 2,141 | Our leagues against each other, 680 |
+| --- | ---: | ---: | ---: |
+| New model | **0.9426** | **0.9416** | 0.9741 |
+| Wide `base` | 0.9492 | 0.9451 | 0.9818 |
+| Elo tuned for every match | 0.9571 | 0.9579 | 1.0023 |
+| Elo tuned for our clubs | 0.9544 | 0.9492 | 0.9883 |
+
+| Lead, averaged over the seven seasons | Opponent | Lead | Lower bound | Needed | Seasons ahead |
+| --- | --- | ---: | ---: | --- | ---: |
+| Every match | Elo | 0.01452 | 0.01164 | lead 0.005, bound above 0 | 7 of 7 |
+| Every match | `base` | 0.00651 | 0.00389 | lead 0.0025, bound above 0 | 7 of 7 |
+| Our clubs | Elo | 0.00758 | 0.00108 | lead above 0, bound above -0.005 | 6 of 7 |
+| Our clubs | `base` | 0.00362 | 0.00017 | lead above 0, bound above -0.005 | 5 of 7 |
+| Our leagues against each other | Elo | 0.01388 | -0.00074 | bound above -0.01 | 6 of 7 |
+| Our leagues against each other | `base` | 0.00739 | -0.00098 | bound above -0.01 | 6 of 7 |
+
+- **No sign of bias towards a country.** The largest of the country and draw gaps is 0.51 standard deviations, for Dutch clubs. The sealed limit was 2.72.
+- **Strong, middle and weak clubs inside the leagues:** points minus forecast is -0.17, -0.21 and +0.43 percentage points per match. The widest bound is 0.83 and the limit was 2. The older July model failed this check on other seasons, and that result stands.
+- **Matches moved to another country** don't explain the lead. Without them every lead stays within 0.0004.
+
+**What it doesn't show.** The last group is the smallest and the closest to our question. There the model is ahead on average, but the lower bounds are just under zero, so these seasons alone don't settle that lead. The rule only asked that it isn't clearly worse. `narrow`, our earlier weekly model with fewer divisions and without the new changes, was reported and never part of the rule. It did slightly better on that group, 0.9735, and worse on the other two. The test is about match forecasts. It places no league.
+
+**Next.** The known-answer simulations and the placement checks still have to pass. Until then the provisional tables stay. These seven seasons are now used and won't be scored again.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional term: see NOTICE
 // UEFA's five-season country ranking at the end of each season, or at `asOf` while one is being played.
 // Read from uefa.com on 28 December 2026. The model never sees these.
 interface Ranking { asOf?: string; places: Record<string, [position: number, points: number]> }

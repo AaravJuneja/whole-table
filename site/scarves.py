@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Additional term: see NOTICE
+
 """Knit one scarf per league. optimize.py turns them into the files in public/."""
 from math import cos, pi, sin
 from pathlib import Path
