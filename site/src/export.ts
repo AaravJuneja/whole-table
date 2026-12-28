@@ -84,7 +84,7 @@ const provisional = object({commit: text, draws: positive,
 
 const day = z.iso.datetime({precision: -1});
 const predictions = object({updated: day, goal: positive, counted: count, missed: count,
-  matches: z.array(object({league: id, date, time: z.string().regex(/^\d\d:\d\d$/), batch: positive, home: text, away: text,
+  matches: z.array(object({league: id, date, time: z.string().regex(/^\d\d:\d\d$/).optional(), batch: positive, home: text, away: text,
     chances: z.tuple([share, share, share]).refine(p => Math.abs(p[0] + p[1] + p[2] - 1) < 1e-6, 'Chances must add up to 1'),
     outcome: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional()}))});
 

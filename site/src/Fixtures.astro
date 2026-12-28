@@ -41,7 +41,7 @@ function percentages(chances: number[]) {
         return <tr>
           <th scope="row">
             <div class="match">
-              <time>{m.time}</time>
+              {m.time ? <time>{m.time}</time> : <span>TBC</span>}
               <span>{m.home} <span class="v">v</span> {m.away}</span>
               <svg class="chances" width="100%" height="12" aria-hidden="true">
                 <rect width={`${values[0]}%`} height="100%" />

@@ -49,6 +49,7 @@ MOVED = 7
 START = '2027-01-01T00:00Z'
 SIZE, MINIMUM, COVERAGE = 8000, .0005, .9
 SETTLED = timedelta(days=30)
+UNTIMED = '?'  # ends the kickoff of a result listed without a time
 LIMITS = dict(weak=2., middle=2., strong=2., draws=1.5)
 
 
@@ -94,7 +95,7 @@ def results(data, div, year):
             raise ValueError(f'Invalid match in {div} {year}, row {line}')
         seen.add((day, home))
         ratio = float(np.log((shots[0] + .5) / (shots[1] + .5))) if shots and sum(shots) else None
-        rows.append(([day.isoformat(), div, home, away], max(-3, min(3, goals[0] - goals[1])), ratio, stamp(kickoff(day, cell('Time')))))
+        rows.append(([day.isoformat(), div, home, away], max(-3, min(3, goals[0] - goals[1])), ratio, stamp(kickoff(day, cell('Time'))) + ('' if cell('Time') else UNTIMED)))
     return rows
 
 
@@ -365,7 +366,7 @@ def signed_at(path, bundle=None):
     found = subprocess.run(['gh', 'attestation', 'verify', str(path), '--repo', REPO, '--source-ref', 'refs/heads/forecasts',
                             '--signer-workflow', f'{REPO}/.github/workflows/sign.yml', '--format', 'json', *(['--bundle', str(bundle)] if bundle else [])],
                            check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60).stdout
-    times = [t['timestamp'] for a in json.loads(found) for t in a['verificationResult']['verifiedTimestamps']]
+    times = [t['timestamp'] for a in json.loads(found) for t in a['verificationResult']['verifiedTimestamps'] if t['type'] == 'Tlog']
     return min(datetime.fromisoformat(t).astimezone(timezone.utc) for t in times)
 
 
@@ -384,7 +385,7 @@ def ledger(batches, signed, played, start=START):
     for (day, div, home, away), margin, _, began in sorted(played, key=lambda r: (r[3], r[0][1:])):
         if began < start:
             continue
-        found = [offer for offer in offers[div] if covers(offer[1], home, away, date.fromisoformat(day))
+        found = [offer for offer in offers[div] if not began.endswith(UNTIMED) and covers(offer[1], home, away, date.fromisoformat(day))
                  and offer[0] + SIGNED <= min(moment_of(began), moment_of(offer[1]['kickoff']))]
         if found:
             offers[div].remove(found[0])  # one forecast, one result
@@ -394,7 +395,7 @@ def ledger(batches, signed, played, start=START):
 
 
 def interval(values, weeks, level):
-    """Mean and half-width. The variance is the larger of weekly clusters and the same with four weeks of carry-over."""
+    """Mean and half-width, which is infinite with fewer than two weeks. The variance is the larger of weekly clusters and the same with four weeks of carry-over."""
     values, weeks = np.asarray(values, float), np.asarray(weeks)
     if len(set(weeks)) < 2:
         return float(values.mean()) if len(values) else 0., float('inf')
@@ -403,6 +404,10 @@ def interval(values, weeks, level):
     carried = square + 2 * sum((1 - lag / 5) * (sums[lag:] @ sums[:-lag]) for lag in range(1, 5) if lag < len(sums))
     error = np.sqrt(max(clusters / (clusters - 1) * square, carried)) / len(values)
     return float(values.mean()), float(student.ppf(level, clusters - 1) * error)
+
+
+def finite(value):
+    return value if np.isfinite(value) else None
 
 
 def judge(rows):
@@ -416,13 +421,13 @@ def judge(rows):
     report = dict(matches=len(rows), coverage=float(have.mean()), against={}, calibration={})
     for name in ('elo', 'base'):
         mean, half = interval(loss[name] - loss['clue'], weeks, .95)
-        report['against'][name] = dict(lead=mean, lower=mean - half, passed=bool(mean >= MINIMUM and mean - half > 0))
+        report['against'][name] = dict(lead=mean, lower=finite(mean - half), passed=bool(mean >= MINIMUM and mean - half > 0))
     share = p['clue'][have, 0] + p['clue'][have, 1] / 2
     points, index = 1 - y[have] / 2, np.argsort(share, kind='stable')
     for name, part in zip(('weak', 'middle', 'strong'), np.array_split(index, 3), strict=True):
         report['calibration'][name] = interval(100 * (points - share)[part], weeks[have][part], .95)
     report['calibration']['draws'] = interval(100 * (p['clue'][have, 1] - (y[have] == 1)), weeks[have], .95)
-    report['calibration'] = {n: dict(error=m, low=m - h, high=m + h, failed=bool(abs(m) - h > LIMITS[n]))
+    report['calibration'] = {n: dict(error=m, low=finite(m - h), high=finite(m + h), failed=bool(abs(m) - h > LIMITS[n]))
                              for n, (m, h) in report['calibration'].items()}
     report['passed'] = (len(rows) == SIZE and report['coverage'] >= COVERAGE and all(a['passed'] for a in report['against'].values())
                         and not any(c['failed'] for c in report['calibration'].values()))
@@ -432,7 +437,7 @@ def judge(rows):
 def cohort(played, now):
     """The first matches that count, once the last of them is old enough for its result to be settled."""
     rows = sorted((r for r in played if r[3] >= START), key=lambda r: (r[3], r[0][1:]))[:SIZE]
-    if len(rows) < SIZE or moment_of(rows[-1][3]) > now - SETTLED:
+    if len(rows) < SIZE or moment_of(rows[-1][3].removesuffix(UNTIMED)) > now - SETTLED:
         raise ValueError(f'Too early to decide: {len(rows)} of {SIZE} matches')
     return rows
 

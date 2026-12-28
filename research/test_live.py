@@ -117,6 +117,12 @@ class RecordTests(unittest.TestCase):
         self.assertIsNone(first(signed + timedelta(hours=2), '2027-01-09', '2027-01-09T15:00Z'))
 
 
+    def test_a_result_without_a_kickoff_time_is_a_miss(self):
+        table = b'Div,Date,Time,HomeTeam,AwayTeam,FTHG,FTAG,HS,AS\nE2,02/01/2027,,A,B,1,0,5,3\nE2,02/01/2027,15:00,C,D,1,0,5,3\n'
+        forecasts = [game('2027-01-02') | {n: [.4, .3, .3] for n in live.NAMES} | dict(home=f'ENG:{a}', away=f'ENG:{b}') for a, b in ('AB', 'CD')]
+        rows = live.ledger([dict(matches=forecasts)], [datetime(2027, 1, 1, tzinfo=timezone.utc)], live.results(table, 'E2', 2026))
+        self.assertEqual([(r['home'], r['forecast'] is not None) for r in rows], [('ENG:A', False), ('ENG:C', True)])
+
     def test_one_forecast_counts_for_one_result(self):
         forecast = game('2027-01-05') | {n: [.4, .3, .3] for n in live.NAMES}
         played = [[[day, 'E2', 'ENG:A', 'ENG:B'], 1, None, f'{day}T15:00Z'] for day in ('2027-01-06', '2027-01-11')]
@@ -162,7 +168,9 @@ class JudgeTests(unittest.TestCase):
         self.assertTrue(many['against']['elo']['passed'] and not many['passed'])
 
     def test_no_forecasts_at_all_is_a_failure(self):
-        self.assertFalse(live.judge(self.rows(1, .6, live.SIZE))['passed'])
+        report = live.judge(self.rows(1, .6, live.SIZE))
+        self.assertFalse(report['passed'])
+        self.assertIsNone(json.loads(live.text(report))['calibration']['draws']['low'])
 
     def test_a_clear_bias_fails(self):
         rows = self.rows(1, .6)
