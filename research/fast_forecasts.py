@@ -5,7 +5,6 @@ from datetime import date
 
 import numpy as np
 from scipy import sparse
-from scipy.linalg import solve_triangular
 from scipy.sparse.linalg import splu, spsolve_triangular
 from scipy.special import expit, log_expit
 
@@ -32,7 +31,7 @@ class Precision:
     @staticmethod
     def _factor(hessian, ordering):
         try:
-            factor = splu(hessian, permc_spec=ordering, diag_pivot_thresh=0)
+            factor = splu(hessian, permc_spec=ordering, diag_pivot_thresh=0, options=dict(SymmetricMode=True))
         except RuntimeError as error:
             raise ArithmeticError(str(error)) from error
         if not np.array_equal(factor.perm_r, factor.perm_c):
@@ -74,80 +73,6 @@ class Precision:
             raise ArithmeticError('Invalid gap variance')
         return variance
 
-    def selected_inverse(self):
-        return SelectedInverse(self)
-
-
-def _positions(keys, requested):
-    index = np.searchsorted(keys, requested)
-    return np.where(keys[np.minimum(index, len(keys)-1)] == requested, index, len(keys))
-
-
-class SelectedInverse:
-    """Compute only inverse entries on the filled lower triangle of the precision."""
-
-    def __init__(self, precision):
-        self.precision = precision
-        self.inverse_order = np.argsort(precision.order)
-        diagonal, lower = precision.diagonal, precision.factor.L
-        lower.sort_indices()
-        rows, starts, entries = lower.indices, lower.indptr, lower.data
-        n = len(diagonal)
-        self.keys = np.repeat(np.arange(n, dtype=np.int64), np.diff(starts)) * n + rows
-        self.values = np.full(len(rows) + 1, np.nan)
-        end = n
-        while end:
-            start = end - 1
-            # A supernode has identical support below its dense diagonal block.
-            while start and np.array_equal(rows[starts[start-1]+1:starts[start]], rows[starts[start]:starts[start+1]]):
-                start -= 1
-            group = np.arange(start, end)
-            tail = rows[starts[end-1]+1:starts[end]].astype(np.int64)
-            tail_positions = starts[group+1] - len(tail) + np.arange(len(tail))[:, None]
-            coupling = entries[tail_positions]
-            if start == end - 1:
-                direct = np.array([[1 / diagonal[start]]])
-            else:
-                local = lower[:, start:end][start:end, :].toarray()
-                inv = solve_triangular(local, np.eye(len(group)), lower=True, unit_diagonal=True)
-                coupling = coupling @ inv
-                direct = (inv.T / diagonal[start:end]) @ inv
-            row, col = np.tril_indices(len(tail))
-            trailing = np.empty((len(tail), len(tail)))
-            trailing[row, col] = trailing[col, row] = self.values[_positions(self.keys, tail[col]*n + tail[row])]
-            # The block Takahashi recursion is the block inverse formula applied in reverse order.
-            off_diagonal = -(trailing @ coupling)
-            block = direct - coupling.T @ off_diagonal
-            row, col = np.tril_indices(len(group))
-            self.values[starts[group[col]] + row-col] = block[row, col]
-            self.values[tail_positions] = off_diagonal
-            end = start
-
-    def row_variances(self, design):
-        """Evaluate sparse rows, solving any that need entries outside the inverse subset."""
-        design = sparse.csr_matrix(design)
-        n = design.shape[1]
-        if n != len(self.inverse_order):
-            raise ValueError('Design and precision have different numbers of columns')
-        variance = np.zeros(design.shape[0])
-        missing = []
-        for i in range(len(variance)):
-            part = slice(design.indptr[i], design.indptr[i+1])
-            indices = self.inverse_order[design.indices[part]].astype(np.int64)
-            coefficients = design.data[part]
-            # The inverse gather is quadratic in row width.
-            if len(indices) > 32:
-                missing.append(i)
-                continue
-            left, right = indices[:, None], indices[None, :]
-            block = self.values[_positions(self.keys, np.minimum(left, right)*n + np.maximum(left, right))]
-            variance[i] = coefficients @ block @ coefficients
-            if not np.isfinite(variance[i]) or variance[i] < 0:
-                missing.append(i)
-        if missing:
-            variance[missing] = self.precision.row_variances(design[missing])
-        return variance
-
 
 class Ordering:
     """Cache SuperLU's column order and CSC entry positions for one sparsity pattern."""
@@ -161,7 +86,10 @@ class Ordering:
                 and np.array_equal(self.pattern[1], hessian.indptr)
                 and np.array_equal(self.pattern[2], hessian.indices)):
             permuted = sparse.csc_matrix((hessian.data[self.positions], self.indices, self.indptr), shape=hessian.shape)
-            return Precision._factor(permuted, 'NATURAL'), self.order, self.inverse
+            factor = Precision._factor(permuted, 'NATURAL')
+            # The triangular variance routines need L in the cached coordinate order.
+            if np.array_equal(factor.perm_c, np.arange(hessian.shape[0])):
+                return factor, self.order, self.inverse
 
         factor = Precision._factor(hessian, 'MMD_AT_PLUS_A')
         self.pattern = hessian.shape, hessian.indptr.copy(), hessian.indices.copy()
@@ -225,7 +153,7 @@ def conditional(net, x, start=None, *, ordering=None):
 
 
 def learn_spreads(rows, membership, year, tiers, x, countries=True):
-    """Run the existing spread updates using one inverse subset per EM iteration."""
+    """Run the existing spread updates with forward solves for each division's variances."""
     train = [r for r in rows if r[0].season < year and r[0].day < date(year, 6, 10)]
     net = Europe(train, [], membership, year, tiers, countries=countries)
     ordering = Ordering()
@@ -236,10 +164,10 @@ def learn_spreads(rows, membership, year, tiers, x, countries=True):
     for _ in range(STEPS):
         start, _, _, factor = factorized_conditional(net, x, start, ordering=ordering)
         a, mean, scale = net.prior(x)
-        inverse, found = factor.selected_inverse(), {}
+        found = {}
         for division, indices in clubs.items():
             part = a[indices]
-            size = (part @ start - mean[indices])**2 + inverse.row_variances(part)
+            size = (part @ start - mean[indices])**2 + factor.row_variances(part)
             size /= (scale[indices] / net.spreads.get(division, 1.))**2
             found[division] = float(np.sqrt((STRENGTH + size.sum()) / (STRENGTH + len(indices))))
         net.spreads = found
