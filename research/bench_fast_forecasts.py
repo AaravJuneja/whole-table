@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Additional term: see NOTICE
 """Compare the existing three-stage forecast with the experimental method on development data."""
 
 import argparse

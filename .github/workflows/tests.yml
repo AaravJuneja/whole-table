@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   model:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     env:
       JAX_PLATFORMS: cpu
@@ -25,11 +25,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install SuiteSparse headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsuitesparse-dev
+          dpkg-query -W libsuitesparse-dev
       - name: Run the model and research tests
         run: |
           sed 's/\[cuda12\]//' requirements-nuts.txt > "$RUNNER_TEMP/requirements.txt"
           uv run --python 3.13 --with-requirements "$RUNNER_TEMP/requirements.txt" \
-            python -m unittest model/test_*.py research/test_*.py
+            python -m unittest model/test_*.py
+          uv run --python 3.13 --with-requirements "$RUNNER_TEMP/requirements.txt" \
+            --with-requirements requirements-fast-forecasts.txt \
+            python -m unittest research/test_*.py
 
   site:
     runs-on: ubuntu-latest
