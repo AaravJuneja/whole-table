@@ -9,10 +9,11 @@ Football-Data.co.uk later confirms or corrects every one of them.
 """
 
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 import json
 from pathlib import Path
 import re
+from typing import NamedTuple
 
 from research import live
 
@@ -28,6 +29,14 @@ UNCHANGED = timedelta(hours=6)
 OVER = timedelta(hours=2)  # from kickoff to full time, with room for long stoppages
 RECORD = 'win', 'draw', 'loss', 'gf', 'ga'
 SCORE = re.compile(r'(?<!\d)(\d{1,2})\s*(?:[–−-]|&ndash;)\s*(\d{1,2})(?!\d)')
+
+
+class Box(NamedTuple):
+    day: object
+    score: tuple | None
+    extra: bool
+    ground: str
+    stage: str
 
 
 def names(source):
@@ -60,6 +69,71 @@ def read_page(text, clubs):
         for field, code, value in re.findall(r'\|\s*(win|draw|loss|gf|ga)_([^_\s=|]+)\s*=\s*(\d+)', block):
             table[key(code)][field] = int(value)
     return scores, dict(table)
+
+
+def read_boxes(text, clubs, outsiders=False):
+    """UEFA and cup matches by (home, away). In a cup, `outsiders` skips the matches of clubs we don't rank."""
+    text = re.sub(r'<!--.*?-->|<ref[^>]*/>|<ref.*?</ref>', '', text, flags=re.S)
+    boxes = {}
+    for start in re.finditer(r'\{\{\s*(?:#invoke:\s*)?football box[^|\n]*', text, flags=re.I):
+        fields = {}
+        for line in text[start.end():].split('\n'):
+            if line.startswith('}}'):
+                break
+            for name, value in re.findall(r'^\s*(?:main)?\s*\|\s*(\w+)\s*=\s*(.*)', line):
+                fields.setdefault(name, value.strip())
+        links = [re.search(r'\[\[(?!File:|Image:)([^\]|#]+)', fields.get(side, '')) for side in ('team1', 'team2')]
+        found = [link and link[1].strip().replace('_', ' ') for link in links]
+        if not all(name in clubs for name in found):
+            if outsiders:
+                continue
+            raise ValueError(f'Unknown club on Wikipedia: {found}')
+        heading = re.findall(r'^=+\s*(.*?)\s*=+\s*$', text[:start.start()], flags=re.M)
+        score = SCORE.search(fields.get('score', ''))
+        box = Box(day_of(fields.get('date', '')), score and tuple(map(int, score.groups())),
+                  bool(fields.get('aet')) or 'a.e.t' in fields.get('score', ''), plain(fields.get('stadium', '')), heading[-1] if heading else '')
+        pair = tuple(clubs[name] for name in found)
+        if pair[0] == pair[1] or boxes.setdefault(pair, box) != box:
+            raise ValueError(f'Impossible or conflicting match: {found}')
+    return boxes
+
+
+def day_of(text):
+    """The date in a match box, or None while a match has no day."""
+    if found := re.search(r'\{\{\s*start date\s*\|(\d+)\|(\d+)\|(\d+)', text, flags=re.I):
+        return datetime(*map(int, found.groups())).date()
+    found = re.search(r'\d{1,2} [A-Z][a-z]+ \d{4}', text)
+    return datetime.strptime(found[0], '%d %B %Y').date() if found else None
+
+
+def plain(text):
+    """The page a link opens, or the text itself."""
+    return (re.search(r'\[\[([^\]|#]+)', text) or [None, text])[1].strip()
+
+
+def grounds(boxes, venues):
+    """What kind of venue each club's grounds have been, from the matches already checked."""
+    return {(pair[0], boxes[pair].ground): venue for pair, venue in venues.items() if pair in boxes and boxes[pair].ground}
+
+
+def ready(boxes, known, now):
+    """Split finished matches into (score, venue) by pair and those a person must look at, each with the reason.
+
+    `known` holds the grounds for UEFA matches. Cup matches pass None, because only their finals are on neutral ground."""
+    usable, look = {}, {}
+    for pair, box in boxes.items():
+        if not box.score or not box.day or live.end_of(box.day) > now:
+            continue
+        venue = 'nominal' if known is None else known.get((pair[0], box.ground))
+        if box.extra:
+            look[pair] = 'extra time'  # the score isn't the one after 90 minutes
+        elif box.stage.strip("'").lower().startswith('final'):
+            look[pair] = 'final'
+        elif not venue:
+            look[pair] = 'new ground'
+        else:
+            usable[pair] = box.score, venue
+    return usable, look
 
 
 def read_second(matches, clubs):
