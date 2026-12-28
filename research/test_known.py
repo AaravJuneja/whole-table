@@ -85,6 +85,15 @@ class KnownTests(unittest.TestCase):
             return (strength[:, 0] - strength[:, 2]).std()
         self.assertGreater(spread(True), 1.2 * spread(False))
 
+    def test_a_fixed_effect_replaces_the_fitted_one(self):
+        fitted = np.exp(known.Europe(self.rows, [], known.members(self.rows), 2003, TIERS).settings(self.x)[4])
+        def spread(effect):
+            _, strength, spreads = known.compare(self.rows, OURS, TIERS, self.x, np.random.default_rng(1), draws=1000, spreads={'A1': .8}, effect=effect)
+            self.assertEqual(spreads, {'A1': .8})
+            return (strength[:, 0] - strength[:, 2]).std()
+        self.assertAlmostEqual(spread(None), spread(fitted))
+        self.assertGreater(spread(2.), 1.2 * spread(fitted))
+
     def test_settings_come_from_our_leagues_and_the_comparison_uses_what_was_learned(self):
         ours, seen = ('A1', 'B1'), {}
         def settings(net, start, curvature):

@@ -66,11 +66,12 @@ def figures(rows, ours, tiers, rng, start=None, curvature=None, countries=True, 
     return share, means, x, spreads
 
 
-def compare(rows, ours, tiers, x, rng, countries=True, draws=2000):
-    """The same at given settings."""
+def compare(rows, ours, tiers, x, rng, countries=True, draws=2000, spreads=None, effect=None):
+    """The same at given settings. Reported claims must also hold with a larger `effect`, and `spreads` saves learning them again."""
     year = max(f.season for f, *_ in rows)
     net = Europe(rows, [], members(rows), year, tiers, countries=countries)
-    net.spreads = learn_spreads(rows, members(rows), year, tiers, x, countries)
+    net.effect = effect
+    net.spreads = learn_spreads(rows, members(rows), year, tiers, x, countries) if spreads is None else dict(spreads)
     state, precision, _ = conditional(net, x)
     a, sizes = places(net, ours)
     cover = a @ splu(precision.tocsc()).solve(a.T)
