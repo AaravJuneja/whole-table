@@ -32,10 +32,16 @@ A win counts as one point, a draw as half and a loss as zero, so 50% is an even 
 - **Uncertainty stays visible.** Each division gets a range of possible ranks. We only call one stronger when the evidence is clear.
 - **Checks come first.** We write down the limits before scoring forecasts, then publish what happened, including the failures.
 
-On 508 matches between divisions from 2022/23 to 2024/25, the forecasts scored better than Elo ratings. They [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026) because clubs in the top third of their division did better than forecast. A [newer model that updates every week](research/README.md) has done better:
+## Where it stands
 
-- **Inside leagues:** it passed [its one-time test](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches. It now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch.
-- **Between leagues:** a version that also uses European matches passed [another one-time test](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 UEFA matches. It still has to pass simulations and placement checks before it can replace the table above.
+**The ranking above is provisional.** On 508 matches between divisions from 2022/23 to 2024/25, the model's forecasts scored better than Elo ratings. In league matches, they [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026): clubs in the top third of their division did better than forecast. Our rule said not to publish a ranking after that. We [show it anyway](EXPERIMENTS.md#provisional-ranking-27-december-2026), marked provisional, because it's the best comparison we have.
+
+**A newer model may replace it.** It updates every week and has passed two one-time tests on past seasons:
+
+- **League matches:** it [beat Elo and a simpler model](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches. The same kind of model now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch. That has its own test, which counts matches from 1 January 2027.
+- **European matches:** a version that also learns from these [beat Elo and a simpler model](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 of them. That doesn't show which league is stronger.
+
+Before it can rank leagues, it has to find the right answer in simulated seasons and pass checks on each league's place. [PLAN.md](PLAN.md) has the next steps.
 
 ## The posters
 

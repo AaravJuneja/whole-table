@@ -1,6 +1,6 @@
 # Free stack and hosting research
 
-Public documentation checked **14 December 2026**, with the Cloudflare and GitHub Pages limits rechecked on **25 December**. The project's hosting constraint is **no billing**: a free path that can be used without adding a payment method or activating a paid plan, and quotas that restrict use rather than charge. This is a capability comparison. The [direction for the first release](#direction-for-the-first-release) was added on 22 December. The site has been live at [league.squeakyfiddlepro.me](https://league.squeakyfiddlepro.me/) since 26 December.
+The site has been live at [league.squeakyfiddlepro.me](https://league.squeakyfiddlepro.me/) since 26 December 2026, on Cloudflare's Free plan. The [first section](#direction-for-the-first-release) describes that setup. The rest compares the free options we looked at, checked on **14 December 2026**, with the Cloudflare and GitHub Pages limits rechecked on **25 December**. Our rule is **no billing**: no payment method, no paid plan, and quotas that restrict use rather than charge.
 
 ## Direction for the first release
 
@@ -15,7 +15,7 @@ Use **Cloudflare Workers with static files and one small Worker**, on the Free p
 - **Updates:** [GitHub Actions](#scheduled-match-results) refreshes the OpenLigaDB snapshots. A job on our laptop checks for new match forecasts every hour and republishes the site when they change. If the laptop is off, the site stays up with its last forecasts. Rankings change only after a new fit and its checks.
 - **HTTPS only:** Cloudflare's Always Use HTTPS setting has been on for the whole domain since 26 December 2026. Every host already answered over HTTPS before the change.
 - **No added scripts:** the domain's bot protection adds a script to HTML pages. `no-transform` in the site's [`Cache-Control` header](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/#if-your-origin-sends-a-no-transform-header) keeps it off this site without changing the rest of the domain. After each deployment, compare the served pages with the build.
-- **Before the first deployment:** recheck the current limits, confirm that the account still has no paid plan, and link to the [public problem report](https://github.com/AaravJuneja/whole-table/issues/new?template=report-a-problem.yml).
+- **Before adding traffic or a new service:** recheck the current limits and confirm that the account still has no paid plan.
 
 GitHub Pages is the fallback. On the Free plan it needs a public repository, and it does not document a way to set these response headers.
 
@@ -27,7 +27,7 @@ The separate branch carries 2026/27 OpenLigaDB data under ODbL 1.0. Its coverage
 
 ### Proof of forecast time
 
-**In use since 28 December 2026.** Each batch on the [`forecasts`](https://github.com/AaravJuneja/whole-table/tree/forecasts) branch is signed, and only the public log's time proves when. The [rule](EXPERIMENTS.md#forecasts-before-kickoff-rule-of-28-december-2026) has the details. The options below are what we compared first.
+**In use since 27 December 2026 (UTC).** A GitHub workflow signs each batch on the [`forecasts`](https://github.com/AaravJuneja/whole-table/tree/forecasts) branch, and [Sigstore's](https://www.sigstore.dev) public log records the time. Only that time counts, as the [rule](EXPERIMENTS.md#forecasts-before-kickoff-rule-of-28-december-2026) explains. The paragraph below is our earlier plan, which we didn't use.
 
 Git commit dates can be set by the author, so they do not prove when a forecast was made. Attach each forecast file to a draft GitHub [immutable release](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases), and publish it before kickoff. Its files and tag cannot change after that. Keep GitHub's `published_at` time and the file's digest. [OpenTimestamps](https://opentimestamps.org/) can add free supporting evidence that does not rely on GitHub: it records a file's fingerprint in the Bitcoin blockchain, usually within hours. A stamp still pending at kickoff proves nothing about the time, so stamp early. Try both with invented fixtures first. A forecast that misses its deadline counts as missed, not late.
 

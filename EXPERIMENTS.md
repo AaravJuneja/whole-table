@@ -1,15 +1,16 @@
 # Offline ranking experiments
 
-These are research diagnostics. The [pilot inventory](PILOT.md) records what the inputs cover, and [METHODOLOGY.md](METHODOLOGY.md) describes the broader evaluation. Entries are in order and stay as they were written, so older ones can describe plans that later changed. Where things stand:
+This is the full record of our plans, tests and results, roughly in date order. Older entries can describe plans that later changed, and corrections are noted. The [pilot inventory](PILOT.md) records what the inputs cover, and [METHODOLOGY.md](METHODOLOGY.md) describes the method. Where things stand:
 
 | Test | Result |
 | --- | --- |
-| [Release check of the registered model](#result-the-release-check-failed-26-december-2026) | Failed, so its [rankings](#provisional-ranking-27-december-2026) are provisional |
-| [July forecasts of the newer model](#july-confirmation-result-of-27-december-2026) | Failed |
-| [Weekly forecasts inside leagues](#result-passed-28-december-2026) | Passed |
-| [Weekly forecasts of UEFA matches](#sealed-test-result-29-december-2026) | Passed |
-| [Simulations and placement checks for the newer model](#league-model-against-sealed-seasons-rule-of-29-december-2026) | Not run yet |
-| [Forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
+| [First model: release check](#result-the-release-check-failed-26-december-2026) | Failed. The rule said to publish no ranking, but we [show it as provisional](#provisional-ranking-27-december-2026) |
+| [Newer model: league forecasts made once in July](#july-confirmation-result-of-27-december-2026) | Failed |
+| [Newer model: league forecasts updated weekly](#result-passed-28-december-2026) | Passed |
+| [Newer model: UEFA matches](#sealed-test-result-29-december-2026) | Passed |
+| [Newer model: simulations](#known-answer-simulations) | Not run yet |
+| [Newer model: checks on each league's place](#before-a-league-is-placed) | Limits not published yet |
+| [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
 
 The [post-hoc review](#post-hoc-review-22-december-2026) reinterprets the league-effects comparison without changing its frozen rules or verdict.
 

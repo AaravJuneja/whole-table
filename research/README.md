@@ -1,4 +1,4 @@
-# Experimental domestic forecasts
+# Newer forecast models
 
 `clue` is our leading development model for league matches. It estimates home win, draw and away win probabilities. The [benchmark and recheck](../EXPERIMENTS.md#domestic-forecast-recheck-27-december-2026) explain why we chose it and where it still misses. The [original ranking engine](../model) and its publication rules are unchanged.
 
@@ -69,4 +69,4 @@ probabilities = weekly(train, season, targets, {'L': 1}, 2004, 'clue', settings,
 - [decision.py](decision.py) checks the original sample and every one-match change. Its output distinguishes passing the three original baseline comparisons (`nominal_pass`) from surviving the further requirements (`robust`). Only `candidate` identifies a version eligible for the separate domestic test.
 - [fresh.py](fresh.py) is the project runner for the private Football-Data.co.uk files. It requires Linux, Bubblewrap, the pinned environment, and our saved development forecasts for the parity check. It does not fetch data. Each fit runs in a child that can see only the code, Python and the system libraries, with no network. It receives one training window and one score-free schedule. Preparation can read outcomes, as can the scorer once the digest of every locked forecast is in the pushed experiment record. Later training windows include earlier test seasons.
 
-These are retrospective forecasts conditional on the actual fixtures and dates. Their uncertainty uses 2,000 joint draws with settings held at the fitted values. Selection on development matches, uncertainty in the settings and uncertainty about the schedule are outside those draws. The code makes no league placements.
+Except for `live.py`, these are forecasts of past seasons, made with the actual fixtures and dates. Their uncertainty uses 2,000 joint draws with settings held at the fitted values. Selection on development matches, uncertainty in the settings and uncertainty about the schedule are outside those draws. Only `provisional.py` and `season.py` export rankings, and both use the original engine. The newer models place no league.
