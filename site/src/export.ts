@@ -253,13 +253,13 @@ function validateOrder(data: Pick<Provisional, 'divisions' | 'pairs'>, divisions
     validatePair(p);
     requireValid(p.status !== 'withheld', `${p.a}/${p.b}: missing comparison`);
     const [a, b] = [p.a, p.b].map(name => data.divisions.find(d => d.id === name)!);
-    // These hold for any set of runs. The middle gap needn't equal the gap between the two middle estimates.
+    // These hold for any set of runs. The stronger league of a pair may still have the lower middle estimate or the wider rank range.
     const {value, low, high} = p.gap, {whole: x} = a!, {whole: y} = b!;
     requireValid(value >= x.low - y.high && value <= x.high - y.low && (p.aAhead <= .5 || value >= 0) && (p.bAhead <= .5 || value <= 0) &&
-      (p.status !== 'a_stronger' || low >= 0) && (p.status !== 'b_stronger' || high <= 0), `${p.a}/${p.b}: the gap contradicts the estimates`);
+      (p.aAhead >= .95 || low <= 0) && (p.bAhead >= .95 || high >= 0) && (p.status !== 'a_stronger' || low >= 0) && (p.status !== 'b_stronger' || high <= 0), `${p.a}/${p.b}: the gap contradicts the estimates`);
     if (p.status === 'not_separated') continue;
     const [ahead, behind] = p.status === 'a_stronger' ? [a, b] : [b, a];
-    requireValid(ahead!.whole.value > behind!.whole.value && ahead!.rank.best <= behind!.rank.best && ahead!.rank.worst <= behind!.rank.worst,
+    requireValid(ahead!.rank.best <= behind!.rank.worst,
       `${p.a}/${p.b}: the ranks contradict the pair`);
   }
 }
