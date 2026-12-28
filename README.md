@@ -77,7 +77,7 @@ The [`live-results`](https://github.com/AaravJuneja/whole-table/tree/live-result
 
 ## Licence
 
-- **Code:** [Apache 2.0](LICENSE). Keep the [NOTICE](NOTICE) if you share it.
+- **Code:** [AGPL 3.0 only](LICENSE). If you share it, or run a changed version that people use over a network, offer them your source under the same licence. Keep the [NOTICE](NOTICE).
 - **Our writing, charts and results:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit "Whole Table by Aarav Juneja" and link to https://league.squeakyfiddlepro.me.
 - **Artwork:** please ask first.
 - **Match data, league logos, fonts and icons:** their own terms, listed in [DATA.md](DATA.md) and [site/ASSETS.md](site/ASSETS.md).
