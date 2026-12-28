@@ -2496,3 +2496,23 @@ An outside review found three places where `research/live.py` didn't do what thi
 - **A failure can always be published.** With too little data for an interval, the code couldn't save the decision. It now leaves those bounds empty.
 
 The code is now at commit `95c86fef9919430ecc91171a3b8756881d285e69`, and `research/live.py` has the SHA-256 `c209db4db8168ae97d34d845b04e60fa677d24ad19ffd95e8502c04f6480b4b1`. The other files are unchanged. The `forecasts` branch lists every hash in [`code/0003.json`](https://github.com/AaravJuneja/whole-table/blob/forecasts/code/0003.json).
+
+### Provisional ranking for 2025/26, plan of 28 December 2026
+
+Written before fitting. The site shows a [provisional ranking for 2024/25](#provisional-ranking-27-december-2026). We want the same table for 2025/26, the latest full season.
+
+**The method is the same.** We keep the registered model, its priors, sampler settings and limits, and all matches from 2020/21. We add the 2025/26 matches and estimate every division's strength in 2025/26. [`research/season.py`](research/season.py) runs it and nothing in `model/` changes.
+
+**This isn't a new test.** The model already failed its league thirds check, and we have seen the 2025/26 results in earlier experiments. The table is provisional for the same reason as the first one. We will publish it whatever order it gives, unless the full fit fails the sampler limits.
+
+**Matches.** The 19,381 used for 2024/25, plus 3,948 from 2025/26:
+
+| Matches | Count | Checked against |
+| --- | ---: | --- |
+| League matches in the nine divisions | 3,377 | Football-Data.co.uk: every result agrees |
+| UEFA matches from the league phase on | 531 | Our earlier list for all 379 matches of our clubs, OpenFootball for all 189 Champions League matches, and the final league-phase tables. No differences |
+| Domestic cup matches between tiers | 40 | The list already used in the [2025/26 forecast check](#result-the-release-check-failed-26-december-2026) |
+
+Nantes versus Toulouse never finished, so it stays out. UEFA scores are after 90 minutes and come from Wikipedia. As before, matches between two outside clubs count and qualifying rounds don't. Outside clubs playing in another country because of war have no home advantage. The input manifest is `bfad7696d6ee9e5e4b0c370972faf49954dff0fda2cec425e2c2376924e13c46`.
+
+**Checks.** Each division gets the same three checks on its own place as before: starting strength, direct links and link removal. We skip the comparison that added qualifying rounds, because it never affected a decision. We don't repeat the simulations or forecast checks, so the site keeps showing the ones from 2022/23 to 2024/25 with their dates.
