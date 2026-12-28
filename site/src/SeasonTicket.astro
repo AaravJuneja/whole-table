@@ -1,0 +1,26 @@
+---
+import { latest } from './data';
+interface Props { season: string }
+const {season} = Astro.props;
+const archive = season !== latest.season;
+---
+<span class:list={['ticket', {archive}]} aria-current="true">
+  <span>{archive ? 'Past season' : 'Latest full season'}<strong>{season}</strong></span>
+  <img src="/art/leather-96.webp" alt="" width="36" height="36" />
+</span>
+
+<style>
+  .ticket {
+    --cover:var(--orange);
+    display:inline-flex; align-items:center; position:relative; rotate:-4deg;
+    background:var(--cover); color:var(--ink); border-radius:2px 6px 6px 2px;
+    padding:13px 17px 13px 24px; gap:10px;
+    box-shadow:inset 8px 0 #16133426,0 1px var(--ink),0 4px var(--sheet),0 6px var(--cover),0 7px 1px var(--ink),1px 9px 5px #16133438;
+    font:700 13px/1 DM,sans-serif; letter-spacing:.03em; print-color-adjust:exact;
+  }
+  .ticket.archive { --cover:var(--ink); color:var(--paper) }
+  .ticket:before { content:''; position:absolute; inset:5px 5px 5px 12px; border:3px double; border-radius:1px 3px 3px 1px }
+  strong { display:block; font:var(--display); font-size:36px; letter-spacing:-.02em }
+  .ticket img { outline:2px solid; outline-offset:1px; border-radius:50%; filter:grayscale(1) contrast(2); mix-blend-mode:multiply }
+  .archive img { filter:grayscale(1) contrast(2) invert(1); outline-color:black; mix-blend-mode:screen }
+</style>

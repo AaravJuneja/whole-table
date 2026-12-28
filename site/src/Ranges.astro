@@ -3,10 +3,10 @@ import type { Estimate, Placed } from './export';
 import { points, position, rangeScale, share } from './format';
 
 interface Row { name: string; note?: string; estimate: Estimate }
-interface League extends Row { id: string; rank: Placed['rank']; strip: number }
+interface League extends Row { href: string; id: string; rank: Placed['rank']; strip: number }
 type Props = { caption: string } & (
   | { column: 'Division'; rows: League[] }
-  | { column: 'Group' | 'Club' | 'League'; rows: Row[]; domestic: boolean }
+  | { column: 'Group' | 'Club' | 'League' | 'Season'; rows: Row[]; domestic: boolean }
 );
 const props = Astro.props;
 const ranked = props.column === 'Division';
@@ -29,7 +29,7 @@ const {ticks, x} = rangeScale(ranked ? 'index' : domestic ? 'own' : 'shared', pr
     <tbody>{props.rows.map((row: Row | League) => (
       <tr id={'id' in row ? `division-${row.id}` : undefined}>
         <th scope="row">
-          {'id' in row ? <a class="scarf" data-strip={row.strip} href={`/leagues/${row.id}/`}>{row.name}</a> : row.name}
+          {'id' in row ? <a class="scarf" data-strip={row.strip} href={row.href}>{row.name}</a> : row.name}
           {row.note && <small>{row.note}</small>}
         </th>
         <td class="value">{format(row.estimate.value)}</td>

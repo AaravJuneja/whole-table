@@ -82,6 +82,14 @@ const provisional = object({commit: text, draws: positive,
   divisions: z.array(object({id, whole: absolute, rank: object({best: positive, worst: positive, of: positive}), unresolved: z.boolean()})),
   pairs: z.array(pair)});
 
+const placing = {whole: absolute, rank: object({best: positive, worst: positive, of: positive}), unresolved: z.boolean()};
+const later = object({
+  version: z.literal(1), kind: z.literal('provisional'), season: z.literal('2025/26'),
+  inputsFrom: date, cutoff: date, computedOn: date,
+  model: object({commit: text, inputManifest: text, draws: positive}),
+  divisions: z.array(object({...common, ...placing, clubs: z.array(object(club))})), pairs: z.array(pair),
+});
+
 const day = z.iso.datetime({precision: -1});
 const predictions = object({updated: day, goal: positive, counted: count, missed: count,
   matches: z.array(object({league: id, date, time: z.string().regex(/^\d\d:\d\d$/).optional(), batch: positive, home: text, away: text,
@@ -91,6 +99,12 @@ const predictions = object({updated: day, goal: positive, counted: count, missed
 export type Predictions = z.infer<typeof predictions>;
 export type Export = z.infer<typeof schema>;
 export type Provisional = z.infer<typeof provisional>;
+// What a season's pages need. `order` is the provisional ranking, or null when the divisions carry their own estimates.
+export interface Season extends Pick<Export, 'inputsFrom' | 'cutoff' | 'computedOn' | 'model' | 'divisions' | 'pairs'> {
+  season: string;
+  base: string;
+  order: Provisional['divisions'] | null;
+}
 export type Division = Export['divisions'][number];
 export type Rated = Exclude<Division, {state: 'not_rated'}>;
 export type Placed = Extract<Division, {state: 'placed'}>;
@@ -126,7 +140,7 @@ function validateTable({id, finalTable, clubs, evidence}: Division) {
     sum('played') === 2 * evidence.domestic.expected, `${id}: final table totals disagree`);
 }
 
-function validateEvidence(d: Division, data: Export) {
+function validateEvidence(d: Division, data: Pick<Season, 'season' | 'inputsFrom' | 'cutoff' | 'divisions'>) {
   const {window, domestic, direct, largest, opponents} = d.evidence;
   const fail = `${d.id}: inconsistent match evidence`;
   requireValid(window.from <= window.to && window.to <= data.season && domestic.used + domestic.notes.length === domestic.expected, fail);
@@ -219,15 +233,53 @@ export function loadPredictions(value: unknown, data: Export): Predictions {
 export function loadProvisional(raw: unknown, {model, divisions, pairs}: Export): Provisional {
   const data = provisional.parse(raw);
   requireValid(data.commit === model.commit && data.draws === model.draws, 'The provisional order comes from another run');
+  validateOrder(data, divisions, pairs);
+  return data;
+}
+
+function validateOrder(data: Pick<Provisional, 'divisions' | 'pairs'>, divisions: Division[], pairs: Export['pairs']) {
+  const names = (list: Export['pairs']) => list.map(p => `${p.a}/${p.b}`).sort().join();
   requireValid(data.divisions.map(d => d.id).join() === divisions.map(d => d.id).join(), 'Provisional divisions disagree');
-  requireValid(data.pairs.map(p => `${p.a}/${p.b}`).sort().join() === pairs.map(p => `${p.a}/${p.b}`).sort().join(), 'Provisional pairs disagree');
+  requireValid(names(data.pairs) === names(pairs), 'Provisional pairs disagree');
   for (const [i, {id, rank, unresolved}] of data.divisions.entries()) {
     requireValid(rank.best <= rank.worst && rank.worst <= rank.of && rank.of === divisions.length, `${id}: invalid provisional rank`);
     requireValid(unresolved === divisions[i]!.checks.some(c => c.status !== 'pass'), `${id}: wrong check status`);
   }
-  for (const p of data.pairs) validatePair(p);
-  return data;
+  for (const p of data.pairs) {
+    validatePair(p);
+    if (p.status === 'withheld' || p.status === 'not_separated') continue;
+    const [ahead, behind] = (p.status === 'a_stronger' ? [p.a, p.b] : [p.b, p.a]).map(name => data.divisions.find(d => d.id === name)!);
+    requireValid(ahead!.whole.value > behind!.whole.value && ahead!.rank.best <= behind!.rank.best && ahead!.rank.worst <= behind!.rank.worst,
+      `${p.a}/${p.b}: the ranks contradict the pair`);
+  }
 }
+
+// A later season ranked by the model that failed. The forecast checks stay with the findings, which cover earlier seasons.
+export function loadSeason(raw: unknown, findings: Export): Season {
+  const {divisions: rows, version, kind, ...data} = later.parse(raw);
+  const divisions = rows.map(({whole, rank, unresolved, ...division}): Division => ({...division, state: 'not_rated', reason: findings.divisions[0]!.reason!}));
+  const order = rows.map(({id, whole, rank, unresolved}) => ({id, whole, rank, unresolved}));
+  requireValid(data.inputsFrom <= data.cutoff && data.cutoff <= data.computedOn && findings.season < data.season, 'Invalid season order');
+  requireValid(data.model.draws === findings.model.draws, 'The seasons use different numbers of model runs');
+  requireValid(rows.map(d => d.id).join() === findings.divisions.map(d => d.id).join(), 'The seasons cover different divisions');
+  validateOrder({divisions: order, pairs: data.pairs}, divisions, findings.pairs);
+  unique(divisions.flatMap(d => d.clubs.map(c => c.id)), 'club');
+  for (const d of divisions) {
+    const earlier = findings.divisions.find(f => f.id === d.id)!;
+    requireValid(d.name === earlier.name && d.country === earlier.country && d.tier === earlier.tier && d.clubs.length >= 3, `${d.id}: changed identity`);
+    requireValid(d.checks.map(c => c.id).join() === 'starting-strength,direct-links,link-removal' &&
+      d.checks.every(c => c.name === checkNames[c.id]), `${d.id}: wrong checks`);
+    requireValid(d.evidence.window.to === data.season, `${d.id}: evidence from another season`);
+    alphabetical(d.clubs, d.id);
+    validateTable(d);
+    validateEvidence(d, {...data, divisions});
+  }
+  return {...data, base: '', divisions, order};
+}
+
+export const asSeason = (data: Export, provisional: Provisional | null, base: string): Season =>
+  ({season: data.season, inputsFrom: data.inputsFrom, cutoff: data.cutoff, computedOn: data.computedOn, model: data.model,
+    divisions: data.divisions, pairs: (provisional ?? data).pairs, base, order: provisional && provisional.divisions});
 
 export function load(raw: unknown, kind: Export['kind']): Export {
   const data = schema.parse(raw);

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { load, loadPredictions, loadProvisional } from './src/export.ts';
+import { asSeason, load, loadPredictions, loadProvisional, loadSeason } from './src/export.ts';
 import { example, examplePredictions } from './example.ts';
 import { covers } from './src/posters.ts';
 
@@ -12,7 +12,11 @@ if (extra.length || (forecasts && kind !== 'findings') || !(((kind === 'release'
 }
 const input = file ? JSON.parse(readFileSync(file, 'utf8')) : example();
 const data = load(input, kind);
-const provisional = kind === 'findings' ? loadProvisional(JSON.parse(readFileSync(new URL('provisional.json', import.meta.url), 'utf8')), data) : null;
+const local = (name: string) => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
+const seasons = kind === 'findings'
+  ? [loadSeason(local('season-2025.json'), data), asSeason(data, loadProvisional(local('provisional.json'), data), '/2024-25')]
+  : [asSeason(data, null, '')];
+if (new Set(seasons.map(s => s.base)).size !== seasons.length) throw new Error('Two seasons share an address');
 const predictions = kind === 'example' ? loadPredictions(examplePredictions(), data)
   : forecasts ? loadPredictions(JSON.parse(readFileSync(forecasts, 'utf8')), data) : null;
 
@@ -37,21 +41,22 @@ process.env.ASTRO_TELEMETRY_DISABLED = '1';
 const { build } = await import('astro');
 try {
   // Pass the validated snapshot to the templates once. Never copy the export to dist.
-  await build({vite: {define: {__WHOLE_TABLE__: JSON.stringify(data), __PROVISIONAL__: JSON.stringify(provisional),
+  await build({vite: {define: {__WHOLE_TABLE__: JSON.stringify(data), __SEASONS__: JSON.stringify(seasons),
     __PREDICTIONS__: JSON.stringify(predictions)}}});
-  const required = new Set(['_headers', 'index.html', 'method/index.html', 'data/index.html',
-    'checks/index.html', 'posters/index.html', 'versus/index.html', 'predictions/index.html',
-    ...data.pairs.map(({a,b}) => `versus/${a}/${b}/index.html`),
+  const required = new Set(['_headers', 'method/index.html', 'data/index.html',
+    'checks/index.html', 'posters/index.html', 'predictions/index.html',
+    ...seasons.flatMap(({base, pairs, divisions}) => ['/index.html', '/versus/index.html',
+      ...pairs.map(({a,b}) => `/versus/${a}/${b}/index.html`), ...divisions.map(d => `/leagues/${d.id}/index.html`)]
+      .map(page => `${base}${page}`.slice(1))),
     ...covers.flatMap(c => [`posters/${c}/index.html`, `art/${c}.css`, `art/${c}-print.avif`, `art/${c}-print.webp`]),
     ...(kind === 'findings' ? data.divisions.flatMap(d => [`art/logo-${d.id}.svg`,
       ...['.avif', '.webp', '-1240.avif', '-1240.webp'].map(end => `art/scarf-${d.id}${end}`)]) : []),
     'speculation.json', 'art/leather-96.webp', 'art/leather-440.webp', 'art/leather-768.avif', 'art/leather-768.webp',
     'art/dust.avif', 'art/dust.webp', 'art/motion.css',
     'fonts/barlowcondensed0.woff2', 'fonts/barlowcondensed.txt',
-    'fonts/dmsans0.woff2', 'fonts/dmsans1.woff2', 'fonts/dmsans.txt',
-    ...data.divisions.map(d => `leagues/${d.id}/index.html`)]);
+    'fonts/dmsans0.woff2', 'fonts/dmsans1.woff2', 'fonts/dmsans.txt']);
   for (const path of readdirSync('dist', {recursive: true, encoding: 'utf8'})) {
-    if (/^(?:_astro|fonts|data|method|checks|art|predictions|versus(?:\/[\w-]+){0,2}|(?:posters|leagues)(?:\/[\w-]+)?)$/.test(path)) continue;
+    if (/^(?:_astro|fonts|data|method|checks|art|predictions|posters(?:\/[\w-]+)?|(?:\d{4}-\d\d\/?)?(?:versus(?:\/[\w-]+){0,2}|leagues(?:\/[\w-]+)?)?)$/.test(path)) continue;
     if (!required.delete(path) && !/^_astro\/[\w.-]+\.[\w-]+\.(woff2|css)$/.test(path) && !/^(?:fonts\/[\w-]+\.txt|art\/(?:scarf-[\w-]+|knit\d)\.(?:avif|webp)|art\/logo-[\w-]+\.svg)$/.test(path)) {
       throw new Error(`Unexpected public file: ${path}`);
     }

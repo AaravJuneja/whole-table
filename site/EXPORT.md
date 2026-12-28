@@ -99,6 +99,12 @@ A release build stops if a release-wide check is missing, repeated, or not `"pas
 
 `site/provisional.json` holds the order from that run, written by [`research/provisional.py`](../research/provisional.py). It has the run's `commit` and `draws`, a `whole` estimate, `rank` and `unresolved` flag for each division, and all 36 `pairs`. The findings build reads it, and stops if it comes from a different run. The pages label every figure from it as provisional.
 
+## Later seasons
+
+`site/season-2025.json` holds the 2025/26 ranking, written by [`research/season.py`](../research/season.py). Its `kind` is `"provisional"`. It has the top-level fields of the findings file, without `checks`, `accuracy` and `sources`. Each division has its `clubs`, `finalTable`, `evidence` and three `checks`, plus the `whole`, `rank` and `unresolved` fields of the provisional order.
+
+The findings build stops if the season isn't later than the findings, if the divisions differ, or if a table or the match evidence doesn't add up. It also stops if the ranks contradict a pair or a division's `unresolved` flag contradicts its checks. It doesn't recalculate the checks: `research/season.py` does that from the saved fits. It puts the latest season at the usual addresses and the findings season under its own, such as `/2024-25/`. The forecast checks appear once, with the seasons they cover.
+
 ## Source
 
 `{ "name", "url", "licence", "licenceUrl", "credit", "use" }`. `licence` and `licenceUrl` are absent when the source has no open licence.

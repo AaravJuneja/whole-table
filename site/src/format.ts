@@ -7,7 +7,14 @@ export const runShare = (v: number) => v.toLocaleString('en-GB', {style: 'percen
   maximumFractionDigits: v < .01 || v > .99 || Math.abs(v - .955) < .01 ? 3 : 0});
 export const points = (v: number) => `${(v * 100).toFixed(1)} pp`;
 export const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', {dateStyle: 'long', timeZone: 'UTC'});
-export const versus = (a: string, b: string) => `/versus/${[a,b].sort().join('/')}/#reading`;
+export const versus = (a: string, b: string, base = '') => `${base}/versus/${[a,b].sort().join('/')}/#reading`;
+
+export function divisionChecks(cleared: string[], total: number) {
+  if (!cleared.length) return 'No division has cleared all its checks yet.';
+  if (cleared.length === total) return 'Every division cleared all its checks.';
+  const subject = cleared.length === 1 ? 'One division cleared all its checks' : `${cleared.length} divisions cleared all their checks`;
+  return `${subject}: ${new Intl.ListFormat('en-GB').format(cleared)}.`;
+}
 
 export function verdict(status: Export['pairs'][number]['status'], a: string, b: string) {
   if (status === 'withheld') return `No estimate across these leagues. The results connecting ${a} and ${b} are too thin to put them on one scale.`;

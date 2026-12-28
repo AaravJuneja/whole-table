@@ -1,9 +1,10 @@
 ---
-import { data, isFindings } from './data';
+import { isFindings } from './data';
+import type { Season } from './export';
 import { share, versus } from './format';
 
-const {divisions, pairs} = data;
-const {from,to} = divisions[0].evidence.window;
+const {divisions, pairs, base} = (Astro.props as {season: Season}).season;
+const {from,to} = divisions[0]!.evidence.window;
 const links = divisions.flatMap(d => d.evidence.opponents.filter(o => d.id < o.division));
 const cups = links.reduce((sum,o) => sum + o.cup,0);
 const uefa = links.reduce((sum,o) => sum + o.uefa,0);
@@ -11,7 +12,7 @@ const most = Math.max(...links.map(o => o.cup + o.uefa));
 ---
 <section class="block" id="meetings">
   <h2>How do the leagues connect?</h2>
-  <p>Clubs from different divisions met <strong>{uefa + cups} times</strong> from {from} to {to}. That’s {uefa} matches in Europe and {cups} in domestic cups. Only {links.length} of the {pairs.length} pairs met directly.</p>
+  <p>Clubs from different divisions met <strong>{(uefa + cups).toLocaleString('en-GB')} times</strong> from {from} to {to}. That’s {uefa} matches in Europe and {cups} in domestic cups. Only {links.length} of the {pairs.length} pairs met directly.</p>
   {isFindings && <section class="route">
     <h3>From the Championship to Segunda</h3>
     <p>Follow the cups. Each second division met only its own top flight. The two top flights met in Europe.</p>
@@ -20,10 +21,10 @@ const most = Math.max(...links.map(o => o.cup + o.uefa));
       const link = d.evidence.opponents.find(o => o.division === route[i-1]);
       return <li>
         {link && <span><strong>{link.uefa + link.cup}</strong>{link.uefa ? 'UEFA' : 'Cup'} matches</span>}
-        <a href={`/leagues/${id}/#evidence`}>{d.name}</a>
+        <a href={`${base}/leagues/${id}/#evidence`}>{d.name}</a>
       </li>;
     })}</ol>
-    <p>These matches give us a way to <a href={versus('championship','segunda')}>compare the two second divisions</a>. They can’t tell us on their own which is stronger.</p>
+    <p>These matches give us a way to <a href={versus('championship','segunda',base)}>compare the two second divisions</a>. They can’t tell us on their own which is stronger.</p>
   </section>}
   <section class="block">
     <h2>Who met whom?</h2>
@@ -32,11 +33,11 @@ const most = Math.max(...links.map(o => o.cup + o.uefa));
       <caption>{from} to {to} · Matches between divisions</caption>
       <thead><tr><th scope="col">League</th>{divisions.map(d => <th scope="col" aria-label={d.name}><span>{d.name.split(' of ')[0]}</span></th>)}</tr></thead>
       <tbody>{divisions.map(d => <tr>
-        <th scope="row"><a href={`/leagues/${d.id}/#evidence`}>{d.name}</a></th>
+        <th scope="row"><a href={`${base}/leagues/${d.id}/#evidence`}>{d.name}</a></th>
         {divisions.map(other => {
           const link = d.evidence.opponents.find(o => o.division === other.id);
           const count = link ? link.uefa + link.cup : 0;
-          return <td>{d !== other && <a href={versus(d.id,other.id)} aria-label={`${d.name} and ${other.name}: ${count} matches`}>
+          return <td>{d !== other && <a href={versus(d.id,other.id,base)} aria-label={`${d.name} and ${other.name}: ${count} matches`}>
             {count > 0 && <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill-opacity={Math.sqrt(count/most)} /></svg>}
             <span>{count}</span>
           </a>}</td>;
@@ -52,7 +53,7 @@ const most = Math.max(...links.map(o => o.cup + o.uefa));
       <thead><tr><th scope="col">Division</th><th scope="col">Club</th><th scope="col">Matches</th><th scope="col">Share</th></tr></thead>
       <tbody>{divisions.map((d,i) => {
         const {largest,direct} = d.evidence;
-        return largest && <tr><th scope="row"><a class="scarf" data-strip={i+1} href={`/leagues/${d.id}/#evidence`}>{d.name}</a></th>
+        return largest && <tr><th scope="row"><a class="scarf" data-strip={i+1} href={`${base}/leagues/${d.id}/#evidence`}>{d.name}</a></th>
           <td><span class="mobile">Club</span>{largest.clubs.join(', ')}</td>
           <td><span class="mobile">Matches</span>{largest.matches} of {direct.matches}</td>
           <td><span class="mobile">Share</span>{share(largest.share)}</td></tr>;

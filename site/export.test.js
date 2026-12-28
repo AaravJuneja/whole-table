@@ -3,7 +3,7 @@ import {mkdtempSync, writeFileSync, rmSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {load, loadPredictions, loadProvisional} from './src/export.ts';
+import {load, loadPredictions, loadProvisional, loadSeason} from './src/export.ts';
 import {example} from './example.ts';
 
 const release = () => ({...example(), kind: 'release'});
@@ -221,6 +221,49 @@ test('the provisional order must match the failed run', () => {
     change(wrong);
     expect(() => loadProvisional(wrong, data)).toThrow();
   }
+});
+
+const later = data => {
+  const {version, inputsFrom, cutoff, computedOn, model} = data, {divisions, pairs} = order(data);
+  return {version, kind: 'provisional', season: '2025/26', inputsFrom, cutoff, computedOn, model, pairs,
+    divisions: data.divisions.map(({state, reason, ...d}, i) => ({...d, ...divisions[i], checks: d.checks.filter(c => c.id !== 'calibration-cup')}))
+      .map(d => ({...d, unresolved: d.checks.some(c => c.status !== 'pass'),
+        evidence: {...d.evidence, window: {...d.evidence.window, to: '2025/26'}}}))};
+};
+
+test('a later season lists the same divisions with its own order', () => {
+  const data = findings(), season = loadSeason(later(data), data);
+  expect([season.base, season.season, season.divisions.length, season.pairs.length]).toEqual(['', '2025/26', 9, 36]);
+  expect(season.order.map(d => d.id)).toEqual(data.divisions.map(d => d.id));
+});
+
+for (const [name, change, message] of [
+  ['an earlier season', s => s.season = '2024/25', ''],
+  ['a fit from before its last match', s => s.computedOn = s.inputsFrom, 'Invalid season order'],
+  ['a missing division', s => s.divisions.pop(), 'different divisions'],
+  ['a missing pair', s => s.pairs.pop(), 'pairs disagree'],
+  ['a pair called too early', s => s.pairs[0].aAhead = .99, ''],
+  ['a hidden open check', s => s.divisions[0].checks[0].status = 'review', 'wrong check status'],
+  ['a missing check', s => s.divisions[0].checks.pop(), 'wrong checks'],
+  ['a renamed division', s => s.divisions[0].name = 'Other', 'changed identity'],
+  ['a club listed twice', s => s.divisions[0].clubs[1].id = s.divisions[0].clubs[0].id, 'Duplicate club'],
+  ['a table that does not add up', s => s.divisions[0].finalTable.rows[0].points++, 'invalid record'],
+  ['a release', s => s.kind = 'release', ''],
+  ['matches from another season', s => s.divisions[0].evidence.window.to = '2024/25', 'evidence from another season'],
+  ['another number of model runs', s => s.model = {...s.model, draws: 1}, 'different numbers of model runs'],
+  ['a pair its ranks contradict', s => Object.assign(s.pairs[0], {status: 'a_stronger', aAhead: .97, bAhead: .03}), 'contradict the pair'],
+  ['its first match after its last', s => s.inputsFrom = '2031-01-01', 'Invalid season order'],
+  ['a division in another country', s => s.divisions[0].country = 'Other', 'changed identity'],
+  ['a division in another tier', s => s.divisions[0].tier++, 'changed identity'],
+  ['a division of two clubs', s => s.divisions[0].clubs.length = 2, 'changed identity'],
+  ['a renamed check', s => s.divisions[0].checks[0].name = 'Other', 'wrong checks'],
+  ['clubs out of order', s => s.divisions[0].clubs.reverse(), 'must be alphabetical'],
+  ['matches that do not add up', s => s.divisions[0].evidence.direct.matches++, 'inconsistent match evidence'],
+]) test(`a later season refuses ${name}`, () => {
+  const data = findings(), season = later(data);
+  expect(() => loadSeason(season, data)).not.toThrow();
+  change(season);
+  expect(() => loadSeason(season, data)).toThrow(message);
 });
 
 test('a match without a kickoff time comes first on its day', () => {

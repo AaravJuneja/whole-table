@@ -5,23 +5,23 @@ Whole Table compares football leagues by giving every club equal weight, from th
 **[See the ranking](https://league.squeakyfiddlepro.me/)** · [Compare two leagues](https://league.squeakyfiddlepro.me/versus/) · [How it works](https://league.squeakyfiddlepro.me/method/) · [How each check went](https://league.squeakyfiddlepro.me/checks/)
 
 > [!NOTE]
-> This is an experiment, and the ranking is provisional. The model behind it failed one of our checks, so [it isn't the final version](EXPERIMENTS.md#provisional-ranking-27-december-2026).
+> This is an experiment, and both seasons' rankings are provisional. The model behind them failed one of our checks, so [this isn't the final version](EXPERIMENTS.md#provisional-ranking-27-december-2026).
 
 ## The ranking so far
 
-Nine European divisions in 2024/25:
+Nine European divisions in 2025/26. [2024/25](https://league.squeakyfiddlepro.me/2024-25/) has its own table.
 
 | Possible rank | Division | Expected points share |
 | --- | --- | ---: |
-| 1st | Premier League | 69.9% |
-| 2nd to 5th | La Liga | 57.7% |
-| 2nd to 5th | Serie A | 57.6% |
-| 2nd to 5th | Bundesliga | 56.9% |
-| 2nd to 5th | Ligue 1 | 55.7% |
-| 6th to 8th | Eredivisie | 41.7% |
-| 6th to 9th | Primeira Liga | 39.5% |
-| 6th to 9th | Championship | 36.8% |
-| 7th to 9th | Segunda | 34.3% |
+| 1st | Premier League | 70.5% |
+| 2nd to 5th | Bundesliga | 57.1% |
+| 2nd to 5th | La Liga | 56.4% |
+| 2nd to 5th | Serie A | 55.7% |
+| 2nd to 5th | Ligue 1 | 54.5% |
+| 6th to 9th | Championship | 41.6% |
+| 6th to 9th | Primeira Liga | 40.0% |
+| 6th to 9th | Eredivisie | 37.2% |
+| 6th to 9th | Segunda | 36.7% |
 
 A win counts as one point, a draw as half and a loss as zero, so 50% is an even contest. There are three groups: the Premier League, the next four, and the last four. The results can't put the leagues inside a group in order.
 
@@ -32,7 +32,7 @@ A win counts as one point, a draw as half and a loss as zero, so 50% is an even 
 - **Uncertainty stays visible.** Each division gets a range of possible ranks. We only call one stronger when the evidence is clear.
 - **Checks come first.** We write down the limits before scoring forecasts, then publish what happened, including the failures.
 
-On 508 matches between divisions, the forecasts scored better than Elo ratings. They [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026) because clubs in the top third of their division did better than forecast. A [newer model that updates every week](research/README.md) passed [its own test](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches inside leagues, but can't compare them yet. It now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch.
+On 508 matches between divisions from 2022/23 to 2024/25, the forecasts scored better than Elo ratings. They [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026) because clubs in the top third of their division did better than forecast. A [newer model that updates every week](research/README.md) passed [its own test](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches inside leagues, but can't compare them yet. It now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch.
 
 ## The posters
 

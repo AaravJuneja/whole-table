@@ -52,7 +52,13 @@ footer a { color:inherit; outline-color:currentColor }
 .intro p+p { font-size:clamp(16px,1.28vw,18px) }
 .intro p:last-child { margin-bottom:0 }
 .season { font-weight:700; color:var(--blue); display:flex; align-items:center; gap:12px }
-.season span { font-size:14px; border-left:2px solid; padding-left:12px }
+.season span { font-size:14px }
+.season strong+span { border-left:2px solid; padding-left:12px }
+.editions { justify-content:center; font-weight:700; gap:12px 24px; margin:6px auto 30px }
+.editions a { padding-block:10px }
+.editions details { flex-basis:100%; border:none; padding:0 }
+.editions summary { width:fit-content; margin:auto; padding:6px 0 }
+.editions details div { display:flex; justify-content:center; flex-wrap:wrap; gap:0 24px; max-width:40em; margin:auto }
 .jumps { font-weight:700; gap:16px }
 .label { display:block; width:auto; height:128px; max-width:230px; object-fit:contain; margin:0 auto 24px; padding:16px 22px; background:white; outline:2px dashed var(--ground); outline-offset:-7px; box-shadow:0 5px 4px #16133433 }
 figure { margin:0 }

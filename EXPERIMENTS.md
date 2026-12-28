@@ -2496,3 +2496,47 @@ An outside review found three places where `research/live.py` didn't do what thi
 - **A failure can always be published.** With too little data for an interval, the code couldn't save the decision. It now leaves those bounds empty.
 
 The code is now at commit `95c86fef9919430ecc91171a3b8756881d285e69`, and `research/live.py` has the SHA-256 `c209db4db8168ae97d34d845b04e60fa677d24ad19ffd95e8502c04f6480b4b1`. The other files are unchanged. The `forecasts` branch lists every hash in [`code/0003.json`](https://github.com/AaravJuneja/whole-table/blob/forecasts/code/0003.json).
+
+### Provisional ranking for 2025/26, plan of 28 December 2026
+
+Written before fitting. The site shows a [provisional ranking for 2024/25](#provisional-ranking-27-december-2026). We want the same table for 2025/26, the latest full season.
+
+**The method is the same.** We keep the registered model, its priors, sampler settings and limits, and all matches from 2020/21. We add the 2025/26 matches and estimate every division's strength in 2025/26. [`research/season.py`](research/season.py) runs it and nothing in `model/` changes.
+
+**This isn't a new test.** The model already failed its league thirds check, and we have seen the 2025/26 results in earlier experiments. The table is provisional for the same reason as the first one. We will publish it whatever order it gives, unless the full fit fails the sampler limits.
+
+**Matches.** The 19,381 used for 2024/25, plus 3,948 from 2025/26:
+
+| Matches | Count | Checked against |
+| --- | ---: | --- |
+| League matches in the nine divisions | 3,377 | Football-Data.co.uk: every result agrees |
+| UEFA matches from the league phase on | 531 | Our earlier list for all 379 matches of our clubs, OpenFootball for all 189 Champions League matches, and the final league-phase tables. No differences |
+| Domestic cup matches between tiers | 40 | The list already used in the [2025/26 forecast check](#result-the-release-check-failed-26-december-2026) |
+
+Nantes versus Toulouse never finished, so it stays out. UEFA scores are after 90 minutes and come from Wikipedia. As before, matches between two outside clubs count and qualifying rounds don't. Outside clubs playing in another country because of war have no home advantage. The input manifest is `bfad7696d6ee9e5e4b0c370972faf49954dff0fda2cec425e2c2376924e13c46`.
+
+**Checks.** Each division gets the same three checks on its own place as before: starting strength, direct links and link removal. We skip the comparison that added qualifying rounds, because it never affected a decision. We don't repeat the simulations or forecast checks, so the site keeps showing the ones from 2022/23 to 2024/25 with their dates.
+
+#### Result, 28 December 2026
+
+The full fit and all 44 check fits met the sampler limits, so we publish the table as planned.
+
+| Division | Expected points share | 90% range | Possible rank | Checks on its own place | 2024/25 |
+| --- | ---: | ---: | --- | --- | ---: |
+| Premier League | 70.5% | 67.1% to 73.8% | 1st | All pass | 69.9% |
+| Bundesliga | 57.1% | 52.6% to 61.5% | 2nd to 5th | Link removal open | 56.9% |
+| La Liga | 56.4% | 52.2% to 60.1% | 2nd to 5th | All pass | 57.7% |
+| Serie A | 55.7% | 51.0% to 60.2% | 2nd to 5th | All pass | 57.6% |
+| Ligue 1 | 54.5% | 49.5% to 59.3% | 2nd to 5th | All pass | 55.7% |
+| Championship | 41.6% | 36.5% to 46.9% | 6th to 9th | All pass | 36.8% |
+| Primeira Liga | 40.0% | 35.0% to 45.2% | 6th to 9th | All pass | 39.5% |
+| Eredivisie | 37.2% | 32.1% to 42.7% | 6th to 9th | All pass | 41.7% |
+| Segunda | 36.7% | 31.7% to 42.1% | 6th to 9th | Link removal open | 34.3% |
+
+- **24 of the 36 pairs are separated.** The three groups are the same as in 2024/25: the Premier League, the next four, and the last four. No order inside a group is clear.
+- **Seven divisions clear all three checks,** against three in 2024/25. Link removal stays open for the Bundesliga and Segunda. Without its most linked clubs, the Bundesliga moves by 1.63 standard deviations, but simulation error means it could be more than the limit of 3. Without La Liga's most linked clubs, Segunda moves by 17 Elo points. That's over the 10 points we allow when a cut doesn't measurably lower precision.
+- **We tested no change between seasons.** The two tables share 2020/21 to 2024/25, and each division's two 90% ranges overlap.
+
+**One date is wrong in the input.** Rijeka v Sparta Prague started on 23 October 2025 and finished on 24 October. Our rule uses the day a match ends, but the list says 23 October. The 1-0 result is right. Changing the date only reorders the matches, so the model would see the same information. We kept these fits and will use the right date from the next season's list on.
+
+The table is still provisional, because the model failed its league thirds check. The export is [`site/season-2025.json`](site/season-2025.json), SHA-256 `df11c26b73b47e3ec74b4417d569bcc911d6fd1104cc1026ca50bcaa3b5b7282`. The full fit used the model at commit `08f5d64141efa70cc7fc20f1f3c13d3ef0281b63`.

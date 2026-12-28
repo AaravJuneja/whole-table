@@ -1,10 +1,13 @@
-import type { Export, Predictions, Provisional } from './export';
+import type { Export, Predictions, Season } from './export';
 
 declare const __WHOLE_TABLE__: Export;
-declare const __PROVISIONAL__: Provisional | null;
+declare const __SEASONS__: Season[];
 declare const __PREDICTIONS__: Predictions | null;
 export const data = __WHOLE_TABLE__;
-export const provisional = __PROVISIONAL__;
+// Latest first. Older seasons keep the same pages under their own address, such as /2024-25/.
+export const seasons = __SEASONS__;
+export const latest = seasons[0]!;
+export const seasonPaths = () => seasons.map(season => ({params: {season: season.base.slice(1) || undefined}, props: {season}}));
 export const predictions = __PREDICTIONS__;
 export const isExample = data.kind === 'example';
 export const isFindings = data.kind === 'findings';
