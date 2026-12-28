@@ -2708,3 +2708,12 @@ No spelling or code changed, and no score was shown.
 #### Sealed test, inputs locked 29 December 2026
 
 `prepare` gave `35b6460912b1184606cecfe1dc01a99cc0250acaf4c8b0d9dec3e5aafef9444c`, the SHA-256 of [`research/sealed-prepared.json`](research/sealed-prepared.json). That file lists the hash of the code and data and holds no scores. The code is the same as in the practice run. From here a wrong club name stays in, and only a program error can be fixed, once.
+
+#### Sealed test, forecasts locked 29 December 2026
+
+All seven seasons ran without an error or a restart. `seal` gave `7487286f0b7e78ba7a4655284522c2876aa9f4f8e4df22411039a412630144f3`, the SHA-256 of [`research/sealed-locked.json`](research/sealed-locked.json). That file holds the hash of every forecast file, both Elo versions and the bias limit.
+
+- **Bias limit:** 2.7210046303605147 standard deviations, for the largest of the country and draw gaps.
+- **Scoring code:** `research/scoring.py`, `e87a3668b43dff40e4d9bbe199a5e65ecd51fac91981380e4e82df2c1dd69177`.
+
+No score has been shown. `score` runs next, once, and we publish the result either way.
