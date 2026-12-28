@@ -6,6 +6,9 @@ thirds check, and we had seen the 2025/26 results before running this.
 
 import argparse
 from collections import Counter
+from dataclasses import asdict
+from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import unicodedata
@@ -45,6 +48,13 @@ def plan(divisions, cuts):
     return tuple(fit for fit in placement.fit_plan(divisions, cuts) if fit.stream != 'qualifiers')
 
 
+def settings(fit, masks, output):
+    """What one planned fit removes, fixes and shifts."""
+    return {'keep': masks.get(fit.stream),
+            'fixed_coordinates': fits.load_fit(output / '1-full.npz')[1]['map_center'] if fit.purpose == 7 else None,
+            'shifts': {fit.division: fit.sign * placement.STARTING_SHIFT / ELO_UNIT} if fit.division else None}
+
+
 def run(output):
     """Save the full fit first, then every check. An interrupted run continues where it stopped."""
     matches, results, membership = load()
@@ -53,17 +63,33 @@ def run(output):
     output.mkdir(parents=True, exist_ok=True)
     placement.json_file(output / 'ledger.json', ledger)
     for fit in plan(divisions, ledger['cuts']):
-        fixed = fits.load_fit(output / '1-full.npz')[1]['map_center'] if fit.purpose == 7 else None
-        shifts = {fit.division: fit.sign * placement.STARTING_SHIFT / ELO_UNIT} if fit.division else None
         try:
             saved = fits.run_fit(matches, results, membership, SEASON, output=output / f'{fit.key}.npz',
                                  input_manifest=MANIFEST, purpose=fit.purpose, stream=fit.stream,
-                                 keep=masks.get(fit.stream), fixed_coordinates=fixed, shifts=shifts)
+                                 **settings(fit, masks, output))
             print(fit.key, round(saved['seconds']), 'seconds', flush=True)
         except fits.sampler.SamplerFitError as error:
             print(fit.key, 'needs review:', error, flush=True)
             if not fit.report_only:
                 raise
+
+
+def check_identity(identity, fit, matches, results, membership, network, chosen):
+    """Refuse a saved fit of other matches, another check or another season, even if its figures have the right shape."""
+    keep, fixed = chosen['keep'], chosen['fixed_coordinates']
+    rows = results if keep is None else results[keep]
+    expected = {
+        'input_manifest': MANIFEST, 'final_season': SEASON, 'stream': fit.stream, 'seed': fits.seed_words(fit.purpose, SEASON, fit.stream),
+        'fixture_count': len(rows), 'outcomes_sha256': sha256(rows.astype('<i4').tobytes()).hexdigest(),
+        'keep_sha256': None if keep is None else sha256(keep.tobytes()).hexdigest(),
+        'shifts': chosen['shifts'] or {}, 'fixed_coordinates': None if fixed is None else fixed.tolist(),
+        'fixtures_sha256': sha256(json.dumps([asdict(match) for match in matches], default=str).encode()).hexdigest(),
+        'membership_sha256': sha256(json.dumps(sorted(membership.items())).encode()).hexdigest(),
+        'state_keys': [list(key) for key in network.index],
+    }
+    wrong = [key for key, value in expected.items() if identity[key] != value]
+    if wrong:
+        raise ValueError(f'{fit.key} is a different fit: {", ".join(wrong)}')
 
 
 def alphabetical(name):
@@ -72,15 +98,16 @@ def alphabetical(name):
 
 def export(output):
     """The figures the site shows, in the same shape as the 2024/25 ranking."""
-    matches, _, membership = load()
+    matches, results, membership = load()
     divisions = tuple(sorted(set(membership.values())))
     network = Network(matches, membership, SEASON)
-    ledger, _ = placement.cut_ledger(matches, divisions)
+    ledger, masks = placement.cut_ledger(matches, divisions)
     chosen = plan(divisions, ledger['cuts'])
+    for fit in chosen:
+        identity = fits.read_metadata(output / f'{fit.key}.npz')['identity']
+        check_identity(identity, fit, matches, results, membership, network, settings(fit, masks, output))
     decisions = placement.division_decisions(ledger, chosen, placement.read_results(output, chosen, divisions), synthetic=False)
     metadata, arrays = fits.load_fit(output / '1-full.npz')
-    if metadata['identity']['state_keys'] != [list(key) for key in network.index]:
-        raise ValueError('The saved fit covers different matches')
     states = arrays['chain_states'][:, ::KEEP_EVERY].reshape(-1, len(network.index))
     figures = placement.release_arrays(network, states)
     whole = {placement.slug(name): figures[f'shared__{placement.slug(name)}__whole'] for name in divisions}

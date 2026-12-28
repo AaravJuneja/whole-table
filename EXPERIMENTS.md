@@ -2534,7 +2534,9 @@ The full fit and all 44 check fits met the sampler limits, so we publish the tab
 | Segunda | 36.7% | 31.7% to 42.1% | 6th to 9th | Link removal open | 34.3% |
 
 - **24 of the 36 pairs are separated.** The three groups are the same as in 2024/25: the Premier League, the next four, and the last four. No order inside a group is clear.
-- **Seven divisions clear all three checks,** against three in 2024/25. Link removal stays open for the Bundesliga and Segunda. When we take out some matches, the shift is too uncertain to say it's within the limit.
+- **Seven divisions clear all three checks,** against three in 2024/25. Link removal stays open for the Bundesliga and Segunda. Without its most linked clubs, the Bundesliga moves by 1.63 standard deviations, but simulation error means it could be more than the limit of 3. Without La Liga's most linked clubs, Segunda moves by 17 Elo points. That's over the 10 points we allow when a cut doesn't measurably lower precision.
 - **We tested no change between seasons.** The two tables share 2020/21 to 2024/25, and each division's two 90% ranges overlap.
+
+**One date is wrong in the input.** Rijeka v Sparta Prague started on 23 October 2025 and finished on 24 October. Our rule uses the day a match ends, but the list says 23 October. The 1-0 result is right. Changing the date only reorders the matches, so the model would see the same information. We kept these fits and will use the right date from the next season's list on.
 
 The table is still provisional, because the model failed its league thirds check. The export is [`site/season-2025.json`](site/season-2025.json), SHA-256 `df11c26b73b47e3ec74b4417d569bcc911d6fd1104cc1026ca50bcaa3b5b7282`. The full fit used the model at commit `08f5d64141efa70cc7fc20f1f3c13d3ef0281b63`.

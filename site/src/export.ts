@@ -245,7 +245,13 @@ function validateOrder(data: Pick<Provisional, 'divisions' | 'pairs'>, divisions
     requireValid(rank.best <= rank.worst && rank.worst <= rank.of && rank.of === divisions.length, `${id}: invalid provisional rank`);
     requireValid(unresolved === divisions[i]!.checks.some(c => c.status !== 'pass'), `${id}: wrong check status`);
   }
-  for (const p of data.pairs) validatePair(p);
+  for (const p of data.pairs) {
+    validatePair(p);
+    if (p.status === 'withheld' || p.status === 'not_separated') continue;
+    const [ahead, behind] = (p.status === 'a_stronger' ? [p.a, p.b] : [p.b, p.a]).map(name => data.divisions.find(d => d.id === name)!);
+    requireValid(ahead!.whole.value > behind!.whole.value && ahead!.rank.best <= behind!.rank.best && ahead!.rank.worst <= behind!.rank.worst,
+      `${p.a}/${p.b}: the ranks contradict the pair`);
+  }
 }
 
 // A later season ranked by the model that failed. The forecast checks stay with the findings, which cover earlier seasons.
@@ -254,6 +260,7 @@ export function loadSeason(raw: unknown, findings: Export): Season {
   const divisions = rows.map(({whole, rank, unresolved, ...division}): Division => ({...division, state: 'not_rated', reason: findings.divisions[0]!.reason!}));
   const order = rows.map(({id, whole, rank, unresolved}) => ({id, whole, rank, unresolved}));
   requireValid(data.inputsFrom <= data.cutoff && data.cutoff <= data.computedOn && findings.season < data.season, 'Invalid season order');
+  requireValid(data.model.draws === findings.model.draws, 'The seasons use different numbers of model runs');
   requireValid(rows.map(d => d.id).join() === findings.divisions.map(d => d.id).join(), 'The seasons cover different divisions');
   validateOrder({divisions: order, pairs: data.pairs}, divisions, findings.pairs);
   unique(divisions.flatMap(d => d.clubs.map(c => c.id)), 'club');
@@ -262,6 +269,7 @@ export function loadSeason(raw: unknown, findings: Export): Season {
     requireValid(d.name === earlier.name && d.country === earlier.country && d.tier === earlier.tier && d.clubs.length >= 3, `${d.id}: changed identity`);
     requireValid(d.checks.map(c => c.id).join() === 'starting-strength,direct-links,link-removal' &&
       d.checks.every(c => c.name === checkNames[c.id]), `${d.id}: wrong checks`);
+    requireValid(d.evidence.window.to === data.season, `${d.id}: evidence from another season`);
     alphabetical(d.clubs, d.id);
     validateTable(d);
     validateEvidence(d, {...data, divisions});

@@ -5,7 +5,7 @@ const {season} = Astro.props;
 const archive = season !== latest.season;
 ---
 <span class:list={['ticket', {archive}]} aria-current="true">
-  <span>{archive ? 'Past season' : 'Latest season'}<strong>{season}</strong></span>
+  <span>{archive ? 'Past season' : 'Latest full season'}<strong>{season}</strong></span>
   <img src="/art/leather-96.webp" alt="" width="36" height="36" />
 </span>
 

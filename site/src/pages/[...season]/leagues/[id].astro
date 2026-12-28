@@ -2,7 +2,7 @@
 import Layout from '../../../Layout.astro';
 import Checks from '../../../Checks.astro';
 import Ranges from '../../../Ranges.astro';
-import { seasons, isExample, isFindings } from '../../../data';
+import { data, seasons, isExample, isFindings } from '../../../data';
 import type { Division, Season } from '../../../export';
 import { logos } from '../../../logos';
 import { position, date, share, points, runShare, verdict, versus } from '../../../format';
@@ -21,6 +21,7 @@ const history = seasons.flatMap(year => {
   return estimate ? [{name: year.season, estimate}] : [];
 });
 const pairs = Astro.props.season.pairs.filter(p => (p.a === d.id || p.b === d.id) && p.status !== 'withheld');
+const years = data.accuracy.seasons;
 const thirds = ['top', 'middle', 'bottom'] as const;
 const labels = {top: 'Top', middle: 'Middle', bottom: 'Bottom'};
 const prefix = isExample ? 'Example: ' : '';
@@ -35,7 +36,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   <Fragment slot="intro">
     {!isExample && logos[d.id] && <img class="label" src={`/art/logo-${d.id}.svg`} alt={`${d.name} logo`} />}
     <p>{d.country} · Tier {d.tier} · {d.clubs.length} clubs</p>
-    {placing ? <p><strong>Provisional rank: {position(placing.rank)} divisions compared.</strong> Both seasons use the same model. It <a href="/checks/">failed one forecast check</a>.</p>
+    {placing ? <p><strong>Provisional rank: {position(placing.rank)} divisions compared.</strong> Both seasons use the same model. It <a href="/checks/">failed one forecast check</a> on matches from {years[0]} to {years.at(-1)}.</p>
       : d.state === 'placed' ? <p><strong>Estimated rank: {position(d.rank)} divisions compared.</strong> These estimates are still being tested, and the ranges show how uncertain they are.</p>
       : <p><strong>{d.state === 'domestic' ? 'Domestic profile' : `Not rated for ${season}`}.</strong> {d.reason}</p>}
     <nav class="jumps" aria-label="On this page">{pairs.length > 0 && <a href="#pairs">Compare leagues</a>}<a href="#evidence">Match evidence</a><a href="#final">Final table</a></nav>
@@ -77,7 +78,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   </section>}
   <section class:list={['block', {first: d.state === 'not_rated' && !pairs.length}]} id="evidence">
     <h2>Match evidence</h2>
-    <p>We used {e.domestic.used} of {e.domestic.expected} regular season matches in {season}. {e.domestic.notes.join(' ')}</p>
+    <p>We used {e.domestic.used} of {e.domestic.expected} regular season matches in {season}. {e.domestic.notes.map(note => note.replace(/^\d{4}-\d\d-\d\d/, date)).join(' ')}</p>
     <p>From {e.window.from} to {e.window.to}, {e.direct.matches ? <>
       {e.direct.ownClubs} {e.direct.ownClubs === 1 ? 'club' : 'clubs'} played {e.direct.matches} {e.direct.matches === 1 ? 'match' : 'matches'}{' '}
       against clubs from {e.opponents.length} other {e.opponents.length === 1 ? 'division' : 'divisions'} in the comparison pool.
@@ -88,7 +89,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
     </table>}
     {e.largest && <p>Most matches against other divisions: {e.largest.clubs.join(', ')} ({e.largest.matches} of {e.direct.matches}, {share(e.largest.share)}{e.largest.clubs.length > 1 && ' each'}).</p>}
     <p>UEFA matches against clubs outside the nine divisions: {e.outside}. <a href={`${base}/versus/#meetings`}>See how all nine divisions connect</a>.</p>
-    {isFindings && <p>These checks ask whether the matches can support a shared comparison. Passing them does not override the <a href="/checks/">failed forecast check</a>.{d.checks.some(c => c.id === 'link-removal' && c.status === 'review') && ' The link removal check is still open. Model runs give us an estimate of how much each result shifts when we remove matches. Even a shift that looks small could exceed the limit.'}</p>}
+    {isFindings && <p>These checks ask whether the matches can support a shared comparison. Passing them does not override the <a href="/checks/">failed forecast check</a> on {years[0]} to {years.at(-1)}.{d.checks.some(c => c.id === 'link-removal' && c.status === 'review') && ' The link removal check is still open. When we remove some matches, at least one shift is over its limit or too uncertain to rule that out.'}</p>}
     <Checks list={d.checks} />
   </section>
   <section class="block" id="final">

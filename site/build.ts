@@ -16,6 +16,7 @@ const local = (name: string) => JSON.parse(readFileSync(new URL(name, import.met
 const seasons = kind === 'findings'
   ? [loadSeason(local('season-2025.json'), data), asSeason(data, loadProvisional(local('provisional.json'), data), '/2024-25')]
   : [asSeason(data, null, '')];
+if (new Set(seasons.map(s => s.base)).size !== seasons.length) throw new Error('Two seasons share an address');
 const predictions = kind === 'example' ? loadPredictions(examplePredictions(), data)
   : forecasts ? loadPredictions(JSON.parse(readFileSync(forecasts, 'utf8')), data) : null;
 

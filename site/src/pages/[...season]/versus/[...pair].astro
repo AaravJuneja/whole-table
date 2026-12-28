@@ -3,7 +3,7 @@ import Layout from '../../../Layout.astro';
 import Ranges from '../../../Ranges.astro';
 import Connections from '../../../Connections.astro';
 import Picture from '../../../Picture.astro';
-import { isFindings, latest, seasons } from '../../../data';
+import { data, isFindings, latest, seasons } from '../../../data';
 import type { Export, Season } from '../../../export';
 import { date, points, runShare, verdict, versus } from '../../../format';
 
@@ -22,6 +22,7 @@ const {season, pair} = Astro.props;
 const {divisions, base, order} = season;
 const a = divisions.find(d => d.id === pair.a)!;
 const b = divisions.find(d => d.id === pair.b)!;
+const years = data.accuracy.seasons;
 const rows = [a,b].flatMap(d => {
   const estimate = order?.find(p => p.id === d.id)?.whole ?? (d.state === 'placed' ? d.figures.whole : undefined);
   return estimate ? [{name:d.name, note:`${d.clubs.length} clubs`, estimate}] : [];
@@ -32,7 +33,7 @@ const meetings = opponents.find(o => o.division === b.id);
 <Layout cover="orbit" title="Compare leagues" pageTitle={`${a.name} versus ${b.name}`} season={season}>
   <Fragment slot="intro">
     <p>Choose two leagues to compare their clubs against the same opponents.</p>
-    {isFindings && <p><strong>This comparison is provisional.</strong> The model <a href="/checks/">failed one forecast check</a>.</p>}
+    {isFindings && <p><strong>This comparison is provisional.</strong> The model <a href="/checks/">failed one forecast check</a> on matches from {years[0]} to {years.at(-1)}.</p>}
   </Fragment>
   <nav class="picker" aria-label="Choose leagues">
     {[a,b].map((side, i) => {

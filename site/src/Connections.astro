@@ -12,7 +12,7 @@ const most = Math.max(...links.map(o => o.cup + o.uefa));
 ---
 <section class="block" id="meetings">
   <h2>How do the leagues connect?</h2>
-  <p>Clubs from different divisions met <strong>{uefa + cups} times</strong> from {from} to {to}. That’s {uefa} matches in Europe and {cups} in domestic cups. Only {links.length} of the {pairs.length} pairs met directly.</p>
+  <p>Clubs from different divisions met <strong>{(uefa + cups).toLocaleString('en-GB')} times</strong> from {from} to {to}. That’s {uefa} matches in Europe and {cups} in domestic cups. Only {links.length} of the {pairs.length} pairs met directly.</p>
   {isFindings && <section class="route">
     <h3>From the Championship to Segunda</h3>
     <p>Follow the cups. Each second division met only its own top flight. The two top flights met in Europe.</p>
