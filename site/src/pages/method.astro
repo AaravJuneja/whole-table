@@ -1,6 +1,6 @@
 ---
 import Layout from '../Layout.astro';
-import { data, isFindings } from '../data';
+import { data, isFindings, latest } from '../data';
 ---
 <Layout title="The method" cover="runs">
   <Fragment slot="intro">
@@ -17,7 +17,7 @@ import { data, isFindings } from '../data';
       </div>
       <figcaption><span>Four wins, two draws and four losses earn <strong>5 of 10</strong> possible points.</span><strong>50% <span>points share</span></strong></figcaption>
     </figure>
-    <p>We average the expected points shares of all clubs on the {data.season} roster to get the league estimate.</p>
+    <p>We average the expected points shares of all clubs on the {latest.season} roster to get the league estimate.</p>
     <h2>Follow the matches</h2>
     <p>Domestic matches tell us most about differences within a division. Domestic cups link tiers. UEFA matches connect clubs across countries, but the clubs that qualify often come from the top of the table. <a href="/versus/#meetings">Trace the links between divisions</a>.</p>
     <p>Our model allows for home advantage and for clubs to perform differently in Europe. The main comparison uses their estimated strength without that extra European effect. If every European entrant from a division plays unusually well abroad, the model may still overestimate the division.</p>

@@ -3,6 +3,8 @@ import Picture from './Picture.astro';
 import { data } from './data';
 import { crossDivision } from './export';
 import Thirds from './Thirds.astro';
+import type { Season } from './export';
+const {season: {season, divisions, base}} = Astro.props as {season: Season};
 const {scores, limits, calibration} = data.accuracy;
 const cross = scores.find(s => s.group === crossDivision)!;
 const failed = data.checks.filter(c => c.status === 'fail').length;
@@ -24,14 +26,14 @@ const worst = Math.max(...calibration.flatMap(r => r.kind === 'third' && 'standa
 <section class="block">
   <h2>The nine leagues</h2>
   <p>This list is alphabetical. Open a league for its final table and the matches that link it to the others.</p>
-  <table class="leagues"><caption>{data.season}</caption>
+  <table class="leagues"><caption>{season}</caption>
     <thead><tr><th scope="col">League</th><th scope="col">Country</th><th scope="col">Clubs</th><th scope="col">Links to other divisions</th></tr></thead>
-    <tbody>{data.divisions.map(d => <tr>
-      <th scope="row"><a href={`/leagues/${d.id}/`}><Picture name={`scarf-${d.id}`} width="1550" height="230" sizes="(max-width:740px) 91vw, (max-width:1300px) 58vw, 740px" alt={d.name} loading="lazy" /></a></th>
+    <tbody>{divisions.map(d => <tr>
+      <th scope="row"><a href={`${base}/leagues/${d.id}/`}><Picture name={`scarf-${d.id}`} width="1550" height="230" sizes="(max-width:740px) 91vw, (max-width:1300px) 58vw, 740px" alt={d.name} loading="lazy" /></a></th>
       <td>{d.country}</td>
       <td><strong>{d.clubs.length}</strong><span class="mobile" aria-hidden="true"> clubs</span></td>
       <td><strong>{d.evidence.direct.matches}</strong><span class="mobile" aria-hidden="true"> links</span></td>
     </tr>)}</tbody>
   </table>
-  <p class="note">Links are matches in UEFA competitions and domestic cups against clubs from the other eight divisions, {data.divisions[0].evidence.window.from} to {data.divisions[0].evidence.window.to}.</p>
+  <p class="note">Links are matches in UEFA competitions and domestic cups against clubs from the other eight divisions, {divisions[0]!.evidence.window.from} to {divisions[0]!.evidence.window.to}.</p>
 </section>

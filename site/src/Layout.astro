@@ -1,12 +1,13 @@
 ---
 import { readFileSync } from 'node:fs';
 import Picture from './Picture.astro';
-import { data, isExample, isFindings } from './data';
+import { isExample, isFindings, latest } from './data';
+import type { Season } from './export';
 import { posters, number, openings, type Cover } from './posters';
 import './site.css';
 
-interface Props { title: string; cover: Cover; full?: boolean; strip?: number; pageTitle?: string }
-const {title, cover, full, strip, pageTitle = title} = Astro.props;
+interface Props { title: string; cover: Cover; full?: boolean; strip?: number; pageTitle?: string; season?: Season }
+const {title, cover, full, strip, pageTitle = title, season: {season, divisions, base} = latest} = Astro.props;
 const files = import.meta.glob<string>('./art/*.html', {query: '?raw', import: 'default'});
 const artwork = await files[`./art/${cover}.html`]();
 const sheet = (name: string) => `/art/${name}.css`;
@@ -25,7 +26,7 @@ const colour = (from: string): string => {
   if (!found) throw new Error(`No colour for ${from}`);
   return found[2] ? colour(found[2]) : found[1];
 };
-const league = strip ? data.divisions[strip - 1] : undefined;
+const league = strip ? divisions[strip - 1] : undefined;
 ---
 <!doctype html>
 <html lang="en">
@@ -56,7 +57,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
       {film && <div class="sequence">
         <div class="camera">
           {cover === 'bend' && isFindings && <div class="stands" aria-hidden="true">
-            {data.divisions.map(d => <Picture name={`scarf-${d.id}`} width="1550" height="230" sizes="(max-width:740px) 75vw, 33vw" alt="" loading="lazy" decoding="async" fetchpriority="low" />)}
+            {divisions.map(d => <Picture name={`scarf-${d.id}`} width="1550" height="230" sizes="(max-width:740px) 75vw, 33vw" alt="" loading="lazy" decoding="async" fetchpriority="low" />)}
           </div>}
           <div class="poster" aria-hidden="true">
             <Fragment set:html={artwork.replace(/^<input[^>]+>/, '')} />
@@ -65,9 +66,9 @@ const league = strip ? data.divisions[strip - 1] : undefined;
             </svg>}
           </div>
           <div class="cue">
-            <span>{data.season}</span>
+            <span>{season}</span>
             <a href="#reading">{cues[cover] ?? title} <span aria-hidden="true">↓</span></a>
-            <span>{cues[cover] ? `${data.divisions.length} divisions` : 'Experimental'}</span>
+            <span>{cues[cover] ? `${divisions.length} divisions` : 'Experimental'}</span>
           </div>
         </div>
       </div>}
@@ -81,7 +82,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
           </figcaption>
         </figure>}
         <div class="intro">
-          {!full && <div class="season">{data.season} <span>{isExample ? 'Fictional example' : 'Experimental'}</span></div>}
+          {!full && <div class="season">{season} <span>{isExample ? 'Fictional example' : 'Experimental'}</span></div>}
           <h1 class:list={{long: title.length > 26, broad: words.some(word => word.length > 11)}}>{film ? words.map((word,i) => <>{i > 0 && ' '}<span>{word}</span></>) : `${full ? `${number(cover)}. ` : ''}${title}`}</h1>
           <slot name="intro" />
         </div>
@@ -90,7 +91,7 @@ const league = strip ? data.divisions[strip - 1] : undefined;
       </div>
     </main>
     <footer>
-      {film && <a class:list={['next', {wide: nextTitle.length > 8}]} href={league ? `/#division-${league.id}` : nextUrl}>
+      {film && <a class:list={['next', {wide: nextTitle.length > 8}]} href={league ? `${base}/#division-${league.id}` : nextUrl}>
         <img src="/art/leather-440.webp" alt="" width="220" height="220" loading="lazy" />
         <span>{nextTitle} <span aria-hidden="true">↗</span></span>
       </a>}

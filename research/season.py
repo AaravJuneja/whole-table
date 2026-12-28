@@ -6,11 +6,9 @@ thirds check, and we had seen the 2025/26 results before running this.
 
 import argparse
 from collections import Counter
-from datetime import date
-from hashlib import sha256
-import json
 import os
 from pathlib import Path
+import unicodedata
 
 os.environ['OPENBLAS_NUM_THREADS'] = '3'
 
@@ -26,6 +24,7 @@ DATA = inputs.ROOT / 'season-2025-v1'
 MANIFEST = 'bfad7696d6ee9e5e4b0c370972faf49954dff0fda2cec425e2c2376924e13c46'
 RESULTS = {'home win': 0, 'draw': 1, 'away win': 2}
 MATCHES = 23_329
+FACTS = Path(__file__).with_name('season_facts.json')
 
 
 def load():
@@ -67,6 +66,10 @@ def run(output):
                 raise
 
 
+def alphabetical(name):
+    return unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode().casefold()
+
+
 def export(output):
     """The figures the site shows, in the same shape as the 2024/25 ranking."""
     matches, _, membership = load()
@@ -83,32 +86,39 @@ def export(output):
     whole = {placement.slug(name): figures[f'shared__{placement.slug(name)}__whole'] for name in divisions}
     compared = placement.joint_comparisons(whole, whole)
     labels = {(int(row['season']), row['club']): row['label'] for row in inputs.read_csv(DATA / 'rosters.csv')}
-    latest = {club: label for (_, club), label in sorted(labels.items())}
+    facts = placement.read_json(FACTS)
+    names = {club: label for (_, club), label in sorted(labels.items())} | facts['clubs']
     played = Counter(match.competition for match in matches if match.season == SEASON)
     listed = []
-    for name in divisions:
+    for name in sorted(divisions, key=alphabetical):
         key, row = placement.slug(name), ledger['divisions'][name]
         clubs, size = network.rosters[name], len(network.rosters[name])
-        checks = decisions[name]['checks']
+        checks, notes = decisions[name]['checks'], facts['domesticNotes'].get(key, [])
+        if played[name] + len(notes) != size * (size - 1):
+            raise ValueError(f'The matches and notes of {name} do not add up')
+        country, = {club.split(':')[0] for club in clubs}
         listed.append({
-            'id': key, 'whole': placement.estimate(whole[key]), 'rank': compared['rank'][key],
+            'id': key, 'name': name, 'country': placement.COUNTRIES[country],
+            'tier': 2 if name in {'Championship', 'Segunda'} else 1, 'whole': placement.estimate(whole[key]), 'rank': compared['rank'][key],
             'unresolved': any(check['status'] != 'pass' for check in checks),
-            'clubs': sorted(({'id': placement.slug(club), 'name': labels[SEASON, club],
-                              'newcomer': (SEASON - 1, club) not in membership} for club in clubs), key=lambda club: club['id']),
-            'checks': checks,
+            'clubs': sorted(({'id': placement.slug(club), 'name': facts['clubs'][club],
+                              'newcomer': (SEASON - 1, club) not in membership} for club in clubs),
+                            key=lambda club: alphabetical(club['name'])),
+            'checks': checks, 'finalTable': facts['tables'][key],
             'evidence': {
-                'domestic': {'expected': size * (size - 1), 'used': played[name]},
+                'domestic': {'expected': size * (size - 1), 'used': played[name], 'notes': notes},
                 'window': {'from': '2020/21', 'to': '2025/26'},
                 'direct': {**row['direct'], 'ownClubs': len(row['direct']['ownClubs'])},
                 'opponents': row['opponents'], 'outside': row['outside'],
-                'largest': {**row['largest'], 'clubs': sorted(latest[club] for club in row['largest']['clubs'])},
+                'largest': {**row['largest'], 'clubs': sorted(names[club] for club in row['largest']['clubs'])},
             },
         })
     days = [match.day for match in matches]
     return {
-        'season': '2025/26', 'commit': metadata['identity']['source']['commit'], 'inputManifest': MANIFEST,
-        'draws': len(states), 'computedOn': metadata['computed_on'], 'inputsFrom': min(days).isoformat(),
-        'cutoff': max(days).isoformat(), 'divisions': listed, 'pairs': compared['pairs'],
+        'version': 1, 'kind': 'provisional', 'season': '2025/26',
+        'inputsFrom': min(days).isoformat(), 'cutoff': max(days).isoformat(), 'computedOn': metadata['computed_on'],
+        'model': {'commit': metadata['identity']['source']['commit'], 'inputManifest': MANIFEST, 'draws': len(states)},
+        'divisions': listed, 'pairs': compared['pairs'],
     }
 
 

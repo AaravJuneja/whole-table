@@ -1,31 +1,33 @@
 ---
-import Layout from '../../Layout.astro';
-import Ranges from '../../Ranges.astro';
-import Connections from '../../Connections.astro';
-import Picture from '../../Picture.astro';
-import { data, isFindings, provisional } from '../../data';
-import type { Export } from '../../export';
-import { date, points, runShare, verdict, versus } from '../../format';
+import Layout from '../../../Layout.astro';
+import Ranges from '../../../Ranges.astro';
+import Connections from '../../../Connections.astro';
+import Picture from '../../../Picture.astro';
+import { isFindings, seasons } from '../../../data';
+import type { Export, Season } from '../../../export';
+import { date, points, runShare, verdict, versus } from '../../../format';
 
 export function getStaticPaths() {
-  const {pairs} = provisional ?? data;
-  const opening = pairs.find(p => p.status === 'not_separated') ?? pairs[0];
-  return [{params: {pair: undefined}, props: {pair: opening}},
-    ...pairs.map(pair => ({params: {pair: `${pair.a}/${pair.b}`}, props: {pair}}))];
+  return seasons.flatMap(season => {
+    const path = season.base.slice(1) || undefined;
+    const opening = season.pairs.find(p => p.status === 'not_separated') ?? season.pairs[0];
+    return [{params: {season: path, pair: undefined}, props: {season, pair: opening}},
+      ...season.pairs.map(pair => ({params: {season: path, pair: `${pair.a}/${pair.b}`}, props: {season, pair}}))];
+  });
 }
-interface Props { pair: Export['pairs'][number] }
-const {pair} = Astro.props;
-const {divisions} = data;
+interface Props { season: Season; pair: Export['pairs'][number] }
+const {season, pair} = Astro.props;
+const {divisions, base, order} = season;
 const a = divisions.find(d => d.id === pair.a)!;
 const b = divisions.find(d => d.id === pair.b)!;
 const rows = [a,b].flatMap(d => {
-  const estimate = provisional?.divisions.find(p => p.id === d.id)?.whole ?? (d.state === 'placed' ? d.figures.whole : undefined);
+  const estimate = order?.find(p => p.id === d.id)?.whole ?? (d.state === 'placed' ? d.figures.whole : undefined);
   return estimate ? [{name:d.name, note:`${d.clubs.length} clubs`, estimate}] : [];
 });
 const {window, opponents} = a.evidence;
 const meetings = opponents.find(o => o.division === b.id);
 ---
-<Layout cover="orbit" title="Compare leagues" pageTitle={`${a.name} versus ${b.name}`}>
+<Layout cover="orbit" title="Compare leagues" pageTitle={`${a.name} versus ${b.name}`} season={season}>
   <Fragment slot="intro">
     <p>Choose two leagues to compare their clubs against the same opponents.</p>
     {isFindings && <p><strong>This comparison is provisional.</strong> The model <a href="/checks/">failed one forecast check</a>.</p>}
@@ -38,7 +40,7 @@ const meetings = opponents.find(o => o.division === b.id);
           {isFindings ? <Picture name={`scarf-${side.id}`} width="1550" height="230" sizes="(max-width:740px) 86vw, 45vw" alt={side.name} /> : side.name}
         </summary>
         {divisions.map((d, j) => d !== keep && d !== side &&
-          <a href={versus(keep.id,d.id)}><span class="scarf" data-strip={j+1}>{d.name}</span></a>)}
+          <a href={versus(keep.id,d.id,base)}><span class="scarf" data-strip={j+1}>{d.name}</span></a>)}
       </details>;
     })}
   </nav>
@@ -46,20 +48,20 @@ const meetings = opponents.find(o => o.division === b.id);
     <h2 class:list={{withheld: pair.status === 'withheld'}}>{verdict(pair.status,a.name,b.name)}</h2>
     {pair.status !== 'withheld' && <>
       <p><span>{a.name}</span> came out ahead in <strong>{runShare(pair.aAhead)}</strong> of model runs and <span>{b.name}</span> in <strong>{runShare(pair.bAhead)}</strong>. We need at least <strong>95.5%</strong> to call one stronger.</p>
-      <Ranges column="League" domestic={false} rows={rows} caption={`Estimate as of ${date(data.cutoff)}`} />
+      <Ranges column="League" domestic={false} rows={rows} caption={`Estimate as of ${date(season.cutoff)}`} />
       <p>Estimated gap ({a.name} minus {b.name}): <strong>{points(pair.gap.value)}</strong>. The 90% range is <em>{points(pair.gap.low)} to {points(pair.gap.high)}</em>.</p>
       <details><summary>What does the gap measure?</summary>
         <p>It’s the difference in expected points share, in percentage points (pp). Each club counts equally. A win earns one point and a draw earns half.</p>
-        <p>The model gives us {data.model.draws.toLocaleString('en-GB')} possible sets of league strengths, which we call runs. We measure the gap in each set. The middle gap can differ slightly from the difference between the two estimates above.</p>
+        <p>The model gives us {season.model.draws.toLocaleString('en-GB')} possible sets of league strengths, which we call runs. We measure the gap in each set. The middle gap can differ slightly from the difference between the two estimates above.</p>
       </details>
     </>}
   </section>
   <section class="block">
     <h2>Matches played</h2>
     <p>From {window.from} to {window.to}, {meetings ? <>our records include <strong>{meetings.uefa + meetings.cup} matches</strong> between clubs from these divisions ({meetings.uefa} in UEFA competitions, {meetings.cup} in domestic cups). Only the clubs that qualified or entered the cups played in them.</> : <>we have no direct meetings in our records. Other leagues can connect them indirectly.</>}</p>
-    <nav class="jumps" aria-label="League profiles and forecasts">{[a,b].map(d => <a href={`/leagues/${d.id}/`}>{d.name}</a>)}<a href="/predictions/">Match predictions</a></nav>
+    <nav class="jumps" aria-label="League profiles and forecasts">{[a,b].map(d => <a href={`${base}/leagues/${d.id}/`}>{d.name}</a>)}<a href="/predictions/">Match predictions</a></nav>
   </section>
-  {Astro.params.pair ? <a class="back" href="/versus/#meetings">See how all nine divisions connect</a> : <Connections />}
+  {Astro.params.pair ? <a class="back" href={`${base}/versus/#meetings`}>See how all nine divisions connect</a> : <Connections season={season} />}
 </Layout>
 
 <style>
