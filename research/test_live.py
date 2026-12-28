@@ -145,6 +145,18 @@ class RecordTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Too early'):
                 live.cohort(played, datetime(2027, 2, 8, tzinfo=timezone.utc))
 
+    def test_a_match_without_a_time_keeps_its_place_and_waits_for_the_end_of_its_day(self):
+        played = [[['2027-01-01', 'E2', f'ENG:{a}', 'ENG:X'], 0, None, '2027-01-01T00:00Z' + mark] for a, mark in (('Z', ''), ('A', live.UNTIMED))]
+        with mock.patch.object(live, 'SIZE', 1):
+            self.assertEqual(live.cohort(played, datetime(2027, 3, 1, tzinfo=timezone.utc)), played[1:])
+            with self.assertRaisesRegex(ValueError, 'Too early'):
+                live.cohort(played, datetime(2027, 1, 31, 12, tzinfo=timezone.utc))
+
+    def test_a_signature_without_a_log_time_proves_nothing(self):
+        answer = json.dumps([dict(verificationResult=dict(verifiedTimestamps=[dict(type='TimestampAuthority', timestamp='2027-01-01T00:00:00Z')]))])
+        with mock.patch.object(live.subprocess, 'run', return_value=mock.Mock(stdout=answer)):
+            self.assertIsNone(live.signed_at(Path('batch')))
+
 
 class JudgeTests(unittest.TestCase):
     def rows(self, clue, other, missed=0):

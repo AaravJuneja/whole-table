@@ -350,6 +350,8 @@ def save_signatures(wait=300):
                     break
                 time.sleep(10)
                 continue
+            if moment is None:
+                raise ValueError(f'The public log has no time for batch {path.stem}')
             with tempfile.TemporaryDirectory() as folder:
                 subprocess.run(['gh', 'attestation', 'download', str(path), '--repo', REPO], check=True, cwd=folder, stdout=subprocess.DEVNULL, timeout=60)
                 publish(name, next(Path(folder).glob('*.jsonl')).read_text(), f'forecasts: signature of batch {int(path.stem)}, {stamp(moment)}')
@@ -362,16 +364,21 @@ def save_signatures(wait=300):
 
 
 def signed_at(path, bundle=None):
-    """When the public log recorded a batch. Our own clock and commit dates don't count."""
+    """When the public log recorded a batch, or None if the signature holds no such time. Our own clock and commit dates don't count."""
     found = subprocess.run(['gh', 'attestation', 'verify', str(path), '--repo', REPO, '--source-ref', 'refs/heads/forecasts',
                             '--signer-workflow', f'{REPO}/.github/workflows/sign.yml', '--format', 'json', *(['--bundle', str(bundle)] if bundle else [])],
                            check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60).stdout
     times = [t['timestamp'] for a in json.loads(found) for t in a['verificationResult']['verifiedTimestamps'] if t['type'] == 'Tlog']
-    return min(datetime.fromisoformat(t).astimezone(timezone.utc) for t in times)
+    return min((datetime.fromisoformat(t).astimezone(timezone.utc) for t in times), default=None)
 
 
 def moment_of(text):
     return datetime.strptime(text, '%Y-%m-%dT%H:%MZ').replace(tzinfo=timezone.utc)
+
+
+def order(row):
+    """Kickoff, division, home club, away club. A result listed without a time counts as the start of its day."""
+    return row[3].removesuffix(UNTIMED), row[0][1:]
 
 
 def ledger(batches, signed, played, start=START):
@@ -382,7 +389,7 @@ def ledger(batches, signed, played, start=START):
             if moment is not None:
                 offers[m['division']].append((moment, m))
     rows = []
-    for (day, div, home, away), margin, _, began in sorted(played, key=lambda r: (r[3], r[0][1:])):
+    for (day, div, home, away), margin, _, began in sorted(played, key=order):
         if began < start:
             continue
         found = [offer for offer in offers[div] if not began.endswith(UNTIMED) and covers(offer[1], home, away, date.fromisoformat(day))
@@ -436,8 +443,9 @@ def judge(rows):
 
 def cohort(played, now):
     """The first matches that count, once the last of them is old enough for its result to be settled."""
-    rows = sorted((r for r in played if r[3] >= START), key=lambda r: (r[3], r[0][1:]))[:SIZE]
-    if len(rows) < SIZE or moment_of(rows[-1][3].removesuffix(UNTIMED)) > now - SETTLED:
+    rows = sorted((r for r in played if r[3] >= START), key=order)[:SIZE]
+    ends = [moment_of(order(r)[0]) + timedelta(days=r[3].endswith(UNTIMED)) for r in rows]
+    if len(rows) < SIZE or max(ends) > now - SETTLED:
         raise ValueError(f'Too early to decide: {len(rows)} of {SIZE} matches')
     return rows
 

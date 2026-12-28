@@ -41,39 +41,62 @@ def name(club):
     return NAMES.get(club) or unicodedata.normalize('NFKD', club[4:]).encode('ascii', 'ignore').decode()
 
 
+def listing(m, listed):
+    """The match in the latest fixture list, which may have a new time."""
+    return next((f for f in listed if f['division'] == m['division'] and live.covers(m, f['home'], f['away'], live.date.fromisoformat(f['date']))), None)
+
+
+def finished(m, played):
+    return any(div == m['division'] and live.covers(m, home, away, live.date.fromisoformat(day)) for (day, div, home, away), *_ in played)
+
+
+def untimed(moment):
+    """The list gives no time, which live.py reads as midnight. No match in these divisions kicks off then."""
+    return moment.astimezone(live.LONDON).strftime('%H:%M') == '00:00'
+
+
 def export(batches, signed, played, listed, now):
     """Our nine leagues' next matches and last week's, and how many matches count so far in all 22 divisions.
 
     An upcoming match shows only while the source still lists it, at its latest time."""
     rows = live.ledger(batches, signed, played, start='')
     counted = [r for r in rows if r['kickoff'] >= live.START]
-    results = {(r['division'], r['home'], r['away'], r['forecast']['date']): r for r in rows if r['forecast']}
-    matches, latest = [], live.stamp(now - timedelta(days=8))
+    credited = {(r['division'], r['home'], r['away'], r['forecast']['date']): r for r in rows if r['forecast']}
+    matches, shown = [], set()
     for batch, moment in zip(batches, signed, strict=True):
         for m in batch['matches']:
-            known = results.get((m['division'], m['home'], m['away'], m['date']))
-            coming = next((f for f in listed if f['division'] == m['division'] and live.covers(m, f['home'], f['away'], live.date.fromisoformat(f['date']))), None)
-            if moment is None or m['division'] not in LEAGUES or not (known or coming):
+            if moment is None or m['division'] not in LEAGUES:
                 continue
-            began = (known or coming)['kickoff']  # a match can move after we forecast it
-            if began < latest or moment + live.SIGNED > min(live.moment_of(m['kickoff']), live.moment_of(began)):
+            known = credited.get((m['division'], m['home'], m['away'], m['date']))
+            coming = None if known or finished(m, played) else listing(m, listed)
+            if not known and not coming:
                 continue
-            if began < live.stamp(now) and known is None:  # playing now, or no result yet
+            began = live.moment_of((known or coming)['kickoff'])  # a match can move after we forecast it
+            if known and began < now - timedelta(days=8):
                 continue
-            clock = live.moment_of(began).astimezone(live.LONDON)
+            if coming and began + timedelta(days=untimed(began)) <= now:
+                continue
+            if moment + live.SIGNED > min(live.moment_of(m['kickoff']), began):
+                continue
+            game = m['division'], m['home'], m['away'], (known or coming)['date']
+            if game in shown:  # the first forecast signed in time is the one that counts
+                continue
+            shown.add(game)
+            clock = began.astimezone(live.LONDON)
             matches.append(dict(league=LEAGUES[m['division']], date=clock.date().isoformat(), batch=batch['number'], home=name(m['home']), away=name(m['away']), chances=m['clue'])
-                           | ({'time': time} if (time := clock.strftime('%H:%M')) != '00:00' else {})  # midnight means no time is listed
+                           | ({} if untimed(began) else {'time': clock.strftime('%H:%M')})
                            | ({} if known is None else {'outcome': known['outcome']}))
     matches.sort(key=lambda m: (m['date'], m.get('time', ''), m['league'], m['home']))
     return dict(updated=live.stamp(now), goal=live.SIZE, counted=min(len(counted), live.SIZE),
                 missed=sum(r['forecast'] is None for r in counted[:live.SIZE]), matches=matches)
 
 
-def awaiting(batches, played, now):
+def awaiting(batches, played, listed, now):
     """Divisions, by season, with a forecast whose match should have finished in the last two weeks but has no result."""
     early, late, found = live.stamp(now - timedelta(days=14)), live.stamp(now - timedelta(hours=2)), set()
-    for m in (m for batch in batches for m in batch['matches'] if early <= m['kickoff'] <= late):
-        if not any(div == m['division'] and live.covers(m, home, away, live.date.fromisoformat(day)) for (day, div, home, away), *_ in played):
+    for m in (m for batch in batches for m in batch['matches']):
+        kickoffs = m['kickoff'], (listing(m, listed) or m)['kickoff']
+        if any(early <= k <= late for k in kickoffs) and not finished(m, played):
             found.add((live.season(live.date.fromisoformat(m['date'])), m['division']))
     return sorted(found)
 
@@ -81,17 +104,41 @@ def awaiting(batches, played, now):
 class Shelf:
     """Our latest copy of each source file. It downloads one again only if it changed."""
 
-    def __init__(self, path):
-        self.path = path
+    def __init__(self, path, now):
+        self.path, self.now = path, now
         self.files = json.loads(path.read_text()) if path.exists() else {}
 
     def fresh(self, file):
         old = self.files.get(file, {})
         body, tag, _ = live.download(file, old.get('tag'))
-        if body is not None:
-            self.files[file] = dict(tag=tag, sha=live.keep(body))
-            self.path.write_text(json.dumps(self.files, indent=1))
+        self.files[file] = dict(tag=tag, sha=old['sha'] if body is None else live.keep(body), checked=live.stamp(self.now))
+        part = self.path.with_suffix('.part')
+        part.write_text(json.dumps(self.files, indent=1))
+        part.replace(self.path)
         return self.files[file]['sha']
+
+    def newest(self, file, sha, made):
+        """The later of our copy and the one a batch used."""
+        ours = self.files.get(file)
+        return ours['sha'] if ours and ours['checked'] >= made else sha
+
+    def stale(self, file):
+        return self.files.get(file, {}).get('checked', '') < live.stamp(self.now - timedelta(hours=20))
+
+
+def collect(batches, listed, shelf, now):
+    """Every result of the seasons we forecast. Divisions waiting for one are checked each time, the others once a day."""
+    sources = {}
+    for batch in batches:
+        year = live.season(live.date.fromisoformat(batch['matches'][0]['date']))
+        sources[year] = {div: shelf.newest(live.season_file(year, div), sha, batch['made']) for div, sha in batch['sources'].items() if div != 'fixtures'}
+    read = lambda: [r for year, files in sources.items() for r in live.stored(year, files)]
+    due = set(awaiting(batches, read(), listed, now))
+    due |= {(year, div) for year, files in sources.items() if now.date() < live.date(year + 1, 8, 1)
+            for div in files if shelf.stale(live.season_file(year, div))}
+    for year, div in sorted(due):
+        sources[year][div] = shelf.fresh(live.season_file(year, div))
+    return read()
 
 
 def main():
@@ -100,21 +147,16 @@ def main():
     args = parser.parse_args()
     gate = (live.STORE / 'running').open('a')
     fcntl.flock(gate, fcntl.LOCK_SH)  # wait for live.py to finish writing
-    now, shelf = datetime.now(timezone.utc), Shelf(live.STORE / 'site.json')
+    now = datetime.now(timezone.utc)
+    shelf = Shelf(live.STORE / 'site.json', now)
     batches, _ = live.load_batches(live.BRANCH)
     signed = []
     for batch in batches:
         path = live.BRANCH / 'batches' / f'{batch["number"]:04d}.json'
         bundle = live.BRANCH / 'signatures' / f'{path.stem}.jsonl'
         signed.append(live.signed_at(path, bundle) if bundle.exists() else None)
-    latest = {}
-    for batch in batches:
-        latest[live.season(live.date.fromisoformat(batch['matches'][0]['date']))] = {k: v for k, v in batch['sources'].items() if k != 'fixtures'}
-    read = lambda: [r for year, files in latest.items() for r in live.stored(year, files)]
-    for year, div in awaiting(batches, read(), now):
-        latest[year][div] = shelf.fresh(live.season_file(year, div))
     listed = live.fixtures((live.STORE / f'{shelf.fresh("fixtures.csv")}.csv').read_bytes())
-    args.output.write_text(json.dumps(export(batches, signed, read(), listed, now), indent=1, ensure_ascii=False) + '\n')
+    args.output.write_text(json.dumps(export(batches, signed, collect(batches, listed, shelf, now), listed, now), indent=1, ensure_ascii=False) + '\n')
 
 
 if __name__ == '__main__':

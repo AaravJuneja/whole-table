@@ -211,7 +211,7 @@ export function loadPredictions(value: unknown, data: Export): Predictions {
   const result = predictions.parse(value);
   requireValid(result.missed <= result.counted && result.counted <= result.goal, 'Predictions: impossible counts');
   requireValid(result.matches.every(m => m.home !== m.away && data.divisions.some(d => d.id === m.league)), 'Predictions: unknown league');
-  requireValid(result.matches.every((m, i, all) => !i || all[i-1].date + all[i-1].time <= m.date + m.time), 'Predictions: out of order');
+  requireValid(result.matches.every((m, i, all) => !i || all[i-1].date + (all[i-1].time ?? '') <= m.date + (m.time ?? '')), 'Predictions: out of order');
   return result;
 }
 
