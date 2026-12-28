@@ -150,9 +150,15 @@ def forecast(seasons, year):
 
 
 def sound(p, count):
-    """Whether these are `count` rows of home, draw and away chances."""
-    p = np.asarray(p, float)
-    return p.shape == (count, 3) and bool(np.isfinite(p).all() and (p > 0).all() and np.allclose(p.sum(1), 1, rtol=0, atol=1e-9))
+    """Whether these are `count` rows of home, draw and away chances, as numbers and not as text."""
+    p = np.asarray(p)
+    return p.dtype == float and p.shape == (count, 3) and bool(np.isfinite(p).all() and (p > 0).all() and np.allclose(p.sum(1), 1, rtol=0, atol=1e-9))
+
+
+def split(thirds, rosters):
+    """Whether each division's clubs fall into equal strong (0) and weak (2) groups, with extra clubs in the middle (1)."""
+    placed = [(sorted(map(str, (thirds.get(c) for c in clubs))), len(clubs), len(clubs) // 3) for clubs in rosters.values()]
+    return all(type(v) is int for v in thirds.values()) and all(have == ['0'] * n + ['1'] * (size - 2 * n) + ['2'] * n for have, size, n in placed)
 
 
 def plain(past, now, targets, members, year, x, version):
@@ -268,12 +274,15 @@ def frame(seasons, sealed, scored):
     uefa, domestic = [], []
     for year in scored:
         rows = [(list(map(str, f.key)), f, g) for f, g, _ in seasons.rows(year) if abroad(f) or league(f)]
-        keys, played = [r[0] for r in rows], {'|'.join(r[0]) for r in rows if not league(r[1])}
+        keys, played, rosters = [r[0] for r in rows], {'|'.join(r[0]) for r in rows if not league(r[1])}, defaultdict(set)
+        for _, f, _ in rows:
+            if league(f):
+                rosters[f.competition] |= {f.home, f.away}
         if sealed[year]['keys'] != keys or any(sealed['elo'][n][str(year)].keys() != played for n in ELO):
             raise ValueError(f'The forecasts of {year} do not cover every match once')
         if (not all(sound(sealed[year]['p'][n], len(keys)) for n in ('clue', 'base', 'july', 'narrow'))
                 or not all(sound(list(sealed['elo'][n][str(year)].values()), len(played)) for n in ELO)
-                or not all(sealed[year]['thirds'].get(c) in (0, 1, 2) for _, f, _ in rows if league(f) for c in (f.home, f.away))):
+                or not split(sealed[year]['thirds'], rosters)):
             raise ValueError(f'Invalid forecasts of {year}')
         for (key, f, g), *p in zip(rows, *(sealed[year]['p'][n] for n in ('clue', 'base', 'july', 'narrow')), strict=True):
             if league(f):
@@ -584,12 +593,17 @@ def download():
             if not path.exists():
                 body = fetch(f'mmz4281/{path.stem[-4:]}/{div}.csv')[0]
                 part = path.with_suffix('.part')
-                part.write_bytes(body)
-                if not list(results(year, div, part)):
-                    raise ValueError(f'{path.name} has no results')
-                part.rename(path)
+                try:
+                    part.write_bytes(body)
+                    if not list(results(year, div, part)):
+                        raise ValueError(f'{path.name} has no results')
+                    part.rename(path)
+                finally:
+                    part.unlink(missing_ok=True)
                 time.sleep(1.5)
             rows = list(results(year, div))
+            if not rows:
+                raise ValueError(f'{path.name} has no results')
             clubs = {c for r in rows for c in r[1:3]}
             print(year, div, len(rows), 'matches', len(clubs), 'clubs', sum(r[4] is not None for r in rows), 'with shots',
                   '' if len(rows) == len(clubs) * (len(clubs) - 1) else 'NOT EVERY MATCH', flush=True)
@@ -735,11 +749,12 @@ def main():
         published(fingerprint(sources()))
         download()
     elif args.step == 'names':
-        published(digest(LIST))
-        published(fingerprint(sources()))
         with once():
+            published(digest(LIST))
+            published(fingerprint(sources()))
             info, found = joined()
-        seen = {c for rows in json.loads((HOME / 'development.json').read_text()).values() for q in rows for c in q[3:5]}
+            known = json.loads(contents(HOME / 'development.json'))
+        seen = {c for rows in known.values() for q in rows for c in q[3:5]}
         print(json.dumps({k: v for k, v in info.items() if k != 'names'}, indent=1))
         print('new Football-Data names', sorted(c for c in set(info['names'].values()) - seen if c[3] == ':' and c[:3].isupper()))
         NAMES.write_text(json.dumps(found, indent=1, sort_keys=True, ensure_ascii=False) + '\n')

@@ -45,6 +45,15 @@ def stored(seasons):
         return sealed.Seasons(file.name)
 
 
+def thirds(rows):
+    """A valid split of each division's clubs, in the order of their names."""
+    rosters = defaultdict(set)
+    for q in rows:
+        if len(q) == 7:
+            rosters[q[2]] |= {q[3], q[4]}
+    return {c: 0 if i < len(clubs) // 3 else 2 if i >= len(clubs) - len(clubs) // 3 else 1 for clubs in rosters.values() for i, c in enumerate(sorted(clubs))}
+
+
 class ForecastTests(unittest.TestCase):
     def test_changing_later_results_changes_no_earlier_forecast(self):
         years, cut = range(2000, 2005), date(2004, 11, 1)
@@ -270,7 +279,7 @@ class BuildTests(unittest.TestCase):
               mock.patch('research.live.download', return_value=(b'broken',)), mock.patch.object(sealed, 'results', side_effect=ValueError('Unreadable'))):
             with self.assertRaisesRegex(ValueError, 'Unreadable'):
                 sealed.download()
-            self.assertEqual(list(Path(folder).glob('*.csv')), [])
+            self.assertEqual(list(Path(folder).iterdir()), [])
 
     def test_a_file_without_results_is_not_kept(self):
         body = b'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG\nE0,18/08/2012,a,b,,\n'
@@ -278,7 +287,10 @@ class BuildTests(unittest.TestCase):
               mock.patch('research.live.download', return_value=(body,))):
             with self.assertRaisesRegex(ValueError, 'no results'):
                 sealed.download()
-            self.assertEqual(list(Path(folder).glob('*.csv')), [])
+            self.assertEqual(list(Path(folder).iterdir()), [])
+            (Path(folder) / 'E0-1213.csv').write_bytes(body)   # kept by an earlier version
+            with self.assertRaisesRegex(ValueError, 'no results'):
+                sealed.download()
 
     def test_the_known_sizes_give_the_published_number_of_league_matches(self):
         total = lambda year: sum(n * (n - 1) for n in (sealed.SMALLER.get((year, d), sealed.SIZE[d]) for d in sealed.NINE))
@@ -321,7 +333,7 @@ class StepTests(unittest.TestCase):
         def chance(seasons, year):
             fixtures = [f for f, *_ in seasons.rows(year) if sealed.abroad(f) or sealed.league(f)]
             p = {n: np.random.default_rng([year, i]).dirichlet([4, 3, 3], len(fixtures)).tolist() for i, n in enumerate(('clue', 'base', 'july', 'narrow'))}
-            return dict(keys=[[str(k) for k in f.key] for f in fixtures], p=p, thirds={c: i % 3 for i, c in enumerate(sorted({c for f in fixtures for c in (f.home, f.away)}))})
+            return dict(keys=[[str(k) for k in f.key] for f in fixtures], p=p, thirds=thirds(seasons.data[year]))
 
         def published(token):
             if token not in self.public:
@@ -414,8 +426,10 @@ class StepTests(unittest.TestCase):
         chance = [('p', n) for n in ('clue', 'base', 'july', 'narrow')]
         rows = [(season, lambda v, n=n: v['p'][n]) for _, n in chance] + [(ratings, lambda v, n=n: v[n]['2004']) for n in sealed.ELO]
         cases = [(path, lambda v, f=f, wrong=wrong: f(v).__setitem__(0 if isinstance(f(v), list) else next(iter(f(v))), wrong))
-                 for path, f in rows for wrong in ([.5, .5, .5], [1.2, -.1, -.1], [float('nan')] * 3, [.5, .5, 0], [.5, .5])]
-        cases += [(season, lambda v, wrong=wrong: v['thirds'].__setitem__('ENG:E00', wrong)) for wrong in (None, 3)]
+                 for path, f in rows for wrong in ([.5, .5, .5], [1.2, -.1, -.1], [float('nan')] * 3, [.5, .5, 0], [.5, .5], ['0.4', '0.3', '0.3'])]
+        cases += [(season, lambda v, wrong=wrong: v['thirds'].__setitem__('ENG:E00', wrong)) for wrong in (None, 3, 1, False, '0')]
+        cases += [(season, lambda v, wrong=wrong: v.update(thirds=dict.fromkeys(v['thirds'], wrong))) for wrong in (True, 1)]
+        cases += [(season, lambda v: v['thirds'].pop('ENG:E00'))]
         for path, change in cases:
             kept = path.read_text()
             wrong = json.loads(kept)
@@ -536,6 +550,28 @@ class StepTests(unittest.TestCase):
                 self.refuses('development seasons changed', 'prepare', rehearse=False)
 
 
+    def test_names_come_from_the_files_whose_hashes_were_checked(self):
+        for name, value in dict(LIST=self.home / 'list.csv', NAMES=self.home / 'names.json', SOURCE=self.home / 'games.parquet').items():
+            self.replace(sealed, name, value)
+        source, checked = self.home / 'E2-0304.csv', []
+        for path in (sealed.LIST, sealed.SOURCE, source):
+            path.write_text('ENG:E00')
+        self.replace(sealed, 'sources', lambda: {p.name: sealed.digest(p) for p in (sealed.SOURCE, source, self.home / 'development.json')})
+
+        def published(token):   # everything changes on disk right after the last check
+            checked.append(token)
+            if len(checked) == 2:
+                source.write_text('after')
+                (self.home / 'development.json').write_text('{}')
+        self.replace(sealed, 'published', published)
+        read = lambda: dict(names={'club': sealed.contents(source).decode()}, unsure={}, missing={}, notes={})
+        self.replace(sealed, 'joined', lambda: (read(), dict(names=read()['names'], gaps={})))
+        out = self.step('names', rehearse=False)
+        self.assertEqual(json.loads(sealed.NAMES.read_text())['names'], {'club': 'ENG:E00'})
+        self.assertEqual(out[out.index('new'):][:4], ['new', 'Football-Data', 'names', '[]'])   # a club the development seasons had
+        self.assertEqual(source.read_text(), 'after')
+
+
 class JudgeTests(unittest.TestCase):
     def test_each_condition_turns_at_its_published_value(self):
         inf, low = float('inf'), 1e-6
@@ -623,7 +659,7 @@ class JudgeTests(unittest.TestCase):
                 clue, other = ({'|'.join(q[1:5]): p for q, p in zip(games, values.tolist())} for values in (true, flat))
                 keys = [list(map(str, f.key)) for f, *_ in stored(data).rows(year) if sealed.abroad(f) or sealed.league(f)]
                 clue, simple = ([found.get('|'.join(k), [.4, .3, .3]) for k in keys] for found in (clue, other))
-                sealed_files[year] = dict(keys=keys, thirds={c: 1 for q in data[str(year)] for c in q[3:5]}, p=dict(clue=clue, base=simple, july=simple, narrow=simple))
+                sealed_files[year] = dict(keys=keys, thirds=thirds(data[str(year)]), p=dict(clue=clue, base=simple, july=simple, narrow=simple))
                 for name in ('every', 'ours'):
                     sealed_files['elo'][name][str(year)] = other
             with mock.patch.object(sealed, 'TOP', ('E0', 'SP1')), mock.patch.object(scoring, 'thirds', side_effect=lambda *a: {k: (0., *(weekly if a[-1] == 0 else (-9., 9.))) for k in range(3)}):
