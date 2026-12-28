@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Additional term: see NOTICE
+
 from datetime import datetime, timedelta, timezone
 import unittest
 
@@ -84,6 +87,30 @@ class Support(unittest.TestCase):
         fresh, differ, early = scores.reconcile({PORTO_GIL: (2, 1)}, {PORTO_GIL: (1, 2), GIL_PORTO: (0, 0)}, set())
         self.assertEqual((fresh, differ, early), ({}, {PORTO_GIL: ((2, 1), (1, 2))}, {GIL_PORTO}))
         self.assertEqual(scores.reconcile({}, {GIL_PORTO: (0, 0)}, {GIL_PORTO})[0], {GIL_PORTO: (0, 0)})
+
+
+class Kickoffs(unittest.TestCase):
+    NAMES = {'POR:Porto': 'POR:porto', 'POR:Gil Vicente': 'POR:gil'}
+
+    def listed(self, *rows):
+        return scores.live.fixtures(('Div,Date,Time,HomeTeam,AwayTeam\n' + '\n'.join(rows)).encode())
+
+    def test_a_later_list_moves_a_match_and_forgets_none(self):
+        lists = [self.listed('P1,29/12/2026,18:00,Porto,Gil Vicente'), self.listed('P1,30/12/2026,20:15,Porto,Gil Vicente'), self.listed()]
+        self.assertEqual(scores.kickoffs(lists, self.NAMES), {PORTO_GIL: datetime(2026, 12, 30, 20, 15, tzinfo=timezone.utc)})
+
+    def test_other_divisions_need_no_name(self):
+        self.assertEqual(scores.kickoffs([self.listed('B1,29/12/2026,18:00,Genk,Gent')], self.NAMES), {})
+
+    def test_a_match_is_over_two_hours_after_kickoff(self):
+        for time, found in (('10:00', {PORTO_GIL}), ('10:01', set())):
+            times = scores.kickoffs([self.listed(f'P1,29/12/2026,{time},Porto,Gil Vicente')], self.NAMES)
+            self.assertEqual(scores.over(times, NOW), found)
+
+    def test_a_match_without_a_time_waits_for_the_end_of_its_day(self):
+        for day, found in (('28/12/2026', {PORTO_GIL}), ('29/12/2026', set())):
+            times = scores.kickoffs([self.listed(f'P1,{day},,Porto,Gil Vicente')], self.NAMES)
+            self.assertEqual(scores.over(times, NOW), found)
 
 
 if __name__ == '__main__':

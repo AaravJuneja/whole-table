@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Additional term: see NOTICE
+
 """Read new league scores from Wikipedia and accept only those something else supports.
 
 Most of these pages work their league table out from the same scores, so a table that agrees proves nothing there.
@@ -11,6 +14,8 @@ import json
 from pathlib import Path
 import re
 
+from research import live
+
 
 CLUBS = Path(__file__).with_name('club_names.json')
 PAGES = {
@@ -20,6 +25,7 @@ PAGES = {
 }
 SECOND = {'Premier League': 'pl', 'Bundesliga': 'bl1', 'Eredivisie': 'ere'}  # on OpenLigaDB
 UNCHANGED = timedelta(hours=6)
+OVER = timedelta(hours=2)  # from kickoff to full time, with room for long stoppages
 RECORD = 'win', 'draw', 'loss', 'gf', 'ga'
 SCORE = re.compile(r'(?<!\d)(\d{1,2})\s*(?:[–−-]|&ndash;)\s*(\d{1,2})(?!\d)')
 
@@ -92,8 +98,24 @@ def supported(scores, table, second, since, now):
     return accepted, waiting
 
 
+def kickoffs(lists, clubs):
+    """Kickoff by (home, away) from Football-Data.co.uk's fixture lists, oldest first. A later list moves a match, and a match it no longer holds stays."""
+    return {(clubs[match['home']], clubs[match['away']]): live.moment_of(match['kickoff'])
+            for listed in lists for match in listed if match['division'] in live.NINE}
+
+
+def over(times, now):
+    """The matches that must have ended. One listed without a time counts from the end of its day."""
+    ended = set()
+    for match, start in times.items():
+        local = start.astimezone(live.LONDON)
+        if (start + OVER if local.hour or local.minute else live.end_of(local.date())) <= now:
+            ended.add(match)
+    return ended
+
+
 def reconcile(confirmed, scores, played):
-    """Confirmed scores win. `played` holds the pairs whose kickoff has passed, so a score typed early or the wrong way round is left out."""
+    """Confirmed scores win. `played` holds the matches from `over`, so a score typed early or the wrong way round is left out."""
     differ = {match: (confirmed[match], score) for match, score in scores.items() if confirmed.get(match, score) != score}
     fresh = {match: score for match, score in scores.items() if match not in confirmed and match in played}
     return fresh, differ, scores.keys() - confirmed.keys() - set(played)
