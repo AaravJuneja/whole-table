@@ -2516,3 +2516,25 @@ Written before fitting. The site shows a [provisional ranking for 2024/25](#prov
 Nantes versus Toulouse never finished, so it stays out. UEFA scores are after 90 minutes and come from Wikipedia. As before, matches between two outside clubs count and qualifying rounds don't. Outside clubs playing in another country because of war have no home advantage. The input manifest is `bfad7696d6ee9e5e4b0c370972faf49954dff0fda2cec425e2c2376924e13c46`.
 
 **Checks.** Each division gets the same three checks on its own place as before: starting strength, direct links and link removal. We skip the comparison that added qualifying rounds, because it never affected a decision. We don't repeat the simulations or forecast checks, so the site keeps showing the ones from 2022/23 to 2024/25 with their dates.
+
+#### Result, 28 December 2026
+
+The full fit and all 44 check fits met the sampler limits, so we publish the table as planned.
+
+| Division | Expected points share | 90% range | Possible rank | Checks on its own place | 2024/25 |
+| --- | ---: | ---: | --- | --- | ---: |
+| Premier League | 70.5% | 67.1% to 73.8% | 1st | All pass | 69.9% |
+| Bundesliga | 57.1% | 52.6% to 61.5% | 2nd to 5th | Link removal open | 56.9% |
+| La Liga | 56.4% | 52.2% to 60.1% | 2nd to 5th | All pass | 57.7% |
+| Serie A | 55.7% | 51.0% to 60.2% | 2nd to 5th | All pass | 57.6% |
+| Ligue 1 | 54.5% | 49.5% to 59.3% | 2nd to 5th | All pass | 55.7% |
+| Championship | 41.6% | 36.5% to 46.9% | 6th to 9th | All pass | 36.8% |
+| Primeira Liga | 40.0% | 35.0% to 45.2% | 6th to 9th | All pass | 39.5% |
+| Eredivisie | 37.2% | 32.1% to 42.7% | 6th to 9th | All pass | 41.7% |
+| Segunda | 36.7% | 31.7% to 42.1% | 6th to 9th | Link removal open | 34.3% |
+
+- **24 of the 36 pairs are separated.** The three groups are the same as in 2024/25: the Premier League, the next four, and the last four. No order inside a group is clear.
+- **Seven divisions clear all three checks,** against three in 2024/25. Link removal stays open for the Bundesliga and Segunda. When we take out some matches, the shift is too uncertain to say it's within the limit.
+- **We tested no change between seasons.** The two tables share 2020/21 to 2024/25, and each division's two 90% ranges overlap.
+
+The table is still provisional, because the model failed its league thirds check. The export is [`site/season-2025.json`](site/season-2025.json), SHA-256 `df11c26b73b47e3ec74b4417d569bcc911d6fd1104cc1026ca50bcaa3b5b7282`. The full fit used the model at commit `08f5d64141efa70cc7fc20f1f3c13d3ef0281b63`.
