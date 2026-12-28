@@ -1,6 +1,18 @@
 # Offline ranking experiments
 
-These are research diagnostics. The [pilot inventory](PILOT.md) records what the inputs cover, and [METHODOLOGY.md](METHODOLOGY.md) describes the broader evaluation. No diagnostic publishes a league position or selects a production estimator. The [post-hoc review](#post-hoc-review-22-december-2026) at the end reinterprets the league-effects comparison without changing its frozen rules or verdict.
+This is the full record of our plans, tests and results, roughly in date order. Older entries can describe plans that later changed, and corrections are noted. The [pilot inventory](PILOT.md) records what the inputs cover, and [METHODOLOGY.md](METHODOLOGY.md) describes the method. Where things stand:
+
+| Test | Result |
+| --- | --- |
+| [First model: release check](#result-the-release-check-failed-26-december-2026) | Failed. The rule said to publish no ranking, but we [show it as provisional](#provisional-ranking-27-december-2026) |
+| [Newer model: league forecasts made once in July](#july-confirmation-result-of-27-december-2026) | Failed |
+| [Newer model: league forecasts updated weekly](#result-passed-28-december-2026) | Passed |
+| [Newer model: UEFA matches](#sealed-test-result-29-december-2026) | Passed |
+| [Newer model: simulations](#known-answer-simulations) | Pilot runs only. The counted run hasn't started |
+| [Newer model: checks on each league's place](#before-a-league-is-placed) | Limits not published yet |
+| [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
+
+The [post-hoc review](#post-hoc-review-22-december-2026) reinterprets the league-effects comparison without changing its frozen rules or verdict.
 
 ## Cross-tier continuity: pre-registration, 14 December 2026
 
@@ -2745,3 +2757,25 @@ No score has been shown. `score` runs next, once, and we publish the result eith
 **What it doesn't show.** The last group is the smallest and the closest to our question. There the model is ahead on average, but the lower bounds are just under zero, so these seasons alone don't settle that lead. The rule only asked that it isn't clearly worse. `narrow`, our earlier weekly model with fewer divisions and without the new changes, was reported and never part of the rule. It did slightly better on that group, 0.9735, and worse on the other two. The test is about match forecasts. It places no league.
 
 **Next.** The known-answer simulations and the placement checks still have to pass. Until then the provisional tables stay. These seven seasons are now used and won't be scored again.
+
+### Updating 2026/27 after matches, plan of 29 December 2026
+
+The 2026/27 table is refitted by hand, which takes about 40 minutes for its 45 fits. We want to add results soon after they're played. The model stays the same, and so does its label: provisional.
+
+- **Quick update:** [`research/quick.py`](https://github.com/AaravJuneja/whole-table/blob/e5418a67c2ff6323d691c076a78030e346b23cc0/research/quick.py) gives each of the 8,000 saved draws a weight, by how well it predicts the new results. It smooths the largest weights (Pareto smoothed importance sampling) and reads the table from 2,000 evenly spaced picks. Only the main fit is updated. The checks on starting strength and removed links keep the date they were last run.
+- **Full fits:** all 45 run overnight after new matches. They also replace the quick update when it can't be trusted: the shape of the weights is above 0.5, the effective share of draws is below 12.5%, a club is new to the season's data or to UEFA matches, or a result already in the fit is corrected.
+
+**Trial.** We fit the table as it stood at the end of each day in three weeks: 2 to 8 November, 23 to 29 November and 7 to 13 December 2026. Each has league and UEFA matches. Within a week, we update each day to every later day and compare with that day's full fit. That makes 63 trials from 21 fits.
+
+**Passing.** Every trial that the two rules above let through must meet all of these, and at least 20 must be let through:
+
+| Compared with the full fit | Limit |
+| --- | --- |
+| Any league's estimate | 0.75 percentage points |
+| Either end of any league's 90% range | 1.5 percentage points |
+| Either end of any league's range of places | One place |
+| Any "clearly stronger" verdict | The same, unless the full fit is within 2 percentage points of the 95.5% line |
+
+If any trial fails, there's no quick update, and the table changes only after full fits. We also report how far off the old table would have been if left alone, which decides nothing.
+
+**What we'd already seen.** On the finished 2026/27 fit, we took out and added back the last 26, 60, 100 and 200 matches to see how the weights behave. Shapes were 0.05 to 0.28 with 26, 0.25 to 0.46 with 60, and 0.54 to 0.78 with 100. A full refit moved estimates by at most 0.25 points for 26 matches. The two rules come from that. We haven't run any of the 21 fits. This tests a calculation, not the model's forecasts.

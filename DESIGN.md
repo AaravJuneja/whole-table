@@ -1,6 +1,6 @@
 # Design and brand brief
 
-**Status:** The 26 December 2026 frontend uses Kickoff. The first release scope and Kickoff specifications below supersede the earlier visual proposals in this brief. The research record stays in [FINDINGS.md](FINDINGS.md), [METHODOLOGY.md](METHODOLOGY.md), [RANKING-SYSTEMS.md](RANKING-SYSTEMS.md), [DATA.md](DATA.md), and [HOSTING.md](HOSTING.md); [PLAN.md](PLAN.md) carries the decisions into the research sequence.
+**Status:** The 26 December 2026 frontend uses Kickoff. The first release scope and Kickoff specifications below supersede the earlier visual proposals in this brief. The research record stays in [FINDINGS.md](FINDINGS.md), [METHODOLOGY.md](METHODOLOGY.md), [RANKING-SYSTEMS.md](RANKING-SYSTEMS.md), [DATA.md](DATA.md), and [HOSTING.md](HOSTING.md); [PLAN.md](PLAN.md) says where the project stands now. "First release" below means a ranking that passes every check. There hasn't been one yet.
 
 **Kickoff.** The opening artwork moves with the scroll. In Switch play the ball crosses the lettering, passes through all nine scarves and lands on a line like the range marker in the comparison. Home and away gives each division a distinct scarf. Spin doctor opens Versus: the rings turn in opposite directions and the ball becomes the dot of a question mark. Down the tunnel brings the ball to the centre spot for match predictions. Off the ball introduces the method, Over the wall the forecast checks, World in motion the data and Through the middle the collection. Readers can jump directly to the text. The tables stay still and all nine prints retain their play controls. See [site assets](site/ASSETS.md#kickoff) for the artwork and type.
 
@@ -11,7 +11,9 @@
 - **Navigation.** The opening links directly to the content. On league pages readers can jump to comparisons, evidence and standings. Returning to all divisions highlights the division they came from. On phones, the final table puts club and points above the match record. Only the observed standings show numbered rows.
 - **Versus.** Each pair has one address. Open either scarf to change that league. The verdict comes from the pair status. The gap compares expected points shares against the same opponents. Keep actual meetings separate. The matrix counts each match in both leagues’ rows, once in the total.
 
-The preview uses invented examples. Figures from ClubElo in the earlier research sketches are labelled as references. No project ranking exists yet.
+The example build uses invented figures. The live site shows [provisional rankings](EXPERIMENTS.md#provisional-ranking-27-december-2026). Figures from ClubElo in the earlier research sketches are labelled as references.
+
+Sections 1 to 9 are the earlier design brief and first-release plan, kept as a record. The kickoff specifications above describe the published design. See [PLAN.md](PLAN.md) for what comes next, [HOSTING.md](HOSTING.md) for the hosting in use and [README.md](README.md#licence) for the current licences.
 
 ## 1. What the product is
 

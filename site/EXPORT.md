@@ -1,6 +1,6 @@
 # Release export, version 1
 
-The model writes one JSON file and the site reads it. The site formats figures and never fits, ranks, or combines ranges. Every field here appears on a page or decides what a page may show.
+The site reads finished JSON files when it is built. A release uses the one export described here. The findings build also reads the provisional order and the later seasons, and can read the match forecasts. The site formats figures and never fits, ranks, or combines ranges. Every field here appears on a page or decides what a page may show.
 
 ## Conventions
 
