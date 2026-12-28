@@ -2708,3 +2708,40 @@ No spelling or code changed, and no score was shown.
 #### Sealed test, inputs locked 29 December 2026
 
 `prepare` gave `35b6460912b1184606cecfe1dc01a99cc0250acaf4c8b0d9dec3e5aafef9444c`, the SHA-256 of [`research/sealed-prepared.json`](research/sealed-prepared.json). That file lists the hash of the code and data and holds no scores. The code is the same as in the practice run. From here a wrong club name stays in, and only a program error can be fixed, once.
+
+#### Sealed test, forecasts locked 29 December 2026
+
+All seven seasons ran without an error or a restart. `seal` gave `7487286f0b7e78ba7a4655284522c2876aa9f4f8e4df22411039a412630144f3`, the SHA-256 of [`research/sealed-locked.json`](research/sealed-locked.json). That file holds the hash of every forecast file, both Elo versions and the bias limit.
+
+- **Bias limit:** 2.7210046303605147 standard deviations, for the largest of the country and draw gaps.
+- **Scoring code:** `research/scoring.py`, `e87a3668b43dff40e4d9bbe199a5e65ecd51fac91981380e4e82df2c1dd69177`.
+
+No score has been shown. `score` runs next, once, and we publish the result either way.
+
+#### Sealed test result, 29 December 2026
+
+**The new league model passed every condition.** `score` ran once, on 4,835 UEFA matches from 2012/13 to 2018/19 that it had never been scored on. The full output is in [`research/sealed-result.json`](research/sealed-result.json), and its hash is `d75cf67f09bfd51c39b86dbf642e65c27e49cff8865397363d9e3e02b125f29c`. The code and forecasts match the hashes published before.
+
+| Log loss averaged over matches, lower is better | Every match, 4,835 | Our clubs, 2,141 | Our leagues against each other, 680 |
+| --- | ---: | ---: | ---: |
+| New model | **0.9426** | **0.9416** | 0.9741 |
+| Wide `base` | 0.9492 | 0.9451 | 0.9818 |
+| Elo tuned for every match | 0.9571 | 0.9579 | 1.0023 |
+| Elo tuned for our clubs | 0.9544 | 0.9492 | 0.9883 |
+
+| Lead, averaged over the seven seasons | Opponent | Lead | Lower bound | Needed | Seasons ahead |
+| --- | --- | ---: | ---: | --- | ---: |
+| Every match | Elo | 0.01452 | 0.01164 | lead 0.005, bound above 0 | 7 of 7 |
+| Every match | `base` | 0.00651 | 0.00389 | lead 0.0025, bound above 0 | 7 of 7 |
+| Our clubs | Elo | 0.00758 | 0.00108 | lead above 0, bound above -0.005 | 6 of 7 |
+| Our clubs | `base` | 0.00362 | 0.00017 | lead above 0, bound above -0.005 | 5 of 7 |
+| Our leagues against each other | Elo | 0.01388 | -0.00074 | bound above -0.01 | 6 of 7 |
+| Our leagues against each other | `base` | 0.00739 | -0.00098 | bound above -0.01 | 6 of 7 |
+
+- **No sign of bias towards a country.** The largest of the country and draw gaps is 0.51 standard deviations, for Dutch clubs. The sealed limit was 2.72.
+- **Strong, middle and weak clubs inside the leagues:** points minus forecast is -0.17, -0.21 and +0.43 percentage points per match. The widest bound is 0.83 and the limit was 2. The older July model failed this check on other seasons, and that result stands.
+- **Matches moved to another country** don't explain the lead. Without them every lead stays within 0.0004.
+
+**What it doesn't show.** The last group is the smallest and the closest to our question. There the model is ahead on average, but the lower bounds are just under zero, so these seasons alone don't settle that lead. The rule only asked that it isn't clearly worse. `narrow`, our earlier weekly model with fewer divisions and without the new changes, was reported and never part of the rule. It did slightly better on that group, 0.9735, and worse on the other two. The test is about match forecasts. It places no league.
+
+**Next.** The known-answer simulations and the placement checks still have to pass. Until then the provisional tables stay. These seven seasons are now used and won't be scored again.
