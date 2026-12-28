@@ -5,6 +5,7 @@ a loss or a strength, and errors name the place, never the value.
 """
 
 import argparse
+import fcntl
 import json
 import os
 from collections import Counter, defaultdict
@@ -17,7 +18,7 @@ from scipy.optimize import linear_sum_assignment, minimize
 from scipy.special import expit
 
 from model.inputs import Fixture, digest
-from .confirm import ALIAS as KNOWN, parse
+from .confirm import ALIAS as KNOWN, parse, records
 from .domestic import Domestic, conditional, fit
 from .europe import Europe, learn_spreads, weekly
 from .fresh import RAW, ROOT, published, write
@@ -63,7 +64,9 @@ class Seasons:
             if len(q) == 8 or wide or q[2] in NINE:
                 f = Fixture(year, date.fromisoformat(q[1]), q[2], '', q[3], q[4], members.get(q[3], ''), members.get(q[4], ''),
                             q[7] if len(q) == 8 else 'nominal', 'main')
-                found.setdefault(f.key, (f, q[5], q[6]))
+                if f.key in found:
+                    raise ValueError(f'A match is listed twice: {f.key}')
+                found[f.key] = f, q[5], q[6]
         return sorted(found.values(), key=lambda r: (r[0].day, r[0].key))
 
     def load(self, year, wide):
@@ -231,9 +234,11 @@ def frame(seasons, sealed, scored):
     """The matches with their sealed forecasts, by season. Outcomes stay in the first column."""
     uefa, domestic = [], []
     for year in scored:
-        rows = {tuple(map(str, f.key)): (f, g) for f, g, _ in seasons.rows(year)}
-        for key, *p in zip(sealed[year]['keys'], *(sealed[year]['p'][n] for n in ('clue', 'base', 'july', 'narrow')), strict=True):
-            f, g = rows[tuple(key)]
+        rows = [(list(map(str, f.key)), f, g) for f, g, _ in seasons.rows(year) if abroad(f) or league(f)]
+        keys, played = [r[0] for r in rows], {'|'.join(r[0]) for r in rows if not league(r[1])}
+        if sealed[year]['keys'] != keys or any(sealed['elo'][n][str(year)].keys() != played for n in ELO):
+            raise ValueError(f'The forecasts of {year} do not cover every match once')
+        for (key, f, g), *p in zip(rows, *(sealed[year]['p'][n] for n in ('clue', 'base', 'july', 'narrow')), strict=True):
             if league(f):
                 domestic.append((year, f, outcome(g), p))
             else:
@@ -462,7 +467,7 @@ def check(seasons, names):
 
 
 def gaps(years):
-    """What the league files lack, from names and dates alone: matches of our nine divisions that aren't there, and rows without a result."""
+    """What the league files lack, by name: matches of our nine divisions that aren't there, and rows without a result."""
     found = {}
     for year in years:
         for div in TIER:
@@ -470,13 +475,23 @@ def gaps(years):
             rows, dropped = parse(path, year, div, ALIAS)
             if dropped['late_club']:
                 raise ValueError(f'A club of {path.name} first appears after December')
+            blank, teams = [], set()
+            for _, row in records(path.read_bytes(), div, path.name):
+                cell = lambda *names: next((v for n in names if (v := (row.get(n) or '').strip())), '')
+                match, goals = (cell('HomeTeam', 'HT'), cell('AwayTeam', 'AT')), (cell('FTHG', 'HG'), cell('FTAG', 'AG'))
+                teams.update(match)
+                if any((*match, *goals)) and not all((*match, *goals)):
+                    blank.append(' v '.join(match))
             have = Counter(tuple(r[0][2:]) for r in rows)
+            # Every club of a division must have a result, or the results would decide who is in it.
+            if len(teams - {''}) != len({c for pair in have for c in pair}) or len(blank) != dropped['incomplete']:
+                raise ValueError(f'A club of {path.name} has no result')
             clubs = sorted({c for pair in have for c in pair})
             absent = [f'{a} v {b}' for a in clubs for b in clubs if a != b and not have[a, b]] if div in NINE else []
             if div in NINE and max(have.values()) > 1:
                 raise ValueError(f'A match is listed twice in {path.name}')
-            if absent or dropped['incomplete']:
-                found[path.name] = dict(absent=absent, without_result=dropped['incomplete'])
+            if absent or blank:
+                found[path.name] = dict(absent=absent, without_result=blank)
     return found
 
 
@@ -534,18 +549,37 @@ def names(scored):
     return ['elo.json', *(f'{y}.json' for y in scored)]
 
 
-def load(folder, scored):
-    return {y: json.loads((folder / f'{y}.json').read_text()) for y in scored} | {'elo': json.loads((folder / 'elo.json').read_text())}
+def read(path, expected=None):
+    """What a file holds, from the same bytes that were checked."""
+    body = path.read_bytes()
+    if expected and sha256(body).hexdigest() != expected:
+        raise ValueError(f'Changed file: {path.name}')
+    return json.loads(body)
+
+
+def load(folder, scored, hashes=None):
+    return {'elo' if n == 'elo.json' else int(n[:4]): read(folder / n, hashes and hashes[n]) for n in names(scored)}
+
+
+def joined():
+    """Club names and what the league files lack, with every score replaced by 0-0."""
+    info = build(football(range(2000, 2019), blind=True), 2000, 2018, blind=True)[1]
+    return info, dict(names=info['names'], gaps=gaps(SCORED))
 
 
 def prepare(base, scored, rehearse):
     """Check every input, then open a folder named after their hash. A restart with other inputs gets another folder."""
     parts, start = [json.loads((HOME / 'development.json').read_text())], dict(code=identity(), scored=list(scored))
     if not rehearse:
-        start |= dict(sources=sources(), list=digest(LIST), files={p.name: digest(p) for p in sorted(NEW.glob('*.csv'))})
-        seasons, info = build(football(range(2000, 2019)), 2000, 2018)
-        for token in (digest(LIST), fingerprint(start['sources']), fingerprint(dict(names=info['names'], gaps=gaps(SCORED)))):
+        held = lambda: dict(sources=sources(), list=digest(LIST), files={p.name: digest(p) for p in sorted(NEW.glob('*.csv'))})
+        start |= held()
+        for token in (start['list'], fingerprint(start['sources'])):
             published(token)
+        known = joined()[1]
+        published(fingerprint(known))
+        seasons, info = build(football(range(2000, 2019)), 2000, 2018)
+        if info['names'] != known['names'] or start != start | held():
+            raise ValueError('The inputs changed while they were read')
         plain_rows = lambda rows: sorted(json.dumps(q) for q in rows)
         if any(plain_rows(seasons[int(y)]) != plain_rows(rows) for y, rows in parts[0].items()):
             raise ValueError('The development seasons changed')
@@ -566,11 +600,32 @@ def opened(base, name, token):
     folder = next((p.parent for p in base.glob(f'*/{name}') if digest(p) == token), None)
     if folder is None:
         raise ValueError('No run has this hash')
-    start = json.loads((folder / 'prepared.json').read_text())
-    data = [HOME / 'development.json', *folder.glob('seasons.json')]
-    if start['code'] != identity() or start['data'] != [digest(p) for p in data]:
+    start, paths = read(folder / 'prepared.json'), [HOME / 'development.json', *folder.glob('seasons.json')]
+    if start['code'] != identity() or len(paths) != len(start['data']):
         raise ValueError('Changed code or data')
-    return folder, Seasons(*data)
+    return folder, Seasons(*(read(p, expected) for p, expected in zip(paths, start['data'])))
+
+
+def score(base, folder, seasons, scored, token, rehearse):
+    """Score the sealed forecasts. One process at a time for the whole test, whichever folder it opens."""
+    with (base / 'scoring.lock').open('w') as hold:
+        fcntl.flock(hold, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if any(base.glob('*/result.json')) and not rehearse:
+            raise ValueError('Already scored')
+        lock = read(folder / 'locked.json', token)
+        start, sealed = read(folder / 'prepared.json', lock['prepared']), load(folder, scored, lock['files'])
+        path = ROOT / 'research' / 'scoring.py'
+        code = digest(path)
+        if not rehearse:
+            published(code)
+        from . import scoring
+        if digest(path) != code:
+            raise ValueError('The scoring code changed')
+        report = scoring.judge(seasons, sealed, scored, lock['bias'], start.get('moved', ()))
+        write(folder / 'result.json', report | dict(scoring=code))
+    print(json.dumps(report, indent=1))
+    if rehearse:
+        scoring.reproduced(report)
 
 
 def main():
@@ -581,6 +636,8 @@ def main():
     parser.add_argument('--rehearse', action='store_true', help='2004/05 to 2011/12 instead, which needs no published hash')
     args = parser.parse_args()
     scored, base = (REHEARSED, HOME / 'rehearsal') if args.rehearse else (SCORED, HOME / 'test')
+    if args.rehearse and args.step in ('list', 'download', 'names'):
+        raise ValueError(f'{args.step} has no rehearsal')
     if args.step == 'list':
         rows = [['season', 'date', 'competition', 'home', 'away', 'home division', 'away division', 'ground', 'moved abroad', 'left out'], *fixtures()]
         if any(',' in str(v) for r in rows for v in r):
@@ -593,14 +650,15 @@ def main():
         published(fingerprint(sources()))
         download()
     elif args.step == 'names':
-        info = build(football(range(2000, 2019), blind=True), 2000, 2018, blind=True)[1]
+        published(digest(LIST))
+        published(fingerprint(sources()))
+        info, found = joined()
         seen = {c for rows in json.loads((HOME / 'development.json').read_text()).values() for q in rows for c in q[3:5]}
         print(json.dumps({k: v for k, v in info.items() if k != 'names'}, indent=1))
         print('new Football-Data names', sorted(c for c in set(info['names'].values()) - seen if c[3] == ':' and c[:3].isupper()))
-        joined = dict(names=info['names'], gaps=gaps(SCORED))
-        NAMES.write_text(json.dumps(joined, indent=1, sort_keys=True, ensure_ascii=False) + '\n')
-        print('missing', json.dumps(joined['gaps'], indent=1, ensure_ascii=False))
-        print(len(info['names']), 'names', fingerprint(joined))
+        NAMES.write_text(json.dumps(found, indent=1, sort_keys=True, ensure_ascii=False) + '\n')
+        print('missing', json.dumps(found['gaps'], indent=1, ensure_ascii=False))
+        print(len(info['names']), 'names', fingerprint(found))
     elif args.step == 'prepare':
         print(prepare(base, scored, args.rehearse))
     else:
@@ -619,20 +677,7 @@ def main():
             print('bias limit', json.loads((folder / 'locked.json').read_text())['bias'])
             print('scoring code', digest(ROOT / 'research' / 'scoring.py'))
         else:
-            lock = json.loads((folder / 'locked.json').read_text())
-            if lock['prepared'] != digest(folder / 'prepared.json') or lock['files'] != {n: digest(folder / n) for n in names(scored)}:
-                raise ValueError('Changed forecasts')
-            if any(base.glob('*/result.json')) and not args.rehearse:
-                raise ValueError('Already scored')
-            from . import scoring
-            code = digest(ROOT / 'research' / 'scoring.py')
-            if not args.rehearse:
-                published(code)
-            report = scoring.judge(seasons, load(folder, scored), scored, lock['bias'], json.loads((folder / 'prepared.json').read_text()).get('moved', ()))
-            write(folder / 'result.json', report | dict(scoring=code))
-            print(json.dumps(report, indent=1))
-            if args.rehearse:
-                scoring.reproduced(report)
+            score(base, folder, seasons, scored, args.token, args.rehearse)
 
 
 if __name__ == '__main__':

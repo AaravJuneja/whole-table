@@ -1,10 +1,12 @@
 """Known-answer worlds for the league comparison. EXPERIMENTS.md holds the limits, the seed and the hash of the input.
 
   python -m research.worlds plan <seed>
-  python -m research.worlds run <folder> <seed> <scenario> <first world> <last world>
-  python -m research.worlds judge <folder> <seed>
+  python -m research.worlds run <seed> <scenario> <first world> <last world>
+  python -m research.worlds judge <seed>
 
 `plan` prints the hash of the commit, input, seed and numbers of worlds. `run` and `judge` refuse until EXPERIMENTS.md holds it.
+Worlds are saved in a folder named after that hash. `judge` closes a counted run: it needs every world, or `--missing` if some can never finish,
+and afterwards no world can be added or changed.
 With `--pilot`, before the seed, nothing needs publishing, the numbers of worlds are 20, 20 and 4, and the seed must be a pilot's.
 
 The input holds the 2020/21 to 2024/25 schedule without its results, and the settings of the real fit with their uncertainty.
@@ -29,6 +31,7 @@ from .fresh import ROOT, published, write
 
 INPUT = ROOT / '.pilot-local' / 'sealed' / 'worlds.json'
 OURS = ('E0', 'E1', 'D1', 'I1', 'F1', 'N1', 'P1', 'SP1', 'SP2')
+HOME = ROOT / '.pilot-local' / 'worlds'
 LEVEL, CLOSE, EFFECT = 100, 50, 50  # Elo points: spread of first-season leagues, a close pair, and the larger UEFA effect
 COUNTED, PILOT = (200, 200, 100), (20, 20, 4)
 PILOT_SEEDS = (2026122804,)
@@ -104,6 +107,8 @@ def run(folder, made, scenario, first, last):
     held = read(made['input'])
     folder.mkdir(parents=True, exist_ok=True)
     for number in range(first, last + 1):
+        if (folder / 'closed.json').exists():
+            raise ValueError('This run is closed')
         path = folder / f'{scenario}-{number}.json'
         if path.exists():
             continue
@@ -114,6 +119,19 @@ def run(folder, made, scenario, first, last):
             row['error'] = str(error)
         write(path, row)
         print(scenario, number, row.get('error', ''), f'{time.time() - began:.0f} s', flush=True)
+
+
+def close(folder, made, missing):
+    """Fix which worlds a counted run has before anyone sees a result."""
+    found = {p.name: sha256(p.read_bytes()).hexdigest() for k, n in enumerate(made['worlds'], 1) for i in range(n) if (p := folder / f'{k}-{i}.json').exists()}
+    path, absent = folder / 'closed.json', sum(made['worlds']) - len(found)
+    if not path.exists():
+        if absent and not missing:
+            raise ValueError(f'{absent} worlds have not run')
+        folder.mkdir(parents=True, exist_ok=True)
+        write(path, dict(made=made, files=found))
+    if json.loads(path.read_text()) != dict(made=made, files=found):
+        raise ValueError('The worlds changed after the run was closed')
 
 
 def judge(folder, made, scenario):
@@ -155,8 +173,8 @@ def ratio(part, whole):
 
 def main():
     step, *rest = sys.argv[1:]
-    pilot = '--pilot' in rest
-    folder, seed, *rest = [Path('.')] * (step == 'plan') + [v for v in rest if v != '--pilot']
+    pilot, missing = '--pilot' in rest, '--missing' in rest
+    seed, *rest = [v for v in rest if v not in ('--pilot', '--missing')]
     if (int(seed) in PILOT_SEEDS) != pilot:
         raise ValueError('A pilot needs a pilot seed, and a counted run any other')
     made = plan(int(seed), PILOT if pilot else COUNTED)
@@ -165,11 +183,14 @@ def main():
         return
     if not pilot:
         published(token(made))
+    folder = HOME / token(made)[:12]
     if step == 'run':
-        run(Path(folder), made, *map(int, rest))
+        run(folder, made, *map(int, rest))
     else:
+        if not pilot:
+            close(folder, made, missing)
         for scenario in (1, 2, 3):
-            print(scenario, json.dumps(judge(Path(folder), made, scenario), indent=1, default=float))
+            print(scenario, json.dumps(judge(folder, made, scenario), indent=1, default=float))
 
 
 if __name__ == '__main__':

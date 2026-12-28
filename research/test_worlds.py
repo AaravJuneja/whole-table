@@ -135,14 +135,38 @@ class PlanTests(unittest.TestCase):
         with (mock.patch.object(worlds, 'plan', side_effect=lambda seed, planned: made | dict(seed=seed, worlds=list(planned))), mock.patch.object(worlds, 'run') as run,
               mock.patch.object(worlds, 'published', side_effect=ValueError('Publish')) as published):
             with self.assertRaisesRegex(ValueError, 'Publish'):
-                self.command('run', 'x', '7', '1', '0', '3')
+                self.command('run', '7', '1', '0', '3')
             published.assert_called_once_with(worlds.token(made))
-            for wrong in (('run', 'x', '2026122804', '1', '0', '3'), ('run', 'x', '7', '1', '0', '3', '--pilot')):
+            for wrong in (('run', '2026122804', '1', '0', '3'), ('run', '7', '1', '0', '3', '--pilot')):
                 with self.assertRaisesRegex(ValueError, 'pilot seed'):
                     self.command(*wrong)
             run.assert_not_called()
-            self.command('run', 'x', '2026122804', '1', '0', '3', '--pilot')
-            run.assert_called_once_with(Path('x'), made | dict(seed=2026122804, worlds=[20, 20, 4]), 1, 0, 3)
+            self.command('run', '2026122804', '1', '0', '3', '--pilot')
+            tried = made | dict(seed=2026122804, worlds=[20, 20, 4])
+            run.assert_called_once_with(worlds.HOME / worlds.token(tried)[:12], tried, 1, 0, 3)
+
+    def test_a_counted_run_is_closed_before_anyone_sees_a_result(self):
+        made = dict(commit='abc', input='def', seed=7, worlds=[1, 1, 1])
+        with (tempfile.TemporaryDirectory() as home, mock.patch.object(worlds, 'HOME', Path(home)), mock.patch.object(worlds, 'plan', return_value=made),
+              mock.patch.object(worlds, 'published'), mock.patch.object(worlds, 'judge', return_value={}) as judge,
+              mock.patch.object(worlds, 'read'), mock.patch.object(worlds, 'world', return_value={})):
+            for k in '12':
+                self.command('run', '7', k, '0', '0')
+            with self.assertRaisesRegex(ValueError, '1 worlds have not run'):
+                self.command('judge', '7')
+            judge.assert_not_called()
+            self.command('judge', '7', '--missing')
+            self.command('judge', '7')   # the same worlds may be read again
+            with self.assertRaisesRegex(ValueError, 'closed'):
+                self.command('run', '7', '3', '0', '0')
+            folder, = Path(home).iterdir()
+            for name in ('3-0.json', '1-0.json'):   # one more world, or another version of one
+                kept = (folder / name).read_text() if (folder / name).exists() else None
+                (folder / name).write_text('{}')
+                with self.assertRaisesRegex(ValueError, 'changed after'):
+                    self.command('judge', '7')
+                (folder / name).unlink() if kept is None else (folder / name).write_text(kept)
+            self.assertEqual(judge.call_count, 6)
 
     def test_worlds_use_the_input_that_was_hashed(self):
         with tempfile.NamedTemporaryFile('w') as file, mock.patch.object(worlds, 'INPUT', Path(file.name)), self.assertRaisesRegex(RuntimeError, 'input changed'):

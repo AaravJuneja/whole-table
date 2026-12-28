@@ -220,15 +220,19 @@ class BuildTests(unittest.TestCase):
 
     def test_missing_matches_and_results_are_listed_by_name(self):
         rows = [((f'2012-08-{10 + i}', 'E0', *pair), 0, None) for i, pair in enumerate((a, b) for a in 'abc' for b in 'abc' if a != b)]
-        with mock.patch.object(sealed, 'TIER', {'E0': 1}):
-            def found(rows, **dropped):
-                with mock.patch.object(sealed, 'parse', return_value=(rows, dict(incomplete=0, late_club=0) | dropped)):
-                    return sealed.gaps([2012])
-            self.assertEqual(found(rows), {})
-            self.assertEqual(found(rows[1:], incomplete=1), {'E0-1213.csv': dict(absent=['a v b'], without_result=1)})
-            for wrong in ((rows, dict(late_club=1)), ([*rows, rows[0]], {})):
-                with self.assertRaises(ValueError):
-                    found(wrong[0], **wrong[1])
+        line = lambda day, home, away, goals='1,0': f'E0,{day},{home},{away},{goals}'
+        lines = [line(f'{10 + i}/08/2012', *r[0][2:]) for i, r in enumerate(rows)]
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'TIER', {'E0': 1}), mock.patch.object(sealed, 'NEW', Path(folder)):
+            def found(lines):
+                (sealed.NEW / 'E0-1213.csv').write_text('\n'.join(['Div,Date,HomeTeam,AwayTeam,FTHG,FTAG', *lines]) + '\n')
+                return sealed.gaps([2012])
+            self.assertEqual(found(lines), {})
+            self.assertEqual(found([line('10/08/2012', 'a', 'b', ','), *lines[1:]]), {'E0-1213.csv': dict(absent=['ENG:a v ENG:b'], without_result=['a v b'])})
+            for wrong, reason in (([*lines, lines[0]], 'listed twice'), ([*lines, line('01/12/2012', 'a', 'd', ',')], 'no result'),
+                                  # Without its December result this club would first appear in January, and so not count as a member.
+                                  ([*lines, line('01/12/2012', 'a', 'd', ','), line('05/01/2013', 'd', 'a')], 'after December')):
+                with self.assertRaisesRegex(ValueError, reason):
+                    found(wrong)
 
     def test_a_broken_download_is_not_kept(self):
         with (tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'NEW', Path(folder)), mock.patch.object(sealed, 'SCORED', (2012,)),
@@ -326,21 +330,49 @@ class StepTests(unittest.TestCase):
         self.refuses('No run', 'score', token)
         kept = (folder / '2003.json').read_text()
         (folder / '2003.json').write_text(kept.replace('"thirds"', '"Thirds"'))
-        self.refuses('Changed forecasts', 'score', lock)
+        self.refuses('Changed file: 2003.json', 'score', lock)
         (folder / '2003.json').write_text(kept)
         self.code = {'code': 2}
         self.refuses('Changed code', 'score', lock)
         self.assertNotEqual(self.step('prepare'), [token])
-        self.assertEqual(len(list((self.home / 'rehearsal').iterdir())), 2)
+        self.assertEqual(len(list((self.home / 'rehearsal').glob('*/prepared.json'))), 2)
         self.code = {'code': 1}
         data = self.home / 'development.json'
         kept = data.read_text()
         data.write_text(kept + ' ')
-        self.refuses('Changed code or data', 'score', lock)
+        self.refuses('Changed file: development.json', 'score', lock)
         data.write_text(kept)
         scoring.reproduced.assert_not_called()
         self.step('score', lock)
         scoring.reproduced.assert_called_once()
+
+    def test_the_forecasts_must_cover_every_match_once(self):
+        token, _, folder = self.sealed()
+        path = folder / '2004.json'
+        kept = json.loads(path.read_text())
+        for change in (lambda v: v['keys'].__setitem__(0, v['keys'][1]), lambda v: (v['keys'].pop(), [p.pop() for p in v['p'].values()])):
+            wrong = json.loads(json.dumps(kept))
+            change(wrong)
+            path.write_text(json.dumps(wrong))
+            (folder / 'locked.json').unlink(missing_ok=True)
+            self.refuses('do not cover every match once', 'seal', token)
+        rows = invented([2004])['2004']
+        with self.assertRaisesRegex(ValueError, 'listed twice'):
+            stored({'2004': [*rows, [*rows[0][:5], 3, None]]}).rows(2004)
+
+    def test_only_one_process_scores_and_only_the_test_has_a_rehearsal(self):
+        _, lock, _ = self.sealed()
+        with (self.home / 'rehearsal' / 'scoring.lock').open('w') as hold:
+            sealed.fcntl.flock(hold, sealed.fcntl.LOCK_EX)
+            with self.assertRaises(BlockingIOError):
+                self.step('score', lock)
+        self.step('score', lock)
+        with mock.patch.object(sealed, 'LIST', self.home / 'development.json'), mock.patch.object(sealed, 'football') as football:
+            for step in ('list', 'download', 'names'):
+                self.refuses('no rehearsal', step)
+            for step in ('download', 'names'):
+                self.refuses('Publish', step, rehearse=False)
+            football.assert_not_called()
 
     def test_the_real_run_needs_public_hashes_and_scores_once(self):
         token, lock, folder = self.sealed()
@@ -367,13 +399,14 @@ class StepTests(unittest.TestCase):
         known = json.dumps({str(y): whole[y] for y in range(2000, 2003)})
         (self.home / 'development.json').write_text(known)
         (self.home / 'list.csv').write_text('header\n')
-        info, hashes = dict(names={'a': 'b'}), {'file': 'hash'}
+        info, hashes, opened = dict(names={'a': 'b'}), {'file': 'hash'}, []
         with (mock.patch.object(sealed, 'LIST', self.home / 'list.csv'), mock.patch.object(sealed, 'NEW', self.home), mock.patch.object(sealed, 'football'),
-              mock.patch.object(sealed, 'build', side_effect=lambda *a: (whole, info)), mock.patch.object(sealed, 'sources', return_value=hashes),
+              mock.patch.object(sealed, 'build', side_effect=lambda *a, blind=False: opened.append(blind) or (whole, info)), mock.patch.object(sealed, 'sources', return_value=hashes),
               mock.patch.object(sealed, 'gaps', return_value={'E0-0304.csv': 1})):
             for value in (sealed.digest(self.home / 'list.csv'), sealed.fingerprint(hashes), sealed.fingerprint(dict(names=info['names'], gaps={'E0-0304.csv': 1}))):
                 self.refuses('Publish', 'prepare', rehearse=False)
                 self.public.add(value)
+            self.assertEqual(opened, [True])   # no score was read while a hash was missing
             self.refuses('match list differs', 'prepare', rehearse=False)
             self.assertFalse((self.home / 'test').exists())
             with mock.patch.object(sealed, 'check'):
@@ -465,11 +498,13 @@ class JudgeTests(unittest.TestCase):
                 true = rng.dirichlet([2, 1.5, 1.5], len(games))
                 for q, p in zip(games, true):
                     q[5] = (1, 0, -1)[int(rng.choice(3, p=p))]
-                keys = [[q[1], q[2], q[3], q[4]] for q in games]
                 flat = (true + 1) / 4 if sharp else true
-                sealed_files[year] = dict(keys=keys, thirds={}, p=dict(clue=true.tolist(), base=flat.tolist(), july=flat.tolist(), narrow=flat.tolist()))
+                clue, other = ({'|'.join(q[1:5]): p for q, p in zip(games, values.tolist())} for values in (true, flat))
+                keys = [list(map(str, f.key)) for f, *_ in stored(data).rows(year) if sealed.abroad(f) or sealed.league(f)]
+                clue, simple = ([found.get('|'.join(k), [.4, .3, .3]) for k in keys] for found in (clue, other))
+                sealed_files[year] = dict(keys=keys, thirds={}, p=dict(clue=clue, base=simple, july=simple, narrow=simple))
                 for name in ('every', 'ours'):
-                    sealed_files['elo'][name][str(year)] = {'|'.join(k): p for k, p in zip(keys, flat.tolist())}
+                    sealed_files['elo'][name][str(year)] = other
             with mock.patch.object(sealed, 'TOP', ('E0', 'SP1')), mock.patch.object(scoring, 'thirds', side_effect=lambda *a: {k: (0., *(weekly if a[-1] == 0 else (-9., 9.))) for k in range(3)}):
                 kept[:] = data, sealed_files
                 return scoring.judge(stored(data), sealed_files, scored, most, moved)
@@ -499,7 +534,8 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(good['bias']['gaps'].keys(), {'E0', 'SP1', 'draws'})
         # Draws by hand, from the candidate's chances and not those of `base`.
         data, files = kept
-        clue = [(q[5] == 0, p[1]) for year in scored for q, p in zip([q for q in data[str(year)] if len(q) == 8], files[year]['p']['clue']) if q[3][:3] == 'ENG']
+        chance = {(year, *k): p[1] for year in scored for k, p in zip(files[year]['keys'], files[year]['p']['clue'])}
+        clue = [(q[5] == 0, chance[year, *q[1:5]]) for year in scored for q in data[str(year)] if len(q) == 8 and q[3][:3] == 'ENG']
         by_hand = sum(drawn - p for drawn, p in clue) / sum(p * (1 - p) for _, p in clue)**.5
         self.assertAlmostEqual(good['bias']['gaps']['draws'], by_hand)
 
