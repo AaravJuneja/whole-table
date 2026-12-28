@@ -150,9 +150,11 @@ def forecast(seasons, year):
 
 
 def sound(p, count):
-    """Whether these are `count` rows of home, draw and away chances, as numbers and not as text."""
+    """Whether these are `count` rows of home, draw and away chances, each a plain number strictly between 0 and 1."""
+    if isinstance(p, list) and any(type(v) is not float for row in p for v in row):
+        return False
     p = np.asarray(p)
-    return p.dtype == float and p.shape == (count, 3) and bool(np.isfinite(p).all() and (p > 0).all() and np.allclose(p.sum(1), 1, rtol=0, atol=1e-9))
+    return p.dtype == float and p.shape == (count, 3) and bool(((p > 0) & (p < 1)).all() and np.allclose(p.sum(1), 1, rtol=0, atol=1e-9))
 
 
 def split(thirds, rosters):

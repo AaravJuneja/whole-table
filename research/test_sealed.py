@@ -426,7 +426,7 @@ class StepTests(unittest.TestCase):
         chance = [('p', n) for n in ('clue', 'base', 'july', 'narrow')]
         rows = [(season, lambda v, n=n: v['p'][n]) for _, n in chance] + [(ratings, lambda v, n=n: v[n]['2004']) for n in sealed.ELO]
         cases = [(path, lambda v, f=f, wrong=wrong: f(v).__setitem__(0 if isinstance(f(v), list) else next(iter(f(v))), wrong))
-                 for path, f in rows for wrong in ([.5, .5, .5], [1.2, -.1, -.1], [float('nan')] * 3, [.5, .5, 0], [.5, .5], ['0.4', '0.3', '0.3'])]
+                 for path, f in rows for wrong in ([.5, .5, .5], [1.2, -.1, -.1], [float('nan')] * 3, [.5, .5, 0], [.5, .5], ['0.4', '0.3', '0.3'], [True, 2e-10, 2e-10], [1.00000000025, 2e-10, 2e-10], [1., 2e-10, 2e-10])]
         cases += [(season, lambda v, wrong=wrong: v['thirds'].__setitem__('ENG:E00', wrong)) for wrong in (None, 3, 1, False, '0')]
         cases += [(season, lambda v, wrong=wrong: v.update(thirds=dict.fromkeys(v['thirds'], wrong))) for wrong in (True, 1)]
         cases += [(season, lambda v: v['thirds'].pop('ENG:E00'))]
