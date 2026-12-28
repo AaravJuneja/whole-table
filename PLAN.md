@@ -24,7 +24,7 @@ The live forecasts face [one decision](EXPERIMENTS.md#forecasts-before-kickoff-r
 ## What doesn't change
 
 - Every club counts equally, and ranks are shown as ranges.
-- One league is called stronger only when it's ahead in at least 95.5% of model runs. The newer model has to manage that twice: with the UEFA effect it fits, and with that effect set to 50 Elo.
+- One league is called stronger only when it's ahead in at least 95.5% of model runs. The newer model also allows for a country's clubs doing better or worse in UEFA matches than their league strength suggests. It has to reach 95.5% twice: with that effect at the size it estimates, and with it set to 50 Elo points.
 - Limits are published before scoring and never loosened. Failures are published too. We made one exception to what a failure means: our rule said to publish no ranking after a failed check, and we [published it as provisional](EXPERIMENTS.md#provisional-ranking-27-december-2026).
 - No paid services, no JavaScript in the browser and no raw files we aren't allowed to share.
 
