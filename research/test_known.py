@@ -1,10 +1,13 @@
 import unittest
 
 import numpy as np
+from scipy.special import expit
 
 from research import known
-from research.europe import Europe
 from research.test_europe import TIERS, season
+
+
+OURS = ('A1', 'A2', 'B1')
 
 
 class KnownTests(unittest.TestCase):
@@ -13,40 +16,71 @@ class KnownTests(unittest.TestCase):
         self.rows = [r for y in (2001, 2002, 2003) for r in season(y, rng)]
         self.x = np.zeros(12)
 
-    def test_shares_average_to_a_half_and_follow_strength(self):
-        club = np.array([[1., 0., -1., 1., 0., -1.], [2., 1., 0., 0., -1., -2.]])
-        share = known.roster_figures(club, np.full(2, .3), np.full(2, .5), [3, 3])
-        np.testing.assert_allclose(share[0], .5, atol=1e-12)
-        self.assertGreater(share[1, 0], share[1, 1])
-        np.testing.assert_allclose(share.mean(1), .5, atol=1e-12)
+    def invent(self, seed, change=None, rows=None, **options):
+        return known.invent(rows or self.rows, OURS, TIERS, self.x, {}, np.random.default_rng(seed), change, **options)
+
+    def test_shares_match_a_count_over_every_pairing(self):
+        club, home, line, sizes = np.array([1., .2, -.4, .9, -1.1]), .3, .5, [3, 2]
+        rosters, points = [club[:3], club[3:]], lambda gap: .5 * (1 + expit(gap - line) - expit(-gap - line))
+        expected = [np.mean([np.mean([np.mean([(points(a - b + home) + points(a - b - home)) / 2 for j, b in enumerate(other) if other is not own or i != j])
+                                      for i, a in enumerate(own)]) for other in rosters]) for own in rosters]
+        np.testing.assert_allclose(known.roster_figures(club[None], [home], [line], sizes)[0], expected)
+        with self.assertRaisesRegex(ValueError, 'two clubs'):
+            known.roster_figures(club[None], [home], [line], [4, 1])
+
+    def test_a_club_counts_at_its_average_over_both_halves_of_the_season(self):
+        net = known.Europe(self.rows, [], known.members(self.rows), 2003, TIERS)
+        a, sizes = known.places(net, OURS)
+        state = np.zeros(len(net.index))
+        club = net.rosters['A2'][0]
+        state[net.index['club', 2003, club]], state[net.index['drift', 2003, club]], state[net.index['europe', 'AAA:A10']] = 1, .4, 9
+        found = a @ state
+        self.assertEqual((sizes, found[6], abs(found).sum()), ([6, 6, 6], 1.2, 1.2))
+
+    def test_margins_come_as_often_as_the_model_says(self):
+        u, lines = (np.arange(200000) + .5) / 200000, (.5, 1.6, 2.6)
+        for gap in (-1.2, 0., .7):
+            found = known.margins(np.full(len(u), gap), lines, u)
+            for k, line in enumerate(lines, 1):
+                self.assertAlmostEqual((found >= k).mean(), expit(gap - line), places=4)
+                self.assertAlmostEqual((found <= -k).mean(), expit(-gap - line), places=4)
 
     def test_an_invented_world_keeps_the_schedule_and_hides_the_real_results(self):
-        a, share, means = known.invent(self.rows, ('A1', 'B1'), TIERS, self.x, {}, np.random.default_rng(3))
-        other = [(f, -g, None if s is None else -s) for f, g, s in self.rows]
-        b, again, _ = known.invent(other, ('A1', 'B1'), TIERS, self.x, {}, np.random.default_rng(3))
+        a, share, means = self.invent(3)
+        b, again, _ = self.invent(3, rows=[(f, -g, None if s is None else -s) for f, g, s in self.rows])
         self.assertEqual([r[0] for r in a], [r[0] for r in self.rows])
         self.assertEqual(a, b)
         np.testing.assert_array_equal(share, again)
         self.assertAlmostEqual(share.mean(), .5)
-        self.assertEqual(means.shape, (2,))
+        self.assertEqual(means.shape, (3,))
 
-    def test_the_method_recovers_a_large_gap(self):
-        def change(net, noise, fresh, x):
-            noise.update({k: 1.5 if k[2] == 'A1' else -1.5 for k in fresh if k[0] == 'division' and k[1] == 2001})
-            noise.update({k: 0. for k in fresh if k[0] == 'abroad'})
-        rows, share, _ = known.invent(self.rows, ('A1', 'B1'), TIERS, self.x, {}, np.random.default_rng(4), change)
-        found, *_ = known.figures(rows, ('A1', 'B1'), TIERS, np.random.default_rng(5), start=self.x, draws=400)
-        self.assertGreater(share[0], .6)
-        self.assertGreater(found[:, 0].mean(), .55)
-
-    def test_known_effects_abroad_are_not_part_of_the_truth(self):
+    def test_effects_abroad_change_uefa_results_but_not_the_truth(self):
         def world(effect):
             def change(net, noise, fresh, x):
                 noise.update({k: effect * (1 if k[1] == 'AAA' else -1) for k in fresh if k[0] == 'abroad'})
-            return known.invent(self.rows, ('A1', 'B1'), TIERS, self.x, {}, np.random.default_rng(6), change)
-        _, plain, _ = world(0.)
-        rows, shifted, _ = world(4.)
-        np.testing.assert_array_equal(plain, shifted)
+            return self.invent(6, change)
+        (plain, truth, _), (rows, same, _) = world(0.), world(20.)
+        np.testing.assert_array_equal(truth, same)
+        abroad = [f.home[:3] != f.away[:3] for f, *_ in rows]
+        self.assertGreater(np.mean([r[1] for r, k in zip(rows, abroad) if k]), 2.9)
+        self.assertLess(np.mean([r[1] for r, k in zip(plain, abroad) if k]), 2)
+
+    def test_ranges_hold_the_truth_about_as_often_as_they_say(self):
+        held = []
+        for seed in range(60):
+            rows, share, means = self.invent(seed)
+            draws, strength, _ = known.compare(rows, OURS, TIERS, self.x, np.random.default_rng([seed, 1]), draws=400)
+            low, high = np.quantile(draws, (.05, .95), axis=0)
+            gap = strength[:, 0] - strength[:, 2]
+            held.append([*((low <= share) & (share <= high)), np.quantile(gap, .05) <= means[0] - means[2] <= np.quantile(gap, .95)])
+        self.assertTrue((np.mean(held, 0) > .78).all(), np.mean(held, 0))
+        self.assertLess(np.mean(held), .98)
+
+    def test_league_gaps_and_draws_can_follow_real_football(self):
+        wide, near = ([self.invent(s, level=n)[2].std() for s in range(20)] for n in (400, 50))
+        self.assertGreater(np.mean(wide), 3 * np.mean(near))
+        rate = lambda line: np.mean([r[1] == 0 for s in range(8) for r in self.invent(s, centers={('threshold', c): line for c in ('AAA', 'BAA', 'UEFA')})[0]])
+        self.assertGreater(rate(.9), rate(.4) + .05)
 
 
 if __name__ == '__main__':

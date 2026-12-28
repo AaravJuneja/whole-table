@@ -1,20 +1,24 @@
+from dataclasses import replace
 from datetime import date
 from math import log
 import unittest
+from unittest import mock
 
 import numpy as np
 
 from model.inputs import Fixture
+from research import europe
 from research.domestic import Domestic, conditional
 from research.europe import Europe, learn_spreads, weekly
+from research.known import members
 from research.weekly import probabilities
 
 
-TIERS = {'A1': 1, 'B1': 1}
+TIERS = {'A1': 1, 'A2': 2, 'B1': 1}
 
 
 def season(year, rng):
-    rows, clubs = [], {d: [f'{d[0]}AA:{i}' for i in range(6)] for d in TIERS}
+    rows, clubs = [], {d: [f'{d[0]}AA:{d}{i}' for i in range(6)] for d in TIERS}
     for d, names in clubs.items():
         for i, home in enumerate(names):
             for j, away in enumerate(names):
@@ -22,8 +26,11 @@ def season(year, rng):
                     f = Fixture(year, date(year, 8 + (i + j) % 4, 1 + (5*i + j) % 27), d, '', home, away, d, d, 'nominal', 'main')
                     rows.append((f, int(np.clip(j - i + rng.integers(-2, 3), -3, 3)), log(1.1 + rng.random())))
     for i in range(6):
-        f = Fixture(year, date(year, 10, 2 + i), 'Champions League', '', clubs['A1'][i], clubs['B1'][5 - i], 'A1', 'B1', 'nominal', 'main')
+        home = clubs['A2' if i == 5 else 'A1'][i]
+        f = Fixture(year, date(year, 10, 2 + i), 'Champions League', '', home, clubs['B1'][5 - i], 'A2' if i == 5 else 'A1', 'B1', 'nominal', 'main')
         rows.append((f, int(rng.integers(-3, 4)), None))
+    f = Fixture(year, date(year, 10, 20), 'Champions League', '', clubs['A1'][0], clubs['A1'][1], 'A1', 'A1', 'nominal', 'main')
+    rows.append((f, 1, None))
     return sorted(rows, key=lambda r: (r[0].day, r[0].key))
 
 
@@ -33,8 +40,7 @@ class EuropeTests(unittest.TestCase):
         self.train = [r for y in (2001, 2002, 2003) for r in season(y, rng)]
         self.season = season(2004, rng)
         self.targets = [f for f, *_ in self.season]
-        self.members = {(f.season, c): d for f, *_ in self.train + self.season
-                        for c, d in ((f.home, f.home_division), (f.away, f.away_division))}
+        self.members = members(self.train + self.season)
         self.x = np.zeros(12)
 
     def net(self, **options):
@@ -44,34 +50,57 @@ class EuropeTests(unittest.TestCase):
         clue = Domestic(self.train, self.targets, self.members, 2004, TIERS, 'clue')
         np.testing.assert_allclose(probabilities(self.net(countries=False), self.x), probabilities(clue, self.x), atol=1e-12)
 
-    def test_country_effect_is_for_uefa_matches_only_and_adds_uncertainty(self):
+    def test_both_tiers_of_a_country_share_one_effect_in_uefa_matches_against_other_countries(self):
         net = self.net()
-        rows = np.flatnonzero(net.design[:, net.index['abroad', 'AAA']].toarray().ravel())
-        self.assertEqual({net.fixtures[i].competition for i in rows}, {'Champions League'})
-        gap = lambda n: np.array([1. if k[0] == 'division' and k[1:] == (2004, 'A1') else -1. if k[0] == 'division' and k[1:] == (2004, 'B1')
-                                  else 0. for k in n.index])
-        size = lambda n: gap(n) @ np.linalg.solve(conditional(n, self.x)[1].toarray(), gap(n))
-        self.assertGreater(size(net), size(self.net(countries=False)))
+        column = {c: net.design[:, net.index['abroad', c]].toarray().ravel() for c in ('AAA', 'BAA')}
+        for i, f in enumerate(net.fixtures):
+            abroad = f.home[:3] != f.away[:3]
+            self.assertEqual((column['AAA'][i], column['BAA'][i]), (1, -1) if abroad else (0, 0))
+        self.assertTrue(any(f.home_division == 'A2' for f in np.array(net.fixtures, object)[column['AAA'] == 1]))
 
-    def test_spreads_follow_the_clubs_and_use_only_earlier_seasons(self):
-        net = self.net()
-        found = learn_spreads(net, self.x)
-        self.assertEqual(set(found), set(TIERS))
-        self.assertTrue(all(.3 < v < 3 for v in found.values()))
-        flat = [(f, 0 if f.competition == 'B1' else g, s) for f, g, s in self.train]
-        other = learn_spreads(Europe(flat, self.targets, self.members, 2004, TIERS), self.x)
-        self.assertLess(other['B1'] / other['A1'], found['B1'] / found['A1'])
+    def test_the_effect_is_as_large_as_the_fitted_deviation_of_single_clubs(self):
+        net, x = self.net(), self.x.copy()
+        x[4] = 1.5
+        scale = net.prior(x)[2]
+        self.assertAlmostEqual(scale[net.index['abroad', 'AAA']], np.exp(net.settings(x)[4]))
+        self.assertAlmostEqual(scale[net.index['abroad', 'AAA']], scale[net.index['europe', 'AAA:A10']])
+
+    def test_one_step_of_the_spreads_matches_a_direct_calculation(self):
+        with mock.patch.object(europe, 'STEPS', 1):
+            found = learn_spreads(self.train, self.members, 2004, TIERS, self.x)
+        net = Europe(self.train, [], self.members, 2004, TIERS)
+        state, precision, _ = conditional(net, self.x)
+        a, mean, scale = net.prior(self.x)
+        a, cover = a.toarray(), np.linalg.inv(precision.toarray())
+        for division in TIERS:
+            rows = [net.index['club', y, c] for (y, c), d in net.membership.items() if d == division and y < 2004]
+            size = sum(((a[i] @ state - mean[i])**2 + a[i] @ cover @ a[i]) / scale[i]**2 for i in rows)
+            self.assertAlmostEqual(found[division], np.sqrt((europe.STRENGTH + size) / (europe.STRENGTH + len(rows))), places=6)
+
+    def test_spreads_ignore_the_season_being_forecast(self):
+        changed = [(f, -g, None if s is None else -s) for f, g, s in self.season]
+        found = [learn_spreads(self.train + now, self.members, 2004, TIERS, self.x) for now in ([], self.season, changed)]
+        self.assertEqual(found[0], found[1])
+        self.assertEqual(found[0], found[2])
 
     def test_a_forecast_never_uses_a_result_from_its_own_week_or_later(self):
-        spreads = {'A1': .9, 'B1': 1.1}
-        p = weekly(self.train, self.season, self.targets, TIERS, 2004, self.x, spreads)
-        cut = date(2004, 9, 30)
-        changed = [(f, -g if f.day >= cut else g, s) for f, g, s in self.season]
-        q = weekly(self.train, changed, self.targets, TIERS, 2004, self.x, spreads)
-        early = np.array([f.day < cut for f in self.targets])
-        np.testing.assert_array_equal(p[early], q[early])
-        self.assertGreater(abs(p[~early] - q[~early]).max(), 1e-3)
+        first = next(i for i, f in enumerate(self.targets) if f.day > date(2004, 9, 30))
+        self.season[first] = (replace(self.targets[first], day=date(2004, 9, 30)), 3, 2.)
+        targets, spreads = [f for f, *_ in self.season], {'A1': .9, 'B1': 1.1}
+        run = lambda season: weekly(self.train, season, targets, self.members, TIERS, 2004, self.x, spreads)
+        week = np.array([(f.day - date(2004, 7, 1)).days // 7 for f in targets])
+        # 30 September begins week 13. Changing that whole week must leave its own forecasts alone.
+        changed = [(f, -g, None if s is None else -s) if w >= 13 else (f, g, s) for (f, g, s), w in zip(self.season, week, strict=True)]
+        p, q = run(self.season), run(changed)
+        self.assertGreater((week == 13).sum(), 5)
+        np.testing.assert_array_equal(p[week <= 13], q[week <= 13])
+        self.assertGreater(abs(p[week == 14] - q[week == 14]).max(), 1e-3)
         np.testing.assert_allclose(p.sum(1), 1)
+
+    def test_club_lists_come_from_the_caller(self):
+        short = {k: d for k, d in self.members.items() if k != (2004, 'BAA:B13')}
+        with self.assertRaisesRegex(ValueError, 'BAA:B13 is not listed'):
+            weekly(self.train, self.season, self.targets, short, TIERS, 2004, self.x, {})
 
 
 if __name__ == '__main__':

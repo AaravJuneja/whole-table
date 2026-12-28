@@ -47,8 +47,11 @@ class Europe(Domestic):
         return a, mean, scale
 
 
-def learn_spreads(net, x):
-    """Each division's club spread against the shared one, by expectation maximisation on the seasons before this one."""
+def learn_spreads(rows, membership, year, tiers, x, countries=True):
+    """Each division's club spread against the shared one, by expectation maximisation on matches before 10 June `year`.
+
+    That is when the first UEFA qualifiers of the season can start."""
+    net = Europe([r for r in rows if r[0].season < year and r[0].day < date(year, 6, 10)], [], membership, year, tiers, countries=countries)
     clubs, start = defaultdict(list), None
     for (year, club), division in net.membership.items():
         if year < net.final_season and ('club', year, club) in net.index:
@@ -67,14 +70,16 @@ def learn_spreads(net, x):
     return net.spreads
 
 
-def weekly(train, season, targets, tiers, year, x, spreads, countries=True, days=7):
-    """Forecast each target from matches played before its update day. `x` are the July settings in standard units."""
+def weekly(train, season, targets, membership, tiers, year, x, spreads, countries=True, days=7):
+    """Forecast each target from matches played before its update day. `x` are the July settings in standard units.
+
+    `membership` holds every season's division lists. Leagues settle them before the season, so the caller states them
+    rather than letting later fixtures reveal them here."""
     start, weeks = date(year, 7, 1), defaultdict(list)
-    membership = {}
     for f in [f for f, *_ in [*train, *season]] + list(targets):
         for club, division in ((f.home, f.home_division), (f.away, f.away_division)):
-            if division and membership.setdefault((f.season, club), division) != division:
-                raise ValueError(f'{club} is in two divisions in {f.season}')
+            if membership.get((f.season, club), '') != division:
+                raise ValueError(f'{club} is not listed in {division or "no division"} in {f.season}')
     for i, f in enumerate(targets):
         if f.season != year:
             raise ValueError('Target from another season')

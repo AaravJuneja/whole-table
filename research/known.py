@@ -26,7 +26,9 @@ def members(rows):
 
 
 def roster_figures(club, home, threshold, sizes):
-    """Expected share of points of each division against all nine equally, home and away averaged. `club` is draws by clubs."""
+    """Expected share of points of each division against all of them equally, home and away averaged. `club` is draws by clubs."""
+    if min(sizes) < 2:
+        raise ValueError('Every division needs at least two clubs')
     ends = np.cumsum([0, *sizes])
     weight = np.concatenate([np.full(n, 1 / n) for n in sizes])
     out = np.empty((len(club), len(sizes)))
@@ -55,20 +57,27 @@ def places(net, divisions):
 
 
 def figures(rows, ours, tiers, rng, start=None, curvature=None, countries=True, draws=2000):
-    """Fit everything and return draws of each division's share and mean strength in Elo points."""
+    """Fit everything and return draws of each division's share and mean strength in Elo points, then the settings and spreads."""
     year = max(f.season for f, *_ in rows)
     inside = [r for r in rows if r[0].competition in ours or not (r[0].home_division and r[0].competition == r[0].home_division == r[0].away_division)]
     narrow = [(own(f, ours), g, s) for f, g, s in inside]
     x = settings(Domestic(narrow, [], members(narrow), year, tiers, 'clue'), start, curvature)
+    share, means, spreads = compare(rows, ours, tiers, x, rng, countries, draws)
+    return share, means, x, spreads
+
+
+def compare(rows, ours, tiers, x, rng, countries=True, draws=2000):
+    """The same at given settings."""
+    year = max(f.season for f, *_ in rows)
     net = Europe(rows, [], members(rows), year, tiers, countries=countries)
-    learn_spreads(net, x)
+    net.spreads = learn_spreads(rows, members(rows), year, tiers, x, countries)
     state, precision, _ = conditional(net, x)
     a, sizes = places(net, ours)
     cover = a @ splu(precision.tocsc()).solve(a.T)
     sample = rng.multivariate_normal(a @ state, (cover + cover.T) / 2, draws, method='cholesky')
     ends = np.cumsum([0, *sizes])
     means = np.stack([sample[:, ends[i]:ends[i+1]].mean(1) for i in range(len(sizes))], 1) * ELO
-    return roster_figures(sample[:, :-2], sample[:, -2], np.maximum(sample[:, -1], 1e-6), sizes), means, x, net.spreads
+    return roster_figures(sample[:, :-2], sample[:, -2], np.maximum(sample[:, -1], 1e-6), sizes), means, net.spreads
 
 
 def own(f, ours):
@@ -97,8 +106,18 @@ def settings(net, start=None, curvature=None):
     raise ArithmeticError('Fit failed the gradient check')
 
 
-def invent(rows, ours, tiers, x, spreads, rng, change=None):
+def margins(gap, lines, u):
+    """Capped home margins. `lines` are the thresholds for winning by at least 1, 2 and 3 goals, `u` uniform numbers."""
+    up = sum((u < expit(gap - t)).astype(int) for t in lines)
+    return up - sum((1 - u < expit(-gap - t)).astype(int) for t in lines)
+
+
+def invent(rows, ours, tiers, x, spreads, rng, change=None, centers=None, level=None):
     """Replace every result and shot ratio. Returns the invented rows and the true shares and mean strengths.
+
+    `centers` maps ('home' or 'threshold', country or 'UEFA') to a typical real value, used instead of the prior's.
+    `level` is the spread of first-season division strengths, in Elo points. The prior alone gives gaps far wider than real ones.
+    The method being checked is told neither.
 
     `change(net, noise, fresh, x)` may edit the random numbers of the states that first appear this season.
     UEFA effects of clubs and countries shape the results but are not part of the truth."""
@@ -110,13 +129,22 @@ def invent(rows, ours, tiers, x, spreads, rng, change=None):
         fresh = [k for k in net.index if k not in noise]
         for k in fresh:
             noise[k] = rng.standard_normal()
+            while k[0] in ('threshold', 'step') and noise[k] < -3:  # the model keeps these above zero
+                noise[k] = rng.standard_normal()
         if change:
             change(net, noise, fresh, x)
         a, mean, scale = net.prior(x)
+        for k, value in (centers or {}).items():
+            if k in net.index:
+                mean[net.index[k]] = value
+                scale[net.index[k]] = .05
+        for k, i in net.index.items():
+            if level is not None and k[0] == 'division' and k[1] == net.first_season:
+                scale[i] = level / ELO
         order = np.array([noise[k] for k in net.index])
         state = spsolve(a.tocsc(), mean + scale * order)
-        for i in net.positive:
-            state[i] = max(state[i], .05)
+        if state[net.positive].min() <= 0:
+            raise ArithmeticError('A threshold fell to zero')
         h, first = net.settings(x), len(done)
         b, sigma, d = np.exp(h[7]), np.exp(h[8]), h[9]
         gap, line = net.design[first:] @ state, state[net.threshold_index[first:]]
@@ -124,11 +152,9 @@ def invent(rows, ours, tiers, x, spreads, rng, change=None):
         error = sigma * rng.standard_normal(len(now))
         shot = b * gap + net.extra[first:] @ state + error
         gap = gap + d * error
-        steps = [line, line + state[net.index['step', 2]], line + state[net.index['step', 2]] + state[net.index['step', 3]]]
+        lines = [line, line + state[net.index['step', 2]], line + state[net.index['step', 2]] + state[net.index['step', 3]]]
         u = rng.random(len(now))
-        up = sum((u < expit(gap - t)).astype(int) for t in steps)
-        down = sum((1 - u < expit(-gap - t)).astype(int) for t in steps)
-        done += [(f, int(m), float(s) if k else None) for (f, *_), m, s, k in zip(now, up - down, shot, seen, strict=True)]
+        done += [(f, int(m), float(s) if k else None) for (f, *_), m, s, k in zip(now, margins(gap, lines, u), shot, seen, strict=True)]
     a, sizes = places(net, ours)
     truth = (a @ state)[None]
     ends = np.cumsum([0, *sizes])
