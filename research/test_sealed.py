@@ -203,7 +203,7 @@ class BuildTests(unittest.TestCase):
         self.assertEqual([match('serbia:a', 'montenegro:b'), match('serbia-and-montenegro:a', 'serbia:b'), match('serbia:a', 'croatia:b')], [False, False, True])
 
     def test_nothing_reads_a_score_before_the_forecasts(self):
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'TIER', {'E0': 1}), mock.patch.object(sealed, 'NEW', Path(folder)):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'TIER', {'E0': 1}), mock.patch.object(sealed, 'SIZE', {'E0': 2}), mock.patch.object(sealed, 'NEW', Path(folder)):
             def found(goals, blind):
                 (sealed.NEW / 'E0-1213.csv').write_text(f'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,HS,AS\nE0,18/08/2012,a,b,{goals},4,2\n')
                 return sealed.football([2012], blind)['E0', 2012]
@@ -249,7 +249,7 @@ class BuildTests(unittest.TestCase):
         rows = [((f'2012-08-{10 + i}', 'E0', *pair), 0, None) for i, pair in enumerate((a, b) for a in 'abc' for b in 'abc' if a != b)]
         line = lambda day, home, away, goals='1,0': f'E0,{day},{home},{away},{goals}'
         lines = [line(f'{10 + i}/08/2012', *r[0][2:]) for i, r in enumerate(rows)]
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'TIER', {'E0': 1}), mock.patch.object(sealed, 'NEW', Path(folder)):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'TIER', {'E0': 1}), mock.patch.object(sealed, 'SIZE', {'E0': 3}), mock.patch.object(sealed, 'NEW', Path(folder)):
             def found(lines):
                 (sealed.NEW / 'E0-1213.csv').write_text('\n'.join(['Div,Date,HomeTeam,AwayTeam,FTHG,FTAG', *lines]) + '\n')
                 return sealed.gaps([2012])
@@ -259,7 +259,9 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(found([line('10/08/2012', 'a.', 'b'), *lines[1:]]), {})
             for wrong, reason in (([*lines, lines[0]], 'listed twice'), ([*lines, line('01/12/2012', 'a', 'd', ',')], 'no result'),
                                   # Without its December result this club would first appear in January, and so not count as a member.
-                                  ([*lines, line('01/12/2012', 'a', 'd', ','), line('05/01/2013', 'd', 'a')], 'after December')):
+                                  ([*lines, line('01/12/2012', 'a', 'd', ','), line('05/01/2013', 'd', 'a')], 'after December'),
+                                  # A club that left no trace at all.
+                                  ([q for q in lines if ',c,' not in q], 'has 2 clubs')):
                 with self.assertRaisesRegex(ValueError, reason):
                     found(wrong)
 
@@ -269,6 +271,18 @@ class BuildTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Unreadable'):
                 sealed.download()
             self.assertEqual(list(Path(folder).glob('*.csv')), [])
+
+    def test_a_file_without_results_is_not_kept(self):
+        body = b'Div,Date,HomeTeam,AwayTeam,FTHG,FTAG\nE0,18/08/2012,a,b,,\n'
+        with (tempfile.TemporaryDirectory() as folder, mock.patch.object(sealed, 'NEW', Path(folder)), mock.patch.object(sealed, 'SCORED', (2012,)),
+              mock.patch('research.live.download', return_value=(body,))):
+            with self.assertRaisesRegex(ValueError, 'no results'):
+                sealed.download()
+            self.assertEqual(list(Path(folder).glob('*.csv')), [])
+
+    def test_the_known_sizes_give_the_published_number_of_league_matches(self):
+        total = lambda year: sum(n * (n - 1) for n in (sealed.SMALLER.get((year, d), sealed.SIZE[d]) for d in sealed.NINE))
+        self.assertEqual([total(y) for y in sealed.SCORED], [3386] * 2 + [3452] * 5)
 
     def test_names_join_from_dates_alone(self):
         rows = [r for r in invented([2001])['2001'] if r[2] == 'E0']
@@ -394,6 +408,31 @@ class StepTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'listed twice'):
             stored({'2004': [*rows, [*rows[0][:5], 3, None]]}).rows(2004)
 
+    def test_unsound_forecasts_are_neither_sealed_nor_scored(self):
+        token, lock, folder = self.sealed()
+        season, ratings = folder / '2004.json', folder / 'elo.json'
+        chance = [('p', n) for n in ('clue', 'base', 'july', 'narrow')]
+        rows = [(season, lambda v, n=n: v['p'][n]) for _, n in chance] + [(ratings, lambda v, n=n: v[n]['2004']) for n in sealed.ELO]
+        cases = [(path, lambda v, f=f, wrong=wrong: f(v).__setitem__(0 if isinstance(f(v), list) else next(iter(f(v))), wrong))
+                 for path, f in rows for wrong in ([.5, .5, .5], [1.2, -.1, -.1], [float('nan')] * 3, [.5, .5, 0], [.5, .5])]
+        cases += [(season, lambda v, wrong=wrong: v['thirds'].__setitem__('ENG:E00', wrong)) for wrong in (None, 3)]
+        for path, change in cases:
+            kept = path.read_text()
+            wrong = json.loads(kept)
+            change(wrong)
+            path.write_text(json.dumps(wrong))
+            seasons, held = sealed.Seasons(self.home / 'development.json'), sealed.load(folder, (2003, 2004))[0]
+            with self.assertRaises(ValueError):
+                scoring.judge(seasons, held, (2003, 2004), 9.)
+            sealed_before = (folder / 'locked.json').read_bytes()
+            (folder / 'locked.json').unlink()
+            with self.assertRaises(ValueError):
+                self.step('seal', token)
+            self.assertFalse((folder / 'locked.json').exists())
+            (folder / 'locked.json').write_bytes(sealed_before)
+            path.write_text(kept)
+        self.step('score', lock)
+
     def test_the_limit_comes_from_the_forecasts_that_are_hashed(self):
         token, _, folder = self.sealed()
         lock, path = folder / 'locked.json', folder / '2004.json'
@@ -463,6 +502,9 @@ class StepTests(unittest.TestCase):
         known = json.dumps({str(y): whole[y] for y in range(2000, 2003)})
         (self.home / 'development.json').write_text(known)
         (self.home / 'list.csv').write_text('header\n')
+        for year in sealed.SCORED:
+            for div in sealed.NINE:
+                (self.home / f'{div}-{year % 100:02d}{year % 100 + 1:02d}.csv').write_text(f'{div} {year}')
         info, hashes, opened = dict(names={'a': 'b'}), {'file': 'hash'}, []
         with (mock.patch.object(sealed, 'LIST', self.home / 'list.csv'), mock.patch.object(sealed, 'NEW', self.home), mock.patch.object(sealed, 'football'),
               mock.patch.object(sealed, 'build', side_effect=lambda *a, blind=False: opened.append(blind) or (whole, info)), mock.patch.object(sealed, 'sources', return_value=hashes),
@@ -474,7 +516,22 @@ class StepTests(unittest.TestCase):
             self.refuses('match list differs', 'prepare', rehearse=False)
             self.assertFalse((self.home / 'test').exists())
             with mock.patch.object(sealed, 'check'):
-                self.step('prepare', rehearse=False)
+                token, = self.step('prepare', rehearse=False)
+                start = json.loads(next((self.home / 'test').glob('*/prepared.json')).read_text())
+                self.assertEqual(sorted(start['files']), sorted(f'{d}-{y}.csv' for d in sealed.NINE for y in ('0304', '0405')))
+
+                def swapped(*args, **options):   # after the hashes were checked, every input changes on disk
+                    for path in (self.home / 'development.json', self.home / 'list.csv', self.home / 'E0-0304.csv'):
+                        path.write_text('{}')
+                    return whole, info
+                with mock.patch.object(sealed, 'build', side_effect=swapped):
+                    self.assertEqual(self.step('prepare', rehearse=False), [token])
+                (self.home / 'development.json').write_text(known)
+                (self.home / 'list.csv').write_text('header\n')
+                sealed.league_file(2003, 'E0').unlink()
+                with self.assertRaises(FileNotFoundError):
+                    self.step('prepare', rehearse=False)
+                sealed.league_file(2003, 'E0').write_text('E0 2003')
                 whole[2001][0][5] += 1
                 self.refuses('development seasons changed', 'prepare', rehearse=False)
 
@@ -566,7 +623,7 @@ class JudgeTests(unittest.TestCase):
                 clue, other = ({'|'.join(q[1:5]): p for q, p in zip(games, values.tolist())} for values in (true, flat))
                 keys = [list(map(str, f.key)) for f, *_ in stored(data).rows(year) if sealed.abroad(f) or sealed.league(f)]
                 clue, simple = ([found.get('|'.join(k), [.4, .3, .3]) for k in keys] for found in (clue, other))
-                sealed_files[year] = dict(keys=keys, thirds={}, p=dict(clue=clue, base=simple, july=simple, narrow=simple))
+                sealed_files[year] = dict(keys=keys, thirds={c: 1 for q in data[str(year)] for c in q[3:5]}, p=dict(clue=clue, base=simple, july=simple, narrow=simple))
                 for name in ('every', 'ours'):
                     sealed_files['elo'][name][str(year)] = other
             with mock.patch.object(sealed, 'TOP', ('E0', 'SP1')), mock.patch.object(scoring, 'thirds', side_effect=lambda *a: {k: (0., *(weekly if a[-1] == 0 else (-9., 9.))) for k in range(3)}):

@@ -6,9 +6,11 @@ a loss or a strength, and errors name the place, never the value.
 
 import argparse
 import fcntl
+import io
 import json
 import os
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
@@ -18,7 +20,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment, minimize
 from scipy.special import expit
 
-from model.inputs import Fixture, digest
+from model.inputs import Fixture
 from .confirm import ALIAS as KNOWN, records
 from .domestic import Domestic, conditional, fit
 from .europe import Europe, learn_spreads, weekly
@@ -36,10 +38,34 @@ TIERS = defaultdict(lambda: 1, TIER)
 # The wide source's names for the top flights that Football-Data.co.uk also covers.
 SHARED = dict(E0='england', SP1='spain', D1='germany', I1='italy', F1='france', P1='portugal', N1='netherlands', SC0='scotland', B1='belgium', T1='turkey', G1='greece')
 PREFIX = dict(E='ENG', EC='ENG', SC='SCO', D='GER', SP='ESP', I='ITA', F='FRA', P='POR', N='NED', B='BEL', T='TUR', G='GRE')
-ALIAS = {**KNOWN, 'Roda': 'Roda JC'}
+ALIAS = {**KNOWN, 'Roda': 'Roda JC', 'Sparta Rotterdam': 'Sparta'}
 UEFA = {'UEFA CL': 'Champions League', 'UEFA EL': 'Europa League'}
 ELO = dict(every=(10, 20, 1.), ours=(15, 10, .85))  # K, UEFA K, share of a UEFA update that moves the whole league
 SEED = 2026122810
+KEPT = None  # path to bytes, inside `once`
+
+
+@contextmanager
+def once():
+    """Read each file from disk a single time, so that what gets hashed is what gets used."""
+    global KEPT
+    KEPT = {}
+    try:
+        yield
+    finally:
+        KEPT = None
+
+
+def contents(path):
+    if KEPT is None:
+        return path.read_bytes()
+    if path not in KEPT:
+        KEPT[path] = path.read_bytes()
+    return KEPT[path]
+
+
+def digest(path):
+    return sha256(contents(path)).hexdigest()
 
 
 def country(div):
@@ -117,10 +143,16 @@ def forecast(seasons, year):
     narrow = {f.key: f for f, *_ in now}
     p['narrow'] = plain(past, now, [narrow[f.key] for f in targets], members, year, x, 'clue')
     for name, q in p.items():
-        if q.shape != (len(targets), 3) or not np.isfinite(q).all() or not (q > 0).all() or not np.allclose(q.sum(1), 1, atol=1e-9):
+        if not sound(q, len(targets)):
             raise ArithmeticError(f'Invalid {name} forecast in {year}')
     return dict(keys=[[str(k) for k in f.key] for f in targets], settings=dict(clue=x.tolist(), base=y.tolist()), spreads=spreads,
                 thirds=thirds, p={n: q.tolist() for n, q in p.items()})
+
+
+def sound(p, count):
+    """Whether these are `count` rows of home, draw and away chances."""
+    p = np.asarray(p, float)
+    return p.shape == (count, 3) and bool(np.isfinite(p).all() and (p > 0).all() and np.allclose(p.sum(1), 1, rtol=0, atol=1e-9))
 
 
 def plain(past, now, targets, members, year, x, version):
@@ -197,7 +229,7 @@ def elo(seasons, scored, tuning):
         curve = minimize(cost, [2.3, .55, 0], method='Nelder-Mead')
         targets = [f for f, *_ in seasons.rows(year) if abroad(f)]
         p = chances(curve.x, np.array([gaps[f.key] for f in targets]))
-        if not curve.success or not np.isfinite(p).all() or not (p > 0).all() or not np.allclose(p.sum(1), 1, atol=1e-9):
+        if not curve.success or not sound(p, len(targets)):
             raise ArithmeticError(f'Invalid Elo forecast in {year}')
         found[year] = {'|'.join(map(str, f.key)): q for f, q in zip(targets, p.tolist(), strict=True)}
     return found
@@ -239,6 +271,10 @@ def frame(seasons, sealed, scored):
         keys, played = [r[0] for r in rows], {'|'.join(r[0]) for r in rows if not league(r[1])}
         if sealed[year]['keys'] != keys or any(sealed['elo'][n][str(year)].keys() != played for n in ELO):
             raise ValueError(f'The forecasts of {year} do not cover every match once')
+        if (not all(sound(sealed[year]['p'][n], len(keys)) for n in ('clue', 'base', 'july', 'narrow'))
+                or not all(sound(list(sealed['elo'][n][str(year)].values()), len(played)) for n in ELO)
+                or not all(sealed[year]['thirds'].get(c) in (0, 1, 2) for _, f, _ in rows if league(f) for c in (f.home, f.away))):
+            raise ValueError(f'Invalid forecasts of {year}')
         for (key, f, g), *p in zip(rows, *(sealed[year]['p'][n] for n in ('clue', 'base', 'july', 'narrow')), strict=True):
             if league(f):
                 domestic.append((year, f, outcome(g), p))
@@ -299,7 +335,7 @@ def source(first, last, blind=False):
     `blind` leaves the score columns unread and calls every match 0-0."""
     import polars as pl
     names = ['date', 'full_time', 'competition', 'home_ident', 'away_ident', 'home_country', 'away_country', 'level', *([] if blind else ['gh', 'ga'])]
-    rows = (pl.scan_parquet(SOURCE).filter((pl.col('continent').str.to_lowercase() == 'europe') & (pl.col('date') >= date(first, 6, 10))
+    rows = (pl.scan_parquet(io.BytesIO(contents(SOURCE))).filter((pl.col('continent').str.to_lowercase() == 'europe') & (pl.col('date') >= date(first, 6, 10))
                                            & (pl.col('date') < date(last + 1, 7, 1))).select(names).collect().to_dicts())
     national, uefa = defaultdict(list), []
     for r in rows:
@@ -389,6 +425,8 @@ NAMES = ROOT / 'research' / 'sealed-names.json'
 NEW = RAW / 'sealed'
 CODE = ('model/inputs.py', 'model/strength.py', 'research/confirm.py', 'research/domestic.py', 'research/europe.py', 'research/fresh.py',
         'research/sealed.py', 'research/weekly.py', 'requirements-nuts.txt')
+SIZE = dict(E0=20, E1=24, SP1=20, SP2=22, D1=18, I1=20, F1=20, P1=18, N1=18)  # clubs in each division in these seasons
+SMALLER = {(2012, 'P1'): 16, (2013, 'P1'): 16}
 SECOND = {(2013, 'Wigan'): 'E1'}  # our only second-tier club in UEFA competitions in these seasons
 # Home matches played in another country: season, a part of the club's name, date if only one.
 ABROAD = ((2013, 'Dynamo Kyiv', '2014-02-20'), (2014, 'Maccabi Tel Aviv', None), (2014, 'Hapoel Tel Aviv', None), (2014, 'Hapoel Be', None),
@@ -400,7 +438,7 @@ def fixtures():
     """The scored UEFA matches without reading a score column."""
     import polars as pl
     columns = ['date', 'competition', 'home_ident', 'away_ident', 'home_country', 'away_country', 'level']
-    rows = (pl.scan_parquet(SOURCE).filter((pl.col('continent').str.to_lowercase() == 'europe') & (pl.col('date') >= date(2012, 6, 10))
+    rows = (pl.scan_parquet(io.BytesIO(contents(SOURCE))).filter((pl.col('continent').str.to_lowercase() == 'europe') & (pl.col('date') >= date(2012, 6, 10))
                                            & (pl.col('date') < date(2019, 6, 10))).select(columns).collect().to_dicts())
     divisions, found = {}, []
     for r in rows:
@@ -432,7 +470,7 @@ def football(years, blind=False):
     found = defaultdict(list)
     for year in years:
         if year < 2012:
-            for q in json.loads((HOME / 'development.json').read_text())[str(year)]:
+            for q in json.loads(contents(HOME / 'development.json'))[str(year)]:
                 if q[2] in TIER:
                     found[q[2], year].append((date.fromisoformat(q[1]), *q[3:]))
             continue
@@ -442,14 +480,13 @@ def football(years, blind=False):
 
 
 def listed():
-    lines = [line.split(',') for line in LIST.read_text().splitlines()[1:]]
+    lines = [line.split(',') for line in contents(LIST).decode().splitlines()[1:]]
     return [[int(q[0]), *q[1:]] for q in lines]
 
 
 def sources():
     """Hashes of the files the test reads and that we held before the rule was published."""
-    held = [SOURCE, HOME / 'development.json', *sorted((RAW / 'weekly-confirmation').glob('*.csv'))]
-    return {p.name: digest(p) for p in held if p.suffix != '.csv' or p.stem.split('-')[0] in TIER and int(p.stem[-4:-2]) in {y % 100 for y in SCORED}}
+    return {p.name: digest(p) for p in (SOURCE, HOME / 'development.json', *(league_file(y, d) for y in SCORED for d in TIER if d not in NINE))}
 
 
 def check(seasons, names):
@@ -474,7 +511,7 @@ def check(seasons, names):
 def listing(year, div, path=None):
     """Date, clubs, whether there is a result, and the row itself, for each row of a league file. Goals and shots stay unread text."""
     path = path or league_file(year, div)
-    for line, row in records(path.read_bytes(), div, path.name):
+    for line, row in records(contents(path), div, path.name):
         cell = lambda *names: next((v for n in names if (v := (row.get(n) or '').strip())), '')
         clubs, goals = [cell('HomeTeam', 'HT'), cell('AwayTeam', 'AT')], [cell('FTHG', 'HG'), cell('FTAG', 'AG')]
         if any(clubs) or any(goals):
@@ -520,6 +557,8 @@ def gaps(years):
                 raise ValueError(f'A club of {name} has no result')
             if any(day > date(year, 12, 31) for day in first.values()):
                 raise ValueError(f'A club of {name} first appears after December')
+            if div in NINE and len(first) != SMALLER.get((year, div), SIZE[div]):
+                raise ValueError(f'{name} has {len(first)} clubs')
             if div in NINE and max(have.values()) > 1:
                 raise ValueError(f'A match is listed twice in {name}')
             absent = [f'{a} v {b}' for a in sorted(first) for b in sorted(first) if a != b and not have[a, b]] if div in NINE else []
@@ -546,7 +585,8 @@ def download():
                 body = fetch(f'mmz4281/{path.stem[-4:]}/{div}.csv')[0]
                 part = path.with_suffix('.part')
                 part.write_bytes(body)
-                list(results(year, div, part))
+                if not list(results(year, div, part)):
+                    raise ValueError(f'{path.name} has no results')
                 part.rename(path)
                 time.sleep(1.5)
             rows = list(results(year, div))
@@ -614,17 +654,16 @@ def joined():
 
 def prepare(base, scored, rehearse):
     """Check every input, then open a folder named after their hash. A restart with other inputs gets another folder."""
-    parts, start = [json.loads((HOME / 'development.json').read_text())], dict(code=identity(), scored=list(scored))
+    parts, start = [json.loads(contents(HOME / 'development.json'))], dict(code=identity(), scored=list(scored))
     if not rehearse:
-        held = lambda: dict(sources=sources(), list=digest(LIST), files={p.name: digest(p) for p in sorted(NEW.glob('*.csv'))})
-        start |= held()
+        start |= dict(sources=sources(), list=digest(LIST), files={p.name: digest(p) for p in (league_file(y, d) for y in SCORED for d in NINE)})
         for token in (start['list'], fingerprint(start['sources'])):
             published(token)
         known = joined()[1]
         published(fingerprint(known))
         seasons, info = build(football(range(2000, 2019)), 2000, 2018)
-        if info['names'] != known['names'] or start != start | held():
-            raise ValueError('The inputs changed while they were read')
+        if info['names'] != known['names']:
+            raise ValueError('The club names differ from the published ones')
         plain_rows = lambda rows: sorted(json.dumps(q) for q in rows)
         if any(plain_rows(seasons[int(y)]) != plain_rows(rows) for y, rows in parts[0].items()):
             raise ValueError('The development seasons changed')
@@ -698,7 +737,8 @@ def main():
     elif args.step == 'names':
         published(digest(LIST))
         published(fingerprint(sources()))
-        info, found = joined()
+        with once():
+            info, found = joined()
         seen = {c for rows in json.loads((HOME / 'development.json').read_text()).values() for q in rows for c in q[3:5]}
         print(json.dumps({k: v for k, v in info.items() if k != 'names'}, indent=1))
         print('new Football-Data names', sorted(c for c in set(info['names'].values()) - seen if c[3] == ':' and c[:3].isupper()))
@@ -706,7 +746,8 @@ def main():
         print('missing', json.dumps(found['gaps'], indent=1, ensure_ascii=False))
         print(len(info['names']), 'names', fingerprint(found))
     elif args.step == 'prepare':
-        print(prepare(base, scored, args.rehearse))
+        with once():
+            print(prepare(base, scored, args.rehearse))
     else:
         if not args.rehearse:
             published(args.token)
