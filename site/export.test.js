@@ -3,7 +3,7 @@ import {mkdtempSync, writeFileSync, rmSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {load, loadPredictions, loadProvisional, loadSeason} from './src/export.ts';
+import {asSeason, checkAddresses, load, loadPredictions, loadProvisional, loadSeason} from './src/export.ts';
 import {example} from './example.ts';
 
 const release = () => ({...example(), kind: 'release'});
@@ -237,6 +237,67 @@ test('a later season lists the same divisions with its own order', () => {
   expect(season.order.map(d => d.id)).toEqual(data.divisions.map(d => d.id));
 });
 
+// One division has played a single round of goalless draws.
+const unfinished = data => {
+  const season = structuredClone(later(data));
+  season.season = '2026/27';
+  for (const d of season.divisions) d.evidence.window.to = '2026/27';
+  const d = season.divisions.find(d => d.finalTable.rows);
+  const {domestic} = d.evidence;
+  for (const row of d.finalTable.rows) Object.assign(row, {played: 1, won: 0, drawn: 1, lost: 0, goalsFor: 0, goalsAgainst: 0, adjustment: 0, points: 1});
+  domestic.notes = [];
+  domestic.used = d.finalTable.rows.length / 2;
+  domestic.remaining = domestic.expected - domestic.used;
+  return [season, d];
+};
+
+test('a season in progress says how many matches are left', () => {
+  const data = findings(), [season, d] = unfinished(data);
+  const loaded = loadSeason(season, data, '/2026-27');
+  expect([loaded.base, loaded.partial, loaded.label]).toEqual(['/2026-27', true, '2026/27 so far']);
+  d.evidence.domestic.used--;
+  expect(() => loadSeason(season, data, '/2026-27')).toThrow('inconsistent match evidence');
+  d.evidence.domestic.used++;
+  d.finalTable.rows[0].played++, d.finalTable.rows[0].drawn++, d.finalTable.rows[0].points++;
+  d.finalTable.rows[1].played++, d.finalTable.rows[1].drawn++, d.finalTable.rows[1].points++;
+  expect(() => loadSeason(season, data, '/2026-27')).toThrow('final table totals disagree');
+  delete d.evidence.domestic.remaining;
+  expect(() => loadSeason(season, data, '/2026-27')).toThrow();
+});
+
+test('the latest full season has the plain addresses', () => {
+  const data = findings();
+  const all = (partial, full, old) => [loadSeason(unfinished(data)[0], data, partial), loadSeason(later(data), data, full), asSeason(data, null, old)];
+  expect(checkAddresses(all('/2026-27', '', '/2024-25'))).toHaveLength(3);
+  expect(() => checkAddresses(all('/2026-27', '', ''))).toThrow('Duplicate season address');
+  expect(() => checkAddresses(all('', '/2025-26', '/2024-25'))).toThrow('latest full season');
+  expect(() => checkAddresses(all('/2026-27', '/2025-26', ''))).toThrow('latest full season');
+  expect(() => checkAddresses(all('/2026-27', '', '/2024-25').reverse())).toThrow('newest first');
+});
+
+// A valid order in which the second league of the first pair is ahead.
+const second = s => {
+  const [a, b] = [s.pairs[0].a, s.pairs[0].b].map(id => s.divisions.find(d => d.id === id));
+  Object.assign(a, {whole: {value: .4, low: .3, high: .5}, rank: {best: 2, worst: 9, of: 9}});
+  Object.assign(b, {whole: {value: .6, low: .5, high: .7}, rank: {best: 1, worst: 8, of: 9}});
+  for (const p of s.pairs) p.gap = {value: s.divisions.find(d => d.id === p.a).whole.value - s.divisions.find(d => d.id === p.b).whole.value, low: -1, high: 1};
+  Object.assign(s.pairs[0], {status: 'b_stronger', aAhead: .03, bAhead: .97});
+  return [a, b];
+};
+
+test('ranks and gaps must agree with a pair whose second league is ahead', () => {
+  const data = findings(), attempt = change => {
+    const season = structuredClone(later(data)), [a, b] = second(season);
+    change(a, b, season.pairs[0]);
+    return () => loadSeason(season, data);
+  };
+  expect(attempt(() => {})).not.toThrow();
+  expect(attempt((a, b) => b.rank.best = 3)).toThrow('the ranks contradict the pair');
+  expect(attempt((a, b) => a.rank.worst = 7)).toThrow('the ranks contradict the pair');
+  expect(attempt((a, b, p) => p.gap.value = -.189)).toThrow('the gap contradicts the estimates');
+  expect(attempt((a, b, p) => p.gap.value = -.191)).not.toThrow();
+});
+
 for (const [name, change, message] of [
   ['an earlier season', s => s.season = '2024/25', ''],
   ['a fit from before its last match', s => s.computedOn = s.inputsFrom, 'Invalid season order'],
@@ -252,6 +313,7 @@ for (const [name, change, message] of [
   ['matches from another season', s => s.divisions[0].evidence.window.to = '2024/25', 'evidence from another season'],
   ['another number of model runs', s => s.model = {...s.model, draws: 1}, 'different numbers of model runs'],
   ['a pair its ranks contradict', s => Object.assign(s.pairs[0], {status: 'a_stronger', aAhead: .97, bAhead: .03}), 'contradict the pair'],
+  ['a gap its estimates do not show', s => s.pairs[0].gap.value = .02, 'the gap contradicts the estimates'],
   ['its first match after its last', s => s.inputsFrom = '2031-01-01', 'Invalid season order'],
   ['a division in another country', s => s.divisions[0].country = 'Other', 'changed identity'],
   ['a division in another tier', s => s.divisions[0].tier++, 'changed identity'],

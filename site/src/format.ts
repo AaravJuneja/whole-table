@@ -16,6 +16,18 @@ export function divisionChecks(cleared: string[], total: number) {
   return `${subject}: ${new Intl.ListFormat('en-GB').format(cleared)}.`;
 }
 
+// Neighbours in the ranking belong together unless every league above the line is separated from every league below it.
+export function groups(ranked: {id: string}[], pairs: Export['pairs']) {
+  const separated = (a: string, b: string) => pairs.some(p => [p.a, p.b].includes(a) && [p.a, p.b].includes(b) && /stronger/.test(p.status));
+  const result: string[][] = [];
+  ranked.forEach(({id}, i) => {
+    const clear = ranked.slice(0, i).every(above => ranked.slice(i).every(below => separated(above.id, below.id)));
+    if (clear) result.push([]);
+    result.at(-1)!.push(id);
+  });
+  return result.map(ids => ({ids, tied: !ids.some((a, i) => ids.slice(i + 1).some(b => separated(a, b)))}));
+}
+
 export function verdict(status: Export['pairs'][number]['status'], a: string, b: string) {
   if (status === 'withheld') return `No estimate across these leagues. The results connecting ${a} and ${b} are too thin to put them on one scale.`;
   if (status === 'not_separated') return 'The results do not separate these leagues.';

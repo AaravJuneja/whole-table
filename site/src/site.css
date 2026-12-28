@@ -56,6 +56,18 @@ footer a { color:inherit; outline-color:currentColor }
 .season strong+span { border-left:2px solid; padding-left:12px }
 .editions { justify-content:center; font-weight:700; gap:12px 24px; margin:6px auto 30px }
 .editions a { padding-block:10px }
+.years { display:grid; text-align:left }
+.years a+a { border-top:1px solid var(--line) }
+.cue .edition { display:grid; grid-template-columns:auto auto; column-gap:16px }
+.edition>span { grid-column:1/-1; white-space:nowrap }
+@media (max-width:480px) {
+  [data-cover=orbit] .cue .edition { grid-template-columns:auto; font-size:18px }
+  [data-cover=orbit] .cue .edition a { padding-block:5px; margin:0 }
+}
+@media (max-width:410px) {
+  .editions { column-gap:16px; font-size:15px }
+  .cue .edition { column-gap:10px }
+}
 .editions details { flex-basis:100%; border:none; padding:0 }
 .editions summary { width:fit-content; margin:auto; padding:6px 0 }
 .editions details div { display:flex; justify-content:center; flex-wrap:wrap; gap:0 24px; max-width:40em; margin:auto }

@@ -1,0 +1,11 @@
+// UEFA's five-season country ranking at the end of each season, or at `asOf` while one is being played.
+// Read from uefa.com on 28 December 2026. The model never sees these.
+interface Ranking { asOf?: string; places: Record<string, [position: number, points: number]> }
+export const uefa: Record<string, Ranking> = {
+  '2024/25': {places: {'premier-league': [1, 115.196], 'serie-a': [2, 97.231], 'la-liga': [3, 94.453], 'bundesliga': [4, 86.331],
+    'ligue-1': [5, 73.093], 'eredivisie': [6, 67.15], 'primeira-liga': [7, 62.266]}},
+  '2025/26': {places: {'premier-league': [1, 119.519], 'serie-a': [2, 99.946], 'la-liga': [3, 97.046], 'bundesliga': [4, 92.902],
+    'ligue-1': [5, 83.498], 'primeira-liga': [6, 73.166], 'eredivisie': [7, 67.929]}},
+  '2026/27': {asOf: '2026-12-17', places: {'premier-league': [1, 109.935], 'serie-a': [2, 95.732], 'la-liga': [3, 89.649], 'bundesliga': [4, 88.438],
+    'ligue-1': [5, 75.796], 'primeira-liga': [6, 71.825], 'eredivisie': [8, 59.187]}},
+};

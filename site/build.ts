@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { asSeason, load, loadPredictions, loadProvisional, loadSeason } from './src/export.ts';
+import { asSeason, checkAddresses, load, loadPredictions, loadProvisional, loadSeason } from './src/export.ts';
 import { example, examplePredictions } from './example.ts';
 import { covers } from './src/posters.ts';
 
@@ -13,10 +13,10 @@ if (extra.length || (forecasts && kind !== 'findings') || !(((kind === 'release'
 const input = file ? JSON.parse(readFileSync(file, 'utf8')) : example();
 const data = load(input, kind);
 const local = (name: string) => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
-const seasons = kind === 'findings'
-  ? [loadSeason(local('season-2025.json'), data), asSeason(data, loadProvisional(local('provisional.json'), data), '/2024-25')]
-  : [asSeason(data, null, '')];
-if (new Set(seasons.map(s => s.base)).size !== seasons.length) throw new Error('Two seasons share an address');
+const seasons = checkAddresses(kind === 'findings'
+  ? [loadSeason(local('season-2026.json'), data, '/2026-27'), loadSeason(local('season-2025.json'), data),
+    asSeason(data, loadProvisional(local('provisional.json'), data), '/2024-25')]
+  : [asSeason(data, null, '')]);
 const predictions = kind === 'example' ? loadPredictions(examplePredictions(), data)
   : forecasts ? loadPredictions(JSON.parse(readFileSync(forecasts, 'utf8')), data) : null;
 

@@ -2462,7 +2462,9 @@
       "name": "Wikipedia",
       "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Premier_League"
      },
-     "notes": [],
+     "notes": [
+      "We put the clubs in order using the league’s own rules, because Wikipedia’s table covered different matches."
+     ],
      "rows": [
       {
        "position": 1,
@@ -2712,7 +2714,9 @@
       "name": "Wikipedia",
       "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_EFL_Championship"
      },
-     "notes": [],
+     "notes": [
+      "We put the clubs in order using the league’s own rules, because Wikipedia’s table covered different matches."
+     ],
      "rows": [
       {
        "position": 1,
@@ -4236,7 +4240,9 @@
       "name": "Wikipedia",
       "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Primeira_Liga"
      },
-     "notes": [],
+     "notes": [
+      "We put the clubs in order using the league’s own rules, because Wikipedia’s table covered different matches."
+     ],
      "rows": [
       {
        "position": 1,
@@ -4462,7 +4468,9 @@
       "name": "Wikipedia",
       "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Eredivisie"
      },
-     "notes": [],
+     "notes": [
+      "We put the clubs in order using the league’s own rules, because Wikipedia’s table covered different matches."
+     ],
      "rows": [
       {
        "position": 1,

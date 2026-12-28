@@ -12,14 +12,29 @@ const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
     <nav class="jumps" aria-label="On this page"><a href="#calculations">Calculation record</a><a href="#reuse">Using our work</a><a href="#credits">Credits</a></nav>
   </Fragment>
   {isFindings && <section class="block first">
-    <h2>Results for {latest.season}</h2>
-    <p>We took UEFA results from Wikipedia’s pages on the <a href="https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Champions_League">Champions League</a>, <a href="https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Europa_League">Europa League</a> and <a href="https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Conference_League">Conference League</a>. All 189 Champions League results agree with <a href="https://github.com/openfootball/champions-league">OpenFootball</a>. The 379 matches with a club from our nine divisions agree with a list we made earlier.</p>
-    <p>Our league results agree with <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a>. In the final tables, we worked out every club’s record from the scores and it matches Wikipedia’s. The order and points deductions come from Wikipedia.</p>
+    <h2>Newer results</h2>
+    <p>These add to the sources further down, which cover {data.season} and earlier.</p>
+    <article class="entry">
+      <h3>2026/27 so far</h3>
+      <p>We added 1,839 matches played up to 22 December 2026: 1,502 in the leagues, 324 in UEFA competitions and 13 in domestic cups. League results come from <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a>. We compared them with Wikipedia and looked up every difference elsewhere. Football-Data was right each time.</p>
+      <p>UEFA results come from Wikipedia’s pages on the <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Champions_League">Champions League</a>, <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Europa_League">Europa League</a> and <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Conference_League">Conference League</a>. They add up to the league tables of all 108 clubs.</p>
+      <p>We worked out every club’s record from the scores. The order and points deductions come from Wikipedia. Its tables covered different matches for the Premier League, Championship, Primeira Liga and Eredivisie, so there we followed each league’s own rules.</p>
+    </article>
+    <article class="entry">
+      <h3>2025/26</h3>
+      <p>We took UEFA results from Wikipedia’s pages on the <a href="https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Champions_League">Champions League</a>, <a href="https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Europa_League">Europa League</a> and <a href="https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Conference_League">Conference League</a>. All 189 Champions League results agree with <a href="https://github.com/openfootball/champions-league">OpenFootball</a>. The 379 matches with a club from our nine divisions agree with a list we made earlier.</p>
+      <p>Our league results agree with <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a>. In the final tables, we worked out every club’s record from the scores and it matches Wikipedia’s. The order and points deductions come from Wikipedia.</p>
+    </article>
+    <article class="entry">
+      <h3>A check against UEFA</h3>
+      <p>We compared our European results since 2020/21 with <a href="https://www.uefa.com/nationalassociations/uefarankings/club/">UEFA’s club coefficients</a>. The matches and points agree for 664 of 692 club seasons. The other 28 fit known differences: 22 fit extra time, which we leave out, four fit matches UEFA awarded, and two clubs hadn’t yet received UEFA’s minimum points. We didn’t need to correct any result.</p>
+      <p>Each season’s ranking also shows <a href="/#uefa">UEFA’s country ranking</a> beside ours. The model doesn’t use either one.</p>
+    </article>
   </section>}
   <section class="block" id="calculations">
     <h2>Calculation record</h2>
     {seasons.map(s => <article class="entry">
-      <h3><a href={`${s.base}/#reading`}>{s.season}</a></h3>
+      <h3><a href={`${s.base}/#reading`}>{s.label}</a></h3>
       <p>Matches from {date(s.inputsFrom)} to {date(s.cutoff)}. Calculated on {date(s.computedOn)}.</p>
       <p>Model runs: {s.model.draws.toLocaleString('en-GB')}<br />Model revision: <code>{s.model.commit}</code><br />Input manifest: <code>{s.model.inputManifest}</code></p>
     </article>)}

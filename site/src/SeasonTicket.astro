@@ -1,12 +1,13 @@
 ---
 import { latest } from './data';
-interface Props { season: string }
+import type { Season } from './export';
+interface Props { season: Season }
 const {season} = Astro.props;
-const archive = season !== latest.season;
+const archive = season.season < latest.season;
 ---
-<span class:list={['ticket', {archive}]} aria-current="true">
-  <span>{archive ? 'Past season' : 'Latest full season'}<strong>{season}</strong></span>
-  <img src="/art/leather-96.webp" alt="" width="36" height="36" />
+<span class:list={['ticket', {archive, partial: season.partial}]} aria-current="true">
+  <span>{season.partial ? 'Season so far' : archive ? 'Past season' : 'Latest full season'}<strong>{season.season}</strong></span>
+  <span class="stub"><img src="/art/leather-96.webp" alt="" width="36" height="36" /></span>
 </span>
 
 <style>
@@ -19,8 +20,22 @@ const archive = season !== latest.season;
     font:700 13px/1 DM,sans-serif; letter-spacing:.03em; print-color-adjust:exact;
   }
   .ticket.archive { --cover:var(--ink); color:var(--paper) }
+  .stub { display:contents }
+  .ticket.partial { --cover:#70f8da; margin-right:66px; border-radius:2px 0 0 2px; padding-right:14px }
+  .partial .stub {
+    position:absolute; left:100%; top:0; width:58px; height:100%; display:grid; place-items:center;
+    background:var(--cover); box-shadow:inherit; border-radius:0 6px 6px 0;
+    rotate:11deg; transform-origin:0 65%;
+    clip-path:polygon(5px 0,110% 0,110% 120%,0 120%,0 55%,4px 48%,0 42%,5px 35%,0 29%,4px 21%,0 16%,5px 10%,1px 5%);
+  }
+  .partial .stub:before { content:''; position:absolute; inset:5px 5px 5px 8px; border:3px double; border-left:0 }
+  .partial:after { content:''; position:absolute; right:0; bottom:0; height:46%; border-right:2px dashed }
   .ticket:before { content:''; position:absolute; inset:5px 5px 5px 12px; border:3px double; border-radius:1px 3px 3px 1px }
   strong { display:block; font:var(--display); font-size:36px; letter-spacing:-.02em }
   .ticket img { outline:2px solid; outline-offset:1px; border-radius:50%; filter:grayscale(1) contrast(2); mix-blend-mode:multiply }
   .archive img { filter:grayscale(1) contrast(2) invert(1); outline-color:black; mix-blend-mode:screen }
+  @media (max-width:410px) {
+    .ticket { font-size:12px; padding:13px 14px 13px 19px; gap:8px }
+    strong { font-size:32px }
+  }
 </style>
