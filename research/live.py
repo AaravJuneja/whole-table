@@ -71,6 +71,11 @@ def kickoff(day, clock):
     return datetime(day.year, day.month, day.day, hour, minute, tzinfo=LONDON).astimezone(timezone.utc)
 
 
+def end_of(day):
+    """Midnight in the UK, which isn't always 24 hours after the last one."""
+    return kickoff(day + timedelta(days=1), None)
+
+
 def stamp(moment):
     return moment.strftime('%Y-%m-%dT%H:%MZ')
 
@@ -444,7 +449,7 @@ def judge(rows):
 def cohort(played, now):
     """The first matches that count, once the last of them is old enough for its result to be settled."""
     rows = sorted((r for r in played if r[3] >= START), key=order)[:SIZE]
-    ends = [moment_of(order(r)[0]) + timedelta(days=r[3].endswith(UNTIMED)) for r in rows]
+    ends = [end_of(date.fromisoformat(r[0][0])) if r[3].endswith(UNTIMED) else moment_of(r[3]) for r in rows]
     if len(rows) < SIZE or max(ends) > now - SETTLED:
         raise ValueError(f'Too early to decide: {len(rows)} of {SIZE} matches')
     return rows

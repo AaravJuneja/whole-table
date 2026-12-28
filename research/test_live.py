@@ -151,6 +151,7 @@ class RecordTests(unittest.TestCase):
             self.assertEqual(live.cohort(played, datetime(2027, 3, 1, tzinfo=timezone.utc)), played[1:])
             with self.assertRaisesRegex(ValueError, 'Too early'):
                 live.cohort(played, datetime(2027, 1, 31, 12, tzinfo=timezone.utc))
+        self.assertEqual(live.end_of(date(2027, 10, 31)) - live.kickoff(date(2027, 10, 31), None), timedelta(hours=25))
 
     def test_a_signature_without_a_log_time_proves_nothing(self):
         answer = json.dumps([dict(verificationResult=dict(verifiedTimestamps=[dict(type='TimestampAuthority', timestamp='2027-01-01T00:00:00Z')]))])

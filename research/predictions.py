@@ -74,7 +74,7 @@ def export(batches, signed, played, listed, now):
             began = live.moment_of((known or coming)['kickoff'])  # a match can move after we forecast it
             if known and began < now - timedelta(days=8):
                 continue
-            if coming and began + timedelta(days=untimed(began)) <= now:
+            if coming and (live.end_of(live.date.fromisoformat(coming['date'])) if untimed(began) else began) <= now:
                 continue
             if moment + live.SIGNED > min(live.moment_of(m['kickoff']), began):
                 continue
@@ -108,9 +108,12 @@ class Shelf:
         self.path, self.now = path, now
         self.files = json.loads(path.read_text()) if path.exists() else {}
 
-    def fresh(self, file):
+    def fresh(self, file, read):
+        """`read` must accept a new copy before it replaces the old one, so a damaged download is simply tried again."""
         old = self.files.get(file, {})
         body, tag, _ = live.download(file, old.get('tag'))
+        if body is not None:
+            read(body)
         self.files[file] = dict(tag=tag, sha=old['sha'] if body is None else live.keep(body), checked=live.stamp(self.now))
         part = self.path.with_suffix('.part')
         part.write_text(json.dumps(self.files, indent=1))
@@ -137,7 +140,7 @@ def collect(batches, listed, shelf, now):
     due |= {(year, div) for year, files in sources.items() if now.date() < live.date(year + 1, 8, 1)
             for div in files if shelf.stale(live.season_file(year, div))}
     for year, div in sorted(due):
-        sources[year][div] = shelf.fresh(live.season_file(year, div))
+        sources[year][div] = shelf.fresh(live.season_file(year, div), lambda body: live.results(body, div, year))
     return read()
 
 
@@ -155,7 +158,7 @@ def main():
         path = live.BRANCH / 'batches' / f'{batch["number"]:04d}.json'
         bundle = live.BRANCH / 'signatures' / f'{path.stem}.jsonl'
         signed.append(live.signed_at(path, bundle) if bundle.exists() else None)
-    listed = live.fixtures((live.STORE / f'{shelf.fresh("fixtures.csv")}.csv').read_bytes())
+    listed = live.fixtures((live.STORE / f'{shelf.fresh("fixtures.csv", live.fixtures)}.csv').read_bytes())
     args.output.write_text(json.dumps(export(batches, signed, collect(batches, listed, shelf, now), listed, now), indent=1, ensure_ascii=False) + '\n')
 
 

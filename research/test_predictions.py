@@ -74,9 +74,20 @@ class ExportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(live, 'STORE', Path(folder)), \
                 mock.patch.object(live, 'download', side_effect=[(b'x', 'tag', ''), (None, 'tag', '')]) as download:
             shelf = lambda: Shelf(Path(folder) / 'site.json', datetime(2027, 1, 1, tzinfo=timezone.utc))
-            first = shelf().fresh('a.csv')
-            self.assertEqual(shelf().fresh('a.csv'), first)
+            first = shelf().fresh('a.csv', len)
+            self.assertEqual(shelf().fresh('a.csv', len), first)
             self.assertEqual(download.call_args.args, ('a.csv', 'tag'))
+
+    def test_a_damaged_download_is_tried_again(self):
+        good = b'Div,Date,Time,HomeTeam,AwayTeam,FTHG,FTAG,HS,AS\nE0,05/01/2027,15:00,Hull,Leeds,1,0,5,3\n'
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(live, 'STORE', Path(folder)), \
+                mock.patch.object(live, 'download', side_effect=[(good.replace(b'1,0', b'x,0'), 'bad', ''), (good, 'good', '')]):
+            now = datetime(2027, 1, 6, tzinfo=timezone.utc)
+            batches = [dict(made='2027-01-01T00:00Z', sources=dict(E0=live.keep(good.split(b'E0')[0])), matches=[match('2027-01-05', 'Hull')])]
+            run = lambda: collect(batches, [], Shelf(Path(folder) / 'site.json', now), now)
+            with self.assertRaises(ValueError):
+                run()
+            self.assertEqual(len(run()), 1)
 
     def test_a_new_club_name_stays_within_the_fonts(self):
         self.assertEqual((name('GER:Årby Süd'), name('GER:FC Koln')), ('Arby Sud', 'FC Köln'))
