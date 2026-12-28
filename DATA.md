@@ -1,6 +1,6 @@
 # Data sources, coverage, and rights
 
-Evidence checked through **25 December 2026**. [FINDINGS.md](FINDINGS.md) summarizes what these sources make possible. [PLAN.md](PLAN.md) describes the outstanding audit. Published catalogues, terms, and plan prices can change. Public examples were inspected without activating accounts or trials.
+Provider terms and catalogues checked through **25 December 2026**. The sections on [our provisional tables](#sources-of-the-provisional-table-for-202627-so-far) and [UEFA coefficients](#uefa-coefficients) are from 28 December. [FINDINGS.md](FINDINGS.md) summarizes what these sources make possible. Published catalogues, terms, and plan prices can change. Public examples were inspected without activating accounts or trials.
 
 ## What the project publishes
 

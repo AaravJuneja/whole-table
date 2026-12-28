@@ -1,6 +1,18 @@
 # Offline ranking experiments
 
-These are research diagnostics. The [pilot inventory](PILOT.md) records what the inputs cover, and [METHODOLOGY.md](METHODOLOGY.md) describes the broader evaluation. No diagnostic publishes a league position or selects a production estimator. The [post-hoc review](#post-hoc-review-22-december-2026) at the end reinterprets the league-effects comparison without changing its frozen rules or verdict.
+This is the full record of our plans, tests and results, roughly in date order. Older entries can describe plans that later changed, and corrections are noted. The [pilot inventory](PILOT.md) records what the inputs cover, and [METHODOLOGY.md](METHODOLOGY.md) describes the method. Where things stand:
+
+| Test | Result |
+| --- | --- |
+| [First model: release check](#result-the-release-check-failed-26-december-2026) | Failed. The rule said to publish no ranking, but we [show it as provisional](#provisional-ranking-27-december-2026) |
+| [Newer model: league forecasts made once in July](#july-confirmation-result-of-27-december-2026) | Failed |
+| [Newer model: league forecasts updated weekly](#result-passed-28-december-2026) | Passed |
+| [Newer model: UEFA matches](#sealed-test-result-29-december-2026) | Passed |
+| [Newer model: simulations](#known-answer-simulations) | Pilot runs only. The counted run hasn't started |
+| [Newer model: checks on each league's place](#before-a-league-is-placed) | Limits not published yet |
+| [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
+
+The [post-hoc review](#post-hoc-review-22-december-2026) reinterprets the league-effects comparison without changing its frozen rules or verdict.
 
 ## Cross-tier continuity: pre-registration, 14 December 2026
 
