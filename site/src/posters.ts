@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional term: see NOTICE
 export const posters = {
   loop: 'Through the middle', knit: 'Away days', bend: 'Switch play',
   fold: 'Home and away', rush: 'Down the tunnel', runs: 'Off the ball',

@@ -9,7 +9,7 @@ That licence doesn't cover our writing, charts, results or artwork, or other
 people's data, logos, fonts and icons. Their terms are under "Licence" in
 https://github.com/AaravJuneja/whole-table/blob/main/README.md
 
-Additional term under section 7(b) of that licence, for all of the code: you
-must preserve the author attribution in the first three lines of this file,
-in the code and in any Appropriate Legal Notices displayed by works
-containing it.
+Additional term under section 7(b) of that licence, only for source files that
+refer to it: preserve the author attribution in the first three lines of this
+notice in that material or in the Appropriate Legal Notices displayed by works
+containing it. Either place is enough.

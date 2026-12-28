@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional term: see NOTICE
 import type { Export, Predictions, Season } from './export';
 
 declare const __WHOLE_TABLE__: Export;
