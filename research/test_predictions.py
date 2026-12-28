@@ -54,6 +54,7 @@ class ExportTests(unittest.TestCase):
         batches = [dict(made='2027-01-01T00:00Z', sources=dict(E0='old', E3='old', fixtures='f'), matches=[match('2027-01-05', 'Hull')])]
         rows = lambda year, files: [[['2027-01-05', 'E0', 'ENG:Hull', 'ENG:Leeds'], 1, None, '2027-01-05T15:00Z']] if files['E0'] == 'new' else []
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(live, 'stored', rows), mock.patch.object(live, 'keep', lambda body: body), \
+                mock.patch.object(live, 'results'), \
                 mock.patch.object(live, 'download') as download:
             def run(now, body='new'):
                 download.reset_mock()
@@ -83,7 +84,7 @@ class ExportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(live, 'STORE', Path(folder)), \
                 mock.patch.object(live, 'download', side_effect=[(good.replace(b'1,0', b'x,0'), 'bad', ''), (good, 'good', '')]):
             now = datetime(2027, 1, 6, tzinfo=timezone.utc)
-            batches = [dict(made='2027-01-01T00:00Z', sources=dict(E0=live.keep(good.split(b'E0')[0])), matches=[match('2027-01-05', 'Hull')])]
+            batches = [dict(made='2027-01-01T00:00Z', sources=dict(E0=live.keep(good.replace(b'05/01', b'02/01').replace(b'Hull', b'Fulham'))), matches=[match('2027-01-05', 'Hull')])]
             run = lambda: collect(batches, [], Shelf(Path(folder) / 'site.json', now), now)
             with self.assertRaises(ValueError):
                 run()
