@@ -36,10 +36,10 @@ A win counts as one point, a draw as half and a loss as zero, so 50% is an even 
 
 **The ranking above is provisional.** On 508 matches between divisions from 2022/23 to 2024/25, the model's forecasts scored better than Elo ratings. In league matches, they [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026): clubs in the top third of their division did better than forecast. Our rule said not to publish a ranking after that. We [show it anyway](EXPERIMENTS.md#provisional-ranking-27-december-2026), marked provisional, because it's the best comparison we have.
 
-**A newer model may replace it.** It updates every week and has passed two one-time tests on past seasons:
+**A newer model may replace it.** It updates every week. Two versions of it have each passed a one-time test on past seasons:
 
-- **League matches:** it [beat Elo and a simpler model](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches. The same kind of model now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch. That has its own test, which counts matches from 1 January 2027.
-- **European matches:** a version that also learns from these [beat Elo and a simpler model](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 of them. That doesn't show which league is stronger.
+- **League matches:** the first version [beat Elo and a simpler model](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches. The same model, fitted to 22 divisions, now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch. That has its own test, which counts matches from 1 January 2027.
+- **European matches:** a wider version, which also learns from these, [beat Elo and a simpler model](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 of them. That doesn't show which league is stronger.
 
 Before it can rank leagues, it has to find the right answer in simulated seasons and pass checks on each league's place. [PLAN.md](PLAN.md) has the next steps.
 
@@ -55,7 +55,7 @@ The main pages open with animated football posters, drawn for this project and a
 
 ## Run it
 
-You don't need to install anything to [use the site](https://league.squeakyfiddlepro.me/). To run it yourself, install [Bun](https://bun.sh/), then:
+You don't need to install anything to [use the site](https://league.squeakyfiddlepro.me/). To run it yourself, install [Bun](https://bun.sh/) and the [Node.js](https://nodejs.org/) version in [`site/.node-version`](site/.node-version), then:
 
 ```sh
 git clone https://github.com/AaravJuneja/whole-table.git

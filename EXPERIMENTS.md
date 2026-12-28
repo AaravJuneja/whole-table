@@ -8,7 +8,7 @@ This is the full record of our plans, tests and results, roughly in date order. 
 | [Newer model: league forecasts made once in July](#july-confirmation-result-of-27-december-2026) | Failed |
 | [Newer model: league forecasts updated weekly](#result-passed-28-december-2026) | Passed |
 | [Newer model: UEFA matches](#sealed-test-result-29-december-2026) | Passed |
-| [Newer model: simulations](#known-answer-simulations) | Not run yet |
+| [Newer model: simulations](#known-answer-simulations) | Pilot runs only. The counted run hasn't started |
 | [Newer model: checks on each league's place](#before-a-league-is-placed) | Limits not published yet |
 | [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
 

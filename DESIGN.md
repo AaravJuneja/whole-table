@@ -13,6 +13,8 @@
 
 The example build uses invented figures. The live site shows [provisional rankings](EXPERIMENTS.md#provisional-ranking-27-december-2026). Figures from ClubElo in the earlier research sketches are labelled as references.
 
+Sections 1 to 9 are the earlier design brief and first-release plan, kept as a record. The kickoff specifications above describe the published design. See [PLAN.md](PLAN.md) for what comes next, [HOSTING.md](HOSTING.md) for the hosting in use and [README.md](README.md#licence) for the current licences.
+
 ## 1. What the product is
 
 **Subject.** The playing strength of entire senior men's domestic leagues, measured across every club in the league, with history going as far back as the checked results support.
