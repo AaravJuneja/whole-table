@@ -2486,3 +2486,13 @@ The code is now at commit `fdfe6e42ed7ad5dbc6dcbfd909abdd710c149d04`, and `resea
 #### First batch, 27 December 2026, 22:36 UTC
 
 The record begins with [batch 1](https://github.com/AaravJuneja/whole-table/blob/forecasts/batches/0001.json), 15 matches in the National League and Portugal. Its SHA-256 is `c36d521c59c9f781051fd34d663ccdd6d5581d8a0d54363e9dd4a20c35f0b400`. These matches kick off before 1 January 2027, so they don't count towards the test.
+
+#### Fixes before counting starts, 28 December 2026
+
+An outside review found three places where `research/live.py` didn't do what this rule says. No match had counted yet. The forecasts, models, settings and pass conditions are unchanged.
+
+- **A result with no kickoff time is now always a miss.** The code read a missing time as midnight, so a forecast could have counted. When we order the first 8,000 matches, such a match still counts as the start of its day in UK time. It settles 30 days after that day ends.
+- **Only the public log's time proves when a forecast was signed.** The code would also have accepted another verified timestamp.
+- **A failure can always be published.** With too little data for an interval, the code couldn't save the decision. It now leaves those bounds empty.
+
+The code is now at commit `95c86fef9919430ecc91171a3b8756881d285e69`, and `research/live.py` has the SHA-256 `c209db4db8168ae97d34d845b04e60fa677d24ad19ffd95e8502c04f6480b4b1`. The other files are unchanged. The `forecasts` branch lists every hash in [`code/0003.json`](https://github.com/AaravJuneja/whole-table/blob/forecasts/code/0003.json).
