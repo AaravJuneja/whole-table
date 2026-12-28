@@ -2693,3 +2693,14 @@ If 1 or 2 fails, the provisional tables stay and we publish the failure.
 - Starting-strength, evidence-removal, second-tier and full-sampling checks are needed too. **Their exact limits will be published before any new ranking is fitted. Until then the new model places no division.** The provisional tables on the site use the older model.
 
 If everything passes, the new comparison replaces the provisional ones and stays "experimental". If the sealed test, the simulations or the placement checks fail, the provisional tables stay and we publish the failure.
+
+#### Sealed test, names published 29 December 2026
+
+`download` fetched all 63 files, nine divisions over seven seasons, each with its known number of clubs. `names` joined 1,710 club names from fixture dates. The full list and the matches without a result are in [`research/sealed-names.json`](research/sealed-names.json), and its hash is `1ed35a409dc78e0b5150aef06b4f1a2611de4f4d090d73a2b77cf2cb424c79d0`.
+
+- **Absent matches of our nine divisions:** none.
+- **Matches without a result:** two, both in Greece: Niki Volos v OFI in 2014/15 and Panathinaikos v Olympiakos in 2018/19.
+- **Names checked by hand:** the 16 joins whose two names look least alike are all the same club or its successor. One club was joined to two names, Oftasspor and its later name Hacettepespor.
+- **One name, two clubs:** Football-Data.co.uk calls both Excelsior Mouscron, dissolved in 2009, and the later Royal Excel Mouscron "Mouscron". We leave this as it is.
+
+No spelling or code changed, and no score was shown.
