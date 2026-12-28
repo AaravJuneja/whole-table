@@ -32,7 +32,7 @@ A win counts as one point, a draw as half and a loss as zero, so 50% is an even 
 - **Uncertainty stays visible.** Each division gets a range of possible ranks. We only call one stronger when the evidence is clear.
 - **Checks come first.** We write down the limits before scoring forecasts, then publish what happened, including the failures.
 
-On 508 matches between divisions, the forecasts scored better than Elo ratings. They [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026) because clubs in the top third of their division did better than forecast. A [newer model that updates every week](research/README.md) passed [its own test](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches inside leagues, but can't compare them yet.
+On 508 matches between divisions, the forecasts scored better than Elo ratings. They [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026) because clubs in the top third of their division did better than forecast. A [newer model that updates every week](research/README.md) passed [its own test](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches inside leagues, but can't compare them yet. It now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch.
 
 ## The posters
 

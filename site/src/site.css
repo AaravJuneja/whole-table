@@ -214,6 +214,7 @@ tbody tr:hover,tbody tr:focus-within { background:#efedff }
   .bar { gap:10px; justify-content:center; padding:10px 0 }
   .bar nav { width:100%; gap:6px; justify-content:space-between; font-size:15px }
   .bar a { padding:4px 0 }
+  header nav [href='/data/'] { display:none }
   .brand { font-size:26px }
   .brand img { width:25px; height:25px }
   .warning { font-size:12px }

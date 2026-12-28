@@ -82,6 +82,13 @@ const provisional = object({commit: text, draws: positive,
   divisions: z.array(object({id, whole: absolute, rank: object({best: positive, worst: positive, of: positive}), unresolved: z.boolean()})),
   pairs: z.array(pair)});
 
+const day = z.iso.datetime({precision: -1});
+const predictions = object({updated: day, goal: positive, counted: count, missed: count,
+  matches: z.array(object({league: id, date, time: z.string().regex(/^\d\d:\d\d$/), batch: positive, home: text, away: text,
+    chances: z.tuple([share, share, share]).refine(p => Math.abs(p[0] + p[1] + p[2] - 1) < 1e-6, 'Chances must add up to 1'),
+    outcome: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional()}))});
+
+export type Predictions = z.infer<typeof predictions>;
 export type Export = z.infer<typeof schema>;
 export type Provisional = z.infer<typeof provisional>;
 export type Division = Export['divisions'][number];
@@ -198,6 +205,14 @@ function validateFindings({checks, divisions, accuracy: {scores, differences, ca
   }
   requireValid(checks.find(c => c.id === 'known-answers')!.status === 'pass', 'known-answers did not pass');
   requireValid(checks.some(c => c.status === 'fail'), 'No failed check: build a release');
+}
+
+export function loadPredictions(value: unknown, data: Export): Predictions {
+  const result = predictions.parse(value);
+  requireValid(result.missed <= result.counted && result.counted <= result.goal, 'Predictions: impossible counts');
+  requireValid(result.matches.every(m => m.home !== m.away && data.divisions.some(d => d.id === m.league)), 'Predictions: unknown league');
+  requireValid(result.matches.every((m, i, all) => !i || all[i-1].date + all[i-1].time <= m.date + m.time), 'Predictions: out of order');
+  return result;
 }
 
 // The order from a failed run. It must come from the same run as the findings that explain the failure.

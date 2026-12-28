@@ -98,3 +98,12 @@ export function example() {
 }
 
 if (import.meta.main) console.log(JSON.stringify(example(), null, 2));
+
+export function examplePredictions() {
+  const {divisions} = example();
+  const chances = [[.44, .3, .26], [.31, .27, .42], [.53, .25, .22]];
+  return {updated: '2026-01-02T09:00Z', goal: 8000, counted: 312, missed: 9,
+    matches: ['2026-01-01', '2026-01-03', '2026-01-04'].flatMap((date, k) => divisions.slice(k, k + 3).map((d, i) => ({
+      league: d.id, date, time: `1${i + 3}:00`, batch: k + 1, home: d.clubs[i + 2].name, away: d.clubs[i + 5].name,
+      chances: chances[i], ...(k ? {} : {outcome: i})})))};
+}
