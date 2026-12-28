@@ -5,7 +5,7 @@
 ## Done
 
 - **Rankings:** nine European divisions in 2024/25, 2025/26 and 2026/27 so far. All three are provisional, because the model behind them [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026).
-- **Match forecasts:** 22 divisions, [signed before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts). The first batch had 15 matches from two of them. The site shows forecasts for the nine divisions we rank.
+- **Match forecasts:** the [signed record](https://github.com/AaravJuneja/whole-table/tree/forecasts) covers a test of 22 divisions and starts with 15 matches from two of them. The site shows forecasts only for the nine divisions we rank, when there are any.
 - **The newer league model:** it [passed its one-time test](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 UEFA matches.
 
 ## Next
