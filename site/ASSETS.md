@@ -34,4 +34,4 @@ Three early studies used these fonts. The site doesn't use them and this reposit
 
 ## Icons
 
-The studies use [Git Compare Arrows](https://lucide.dev/icons/git-compare-arrows) and [Table 2](https://lucide.dev/icons/table-2) from Lucide. The [licence file](public/fonts/lucide.txt) includes Lucide's ISC notice and the MIT notice for icons derived from Feather. Table 2 is on the Feather list. The chart marks are original.
+The same studies used [Git Compare Arrows](https://lucide.dev/icons/git-compare-arrows) and [Table 2](https://lucide.dev/icons/table-2) from Lucide. The site doesn't use them. The [licence file](public/fonts/lucide.txt) includes Lucide's ISC notice and the MIT notice for icons derived from Feather. Table 2 is on the Feather list. The chart marks are original.
