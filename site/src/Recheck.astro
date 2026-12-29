@@ -19,8 +19,8 @@ const position = (value: number) => `${50 + 22 * value}%`;
 const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).toFixed(2)}`;
 ---
 <section class="block" id="experiment">
-  <h2>What if we update every week?</h2>
-  <p>The original model makes every forecast in July and never looks again. Our experimental model also learns from goal margins, shot counts and summer Elo ratings. We tried updating it once a week, using only results from matches already played.</p>
+  <h2>Can it forecast league matches?</h2>
+  <p>Our first model makes every forecast in July and never looks again. The new one also learns from goal margins, shot counts and summer Elo ratings. We tried updating it once a week, using only results from matches already played.</p>
   <figure>
     <figcaption>Forecast score (log loss) on {weekly.matches.toLocaleString('en-GB')} league matches, 2022/23 to 2024/25. Lower is better.</figcaption>
     <div class="comparison scores">
@@ -54,7 +54,7 @@ const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).t
   <p>The original model’s biggest miss was top clubs, who did better than it expected. The weekly model closes most of that gap. It’s worse for bottom clubs, and it predicts draws too rarely.</p>
   <p><strong>The July version failed its first proper test.</strong> We locked its forecasts for 17,388 older matches in 13 other divisions, then scored them once. It beat the original, 1.044 to 1.046, but its lead over a simpler version was too small to be sure of. It was also further off for top and middle clubs. <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#july-confirmation-result-of-27-december-2026">Read the full result</a>.</p>
   <p><strong>The weekly version passed its own test.</strong> We locked its forecasts for 47,886 matches in 13 other divisions and 11 seasons, then scored them once. It beat the tougher Elo, 1.029 to 1.033, a simpler weekly model and its own July forecasts, each in all 11 seasons. The tougher Elo was still better in Belgium, Turkey and Scotland’s top division. <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#result-passed-28-december-2026">Read the full result</a>.</p>
-  <p><strong>That still isn’t proof it works live.</strong> Those seasons were already over, and we used the real fixture dates, including postponements nobody could have known in advance. The real proof is forecasts made before kickoff. It also forecasts games within a league, so it can’t tell us which league is stronger.</p>
+  <p><strong>That still isn’t proof it works live.</strong> Those seasons were already over, and we used the real fixture dates, including postponements nobody could have known in advance. The real proof is forecasts made before kickoff. It also forecasts games within a league, so this test can’t tell us which league is stronger.</p>
   <details><summary>Could one match have made the difference?</summary>
     <p>No. We removed each match in turn, then tried both of its other possible results. The weekly model stayed clearly ahead of the simple Elo in all 30,618 cases. It also did in all 48,120 cases from an older set of 16,040 matches in 13 other divisions. We kept the forecasts fixed, so this tests the scoring and not the training.</p>
   </details>

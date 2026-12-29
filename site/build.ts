@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { asSeason, checkAddresses, load, loadClubs, loadPredictions, loadProvisional, loadSeason } from './src/export.ts';
+import { asSeason, checkAddresses, load, loadClubs, loadPredictions, loadSeason } from './src/export.ts';
 import { example, exampleClubs, examplePredictions } from './example.ts';
 import { covers } from './src/posters.ts';
 
@@ -19,9 +19,8 @@ const local = (name: string) => JSON.parse(readFileSync(new URL(name, import.met
 const current = kind === 'findings' ? loadSeason(update ? JSON.parse(readFileSync(update, 'utf8')) : local('season-2026.json'), data, '/2026-27') : null;
 if (current && current.cutoff < local('season-2026.json').cutoff) throw new Error('The updated table is older than the published one');
 const seasons = checkAddresses(current
-  ? [current, loadSeason(local('season-2025.json'), data),
-    asSeason(data, loadProvisional(local('provisional.json'), data), '/2024-25')]
-  : [asSeason(data, null, '')]);
+  ? [current, loadSeason(local('season-2025.json'), data), loadSeason(local('season-2024.json'), data, '/2024-25')]
+  : [asSeason(data, '')]);
 const predictions = kind === 'example' ? loadPredictions(examplePredictions(), data)
   : forecasts ? loadPredictions(JSON.parse(readFileSync(forecasts, 'utf8')), data) : null;
 const ratings = kind === 'example' ? loadClubs(exampleClubs(seasons[0]), seasons[0])

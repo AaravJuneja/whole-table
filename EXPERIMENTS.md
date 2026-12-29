@@ -4,7 +4,7 @@ This is the full record of our plans, tests and results, roughly in date order. 
 
 | Test | Result |
 | --- | --- |
-| [First model: release check](#result-the-release-check-failed-26-december-2026) | Failed. The rule said to publish no ranking, but we [show it as provisional](#provisional-ranking-27-december-2026) |
+| [First model: release check](#result-the-release-check-failed-26-december-2026) | Failed. The rule said to publish no ranking, but we [showed it as provisional](#provisional-ranking-27-december-2026) until 30 December |
 | [Newer model: league forecasts made once in July](#july-confirmation-result-of-27-december-2026) | Failed |
 | [Newer model: league forecasts updated weekly](#result-passed-28-december-2026) | Passed |
 | [Newer model: UEFA matches](#sealed-test-result-29-december-2026) | Passed |
@@ -2060,7 +2060,7 @@ Shots explain most of what the tougher Elo gained. It beats weekly `base`, which
 
 **We changed our minds about showing a ranking.** The [release rule](#release-scope-addition-25-december-2026) said that one failed release-wide check meant no rankings, and the [result](#result-the-release-check-failed-26-december-2026) said the strength estimates would stay unpublished. After seeing that result, the project owner decided to publish them as provisional, because they are the best comparison we have. The check still counts as failed and its limit has not moved. This is not a release and confirms nothing.
 
-[`research/provisional.py`](research/provisional.py) reads the 2,000 joint draws saved by the registered run at `2fa737e`. It uses the registered estimate, rank range and 95.5% pair rule, and refits nothing. It places all nine divisions, including the six that the registered rules would have withheld. The figures are in [`site/provisional.json`](site/provisional.json).
+[`research/provisional.py`](research/provisional.py) reads the 2,000 joint draws saved by the registered run at `2fa737e`. It uses the registered estimate, rank range and 95.5% pair rule, and refits nothing. It places all nine divisions, including the six that the registered rules would have withheld. The figures are in [`site/provisional.json`](https://github.com/AaravJuneja/whole-table/blob/0096ab8a18f054d2f70c6c5dbbf4258dcc46e329/site/provisional.json).
 
 | Division | Expected points share | 90% range | Rank range | Own checks |
 | --- | ---: | --- | --- | --- |
@@ -2555,7 +2555,7 @@ The full fit and all 44 check fits met the sampler limits, so we publish the tab
 
 **One date is wrong in the input.** Rijeka v Sparta Prague started on 23 October 2025 and finished on 24 October. Our rule uses the day a match ends, but the list says 23 October. The 1-0 result is right. Changing the date only reorders the matches, so the model would see the same information. We kept these fits and will use the right date from the next season's list on.
 
-The table is still provisional, because the model failed its league thirds check. The export is [`site/season-2025.json`](site/season-2025.json), SHA-256 `df11c26b73b47e3ec74b4417d569bcc911d6fd1104cc1026ca50bcaa3b5b7282`. The full fit used the model at commit `08f5d64141efa70cc7fc20f1f3c13d3ef0281b63`.
+The table is still provisional, because the model failed its league thirds check. The export is [`site/season-2025.json`](https://github.com/AaravJuneja/whole-table/blob/0096ab8a18f054d2f70c6c5dbbf4258dcc46e329/site/season-2025.json) as it was then, SHA-256 `df11c26b73b47e3ec74b4417d569bcc911d6fd1104cc1026ca50bcaa3b5b7282`. The full fit used the model at commit `08f5d64141efa70cc7fc20f1f3c13d3ef0281b63`.
 
 ### Provisional ranking for 2026/27 so far, plan of 28 December 2026
 
@@ -2602,7 +2602,7 @@ The full fit and all 44 check fits met the sampler limits, so we have a table to
   - **Segunda,** under that same limit of 10 points: it falls by 16.2 points without La Liga's most linked clubs. Without the Conference League it rises by 10.2 points, but that could be anything from 9.5 to 10.9.
 - **We tested no change between seasons.** The two tables share every match up to 2025/26, and each division's two 90% ranges overlap. The season is also under halfway.
 
-The table is still provisional, because the model failed its league thirds check. The export is [`site/season-2026.json`](site/season-2026.json), SHA-256 `232a3f5a38c97009a68f1e9d923e787f279aafebb792ed36180ca892b358d396`. The full fit used the model at commit `fd9abe7779d0e7d41925a9a1a7451cc9da1a6224`.
+The table is still provisional, because the model failed its league thirds check. The export is [`site/season-2026.json`](https://github.com/AaravJuneja/whole-table/blob/0096ab8a18f054d2f70c6c5dbbf4258dcc46e329/site/season-2026.json) as it was then, SHA-256 `232a3f5a38c97009a68f1e9d923e787f279aafebb792ed36180ca892b358d396`. The full fit used the model at commit `fd9abe7779d0e7d41925a9a1a7451cc9da1a6224`.
 
 ### League model against sealed seasons, rule of 29 December 2026
 
@@ -3008,13 +3008,13 @@ We replayed the three failed searches. Each had practically found its settings, 
 | 2026/27 | 60 | 0 | 93.1% | 90.8% | 88.3% | 1.1% | 2.5% |
 
 - **This is the second set.** The [first](#extra-invented-seasons-first-result-29-december-2026) failed, and the [change since then](#change-before-the-second-set-of-extra-invented-seasons-29-december-2026) only affects searches that would have stopped without an answer.
-- **The 5.0% for 2025/26** is as low as 60 seasons can go. With no wrong claim at all, the upper bound is 3 in 60.
+- **The 5.0% for 2025/26** comes from having no wrong claim at all. The rule then sets the upper bound at 3 in 60.
 
 **The plan for the real seasons is `08714d5d7791b0f6f072245c45c5caccd92695e2a52d1d31b4c15cebb82b78af`.** 2024/25, 2025/26 and 2026/27 so far now run once each, and we publish what comes out, whether or not they pass.
 
 ### The three real seasons, result of 29 December 2026
 
-**Passed in all three.** Every one of the nine divisions met every limit in 2024/25, 2025/26 and 2026/27 so far. Each season ran once, with seed 2026122909, commit `7653580` and plan `08714d5d7791b0f6f072245c45c5caccd92695e2a52d1d31b4c15cebb82b78af`, and none of the fits failed. Under the [rule](#placing-leagues-with-the-new-model-rule-of-29-december-2026), these tables replace the provisional ones. The site still shows the provisional tables until its pages are updated.
+**Passed in all three.** Every one of the nine divisions met every limit in 2024/25, 2025/26 and 2026/27 so far. Each season ran once, with seed 2026122909, commit `7653580` and plan `08714d5d7791b0f6f072245c45c5caccd92695e2a52d1d31b4c15cebb82b78af`, and none of the fits failed. Under the [rule](#placing-leagues-with-the-new-model-rule-of-29-december-2026), these tables replace the provisional ones. The site showed the provisional tables until its pages were updated.
 
 The share is the expected share of points against the same opponents, with every club in a division counting equally. The last column lists the divisions each one is clearly stronger than, which takes at least 95.5% of model runs at both UEFA effects.
 
@@ -3072,14 +3072,16 @@ The share is the expected share of points against the same opponents, with every
 | Difference from the exact samples: share | 0.75 points | 0.29 | 0.12 | 0.16 |
 | Difference: ends of the 90% range | 1.5 points | 0.46 | 0.56 | 0.42 |
 | Difference: ends of the places | 1 place | 0 | 1 | 1 |
-| Difference: verdicts | none | 0 | 0 | 0 |
+| Difference: verdicts, where the exact samples are more than 2 points from the line | none | 0 | 0 | 0 |
 | Difference: gaps between divisions (reported) | none | 0.72 | 1.00 | 0.95 |
 | Luck in the range ends, standard error, ours and exact (reported) | none | 0.09 and 0.23 | 0.12 and 0.23 | 0.12 and 0.24 |
 
 - **The Premier League comes first in all three, but only 2025/26 puts it clearly ahead of every other division.** In 2024/25 it isn't clearly ahead of La Liga or Serie A, and in 2026/27 it isn't clearly ahead of La Liga, Serie A or the Bundesliga.
 - **La Liga, Serie A, the Bundesliga and Ligue 1 can't be separated** in any of the three seasons, so their order in the tables means little.
 - **The ranges are wider than in the provisional tables.** In 2025/26 the Premier League's runs from 62.9% to 76.2%, where the provisional one ran from 67.1% to 73.8%. One difference between the models is that the newer one allows for clubs from one country doing better or worse in UEFA matches than their league results suggest. We haven't measured how much of the widening comes from that. It leaves 20 clear verdicts of 36 instead of 24.
-- **Closest to a limit:** in 2026/27, without Ligue 1's most-linked club, Ligue 1 falls by 29 Elo, 3.00 times the expected size.
+- **One verdict differs close to the line,** which the rule allows. In 2026/27 the exact samples put Ligue 1 clearly ahead of Segunda (95.7%), and ours fall just short (95.1%). We publish ours.
+- **Luck in the shares** is smaller than in the range ends: a standard error of at most 0.08 points in ours and 0.10 in the exact samples. No setting of the exact sampler accepted fewer than half of its moves. The limit was 1% of them below 30%.
+- **Closest to a limit,** apart from the places, which sit on theirs in two seasons: in 2026/27, without Ligue 1's most-linked club, Ligue 1 falls by 29 Elo, 3.00 times the expected size.
 - **What a pass doesn't show.** These checks test how steady the comparison is, and the simulations test whether it recovers answers it could know. Neither proves the order right. It stays "experimental" until live forecasts have been tested.
 
 ### Review of the settings search, 30 December 2026

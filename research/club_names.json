@@ -817,31 +817,38 @@
  },
  "ALB:egnatiarrogozhine": {
   "wikipedia": "KF Egnatia",
-  "uefa": "KF Egnatia"
+  "uefa": "KF Egnatia",
+  "wideList": "albania:egnatiarrogozhine"
  },
  "AND:interclubdescaldes": {
   "wikipedia": "Inter Club d'Escaldes",
-  "uefa": "Inter Club d'Escaldes"
+  "uefa": "Inter Club d'Escaldes",
+  "wideList": "andorra:interclubdescaldes"
  },
  "ARM:araratarmenia": {
   "wikipedia": "FC Ararat-Armenia",
-  "uefa": "FC Ararat-Armenia"
+  "uefa": "FC Ararat-Armenia",
+  "wideList": "armenia:araratarmenia"
  },
  "AUT:lask": {
   "wikipedia": "LASK",
-  "uefa": "LASK"
+  "uefa": "LASK",
+  "wideList": "austria:lask"
  },
  "AUT:salzburg": {
   "wikipedia": "FC Red Bull Salzburg",
-  "uefa": "FC Red Bull Salzburg"
+  "uefa": "FC Red Bull Salzburg",
+  "wideList": "austria:salzburg"
  },
  "AUT:sturmgraz": {
   "wikipedia": "SK Sturm Graz",
-  "uefa": "SK Puntigamer Sturm Graz"
+  "uefa": "SK Puntigamer Sturm Graz",
+  "wideList": "austria:sturmgraz"
  },
  "AZE:sabahfk": {
   "wikipedia": "Sabah FK (Azerbaijan)",
-  "uefa": "Sabah"
+  "uefa": "Sabah",
+  "wideList": "azerbaijan:sabahfk"
  },
  "BEL:clubbrugge": {
   "wikipedia": "Club Brugge KV",
@@ -857,7 +864,8 @@
  },
  "BEL:sinttruiden": {
   "wikipedia": "Sint-Truidense VV",
-  "uefa": "VV Sint-Truiden"
+  "uefa": "VV Sint-Truiden",
+  "wideList": "BEL:St Truiden"
  },
  "BEL:unionsaintgilloise": {
   "wikipedia": "Royale Union Saint-Gilloise",
@@ -865,75 +873,93 @@
  },
  "BIH:boracbanjaluka": {
   "wikipedia": "FK Borac Banja Luka",
-  "uefa": "Borac Banja Luka"
+  "uefa": "Borac Banja Luka",
+  "wideList": "bosnia-herzegovina:boracbanjaluka"
  },
  "BUL:cskasofia": {
   "wikipedia": "PFC CSKA Sofia",
-  "uefa": "ZSKA Sofia"
+  "uefa": "ZSKA Sofia",
+  "wideList": "bulgaria:cskasofia"
  },
  "BUL:levskisofia": {
   "wikipedia": "PFC Levski Sofia",
-  "uefa": "Levski Sofia"
+  "uefa": "Levski Sofia",
+  "wideList": "bulgaria:Levski Sofia (Bulgaria)"
  },
  "CRO:dinamozagreb": {
   "wikipedia": "GNK Dinamo Zagreb",
-  "uefa": "Dinamo Zagreb"
+  "uefa": "Dinamo Zagreb",
+  "wideList": "croatia:dinamozagreb"
  },
  "CRO:hajduksplit": {
   "wikipedia": "HNK Hajduk Split",
-  "uefa": "Hajduk Split"
+  "uefa": "Hajduk Split",
+  "wideList": "croatia:hajduksplit"
  },
  "CYP:omonianikosia": {
   "wikipedia": "AC Omonia",
-  "uefa": "Omonia Nikosia"
+  "uefa": "Omonia Nikosia",
+  "wideList": "cyprus:omonianikosia"
  },
  "CYP:paphos": {
   "wikipedia": "Pafos FC",
-  "uefa": "Paphos FC"
+  "uefa": "Paphos FC",
+  "wideList": "cyprus:paphos"
  },
  "CZE:fkjablonec": {
   "wikipedia": "FK Jablonec",
-  "uefa": "FK Jablonec"
+  "uefa": "FK Jablonec",
+  "wideList": "czech-republic:fkjablonec"
  },
  "CZE:slaviapraha": {
   "wikipedia": "SK Slavia Prague",
-  "uefa": "Slavia Prag"
+  "uefa": "Slavia Prag",
+  "wideList": "czech-republic:slaviapraha"
  },
  "CZE:spartapraha": {
   "wikipedia": "AC Sparta Prague",
-  "uefa": "Sparta Prag"
+  "uefa": "Sparta Prag",
+  "wideList": "czech-republic:spartapraha"
  },
  "CZE:viktoriaplzen": {
   "wikipedia": "FC Viktoria Plzeň",
-  "uefa": "Viktoria Pilsen"
+  "uefa": "Viktoria Pilsen",
+  "wideList": "czech-republic:viktoriaplzen"
  },
  "DEN:agf": {
   "wikipedia": "Aarhus Gymnastikforening",
-  "uefa": "AGF Aarhus"
+  "uefa": "AGF Aarhus",
+  "wideList": "denmark:AGF (Denmark)"
  },
  "DEN:kbenhavn": {
   "wikipedia": "F.C. Copenhagen",
-  "uefa": "FC Kopenhagen"
+  "uefa": "FC Kopenhagen",
+  "wideList": "denmark:kbenhavn"
  },
  "DEN:midtjylland": {
   "wikipedia": "FC Midtjylland",
-  "uefa": "FC Midtjylland"
+  "uefa": "FC Midtjylland",
+  "wideList": "denmark:midtjylland"
  },
  "DEN:nordsjlland": {
   "wikipedia": "FC Nordsjælland",
-  "uefa": "FC Nordsjaelland"
+  "uefa": "FC Nordsjaelland",
+  "wideList": "denmark:nordsjlland"
  },
  "FIN:kuopionps": {
   "wikipedia": "Kuopion Palloseura",
-  "uefa": "KuPS Kuopio"
+  "uefa": "KuPS Kuopio",
+  "wideList": "finland:kuopionps"
  },
  "GEO:iberia1999": {
   "wikipedia": "FC Iberia 1999",
-  "uefa": "FC Iberia 1999 Tiflis"
+  "uefa": "FC Iberia 1999 Tiflis",
+  "wideList": "georgia:iberia1999"
  },
  "GIB:lincolnredimps": {
   "wikipedia": "Lincoln Red Imps F.C.",
-  "uefa": "Lincoln Red Imps"
+  "uefa": "Lincoln Red Imps",
+  "wideList": "gibraltar:lincolnredimps"
  },
  "GRE:aekathens": {
   "wikipedia": "AEK Athens F.C.",
@@ -941,7 +967,8 @@
  },
  "GRE:ofi": {
   "wikipedia": "OFI Crete F.C.",
-  "uefa": "OFI Kreta"
+  "uefa": "OFI Kreta",
+  "wideList": "GRE:OFI"
  },
  "GRE:olympiacos": {
   "wikipedia": "Olympiacos F.C.",
@@ -953,47 +980,58 @@
  },
  "HUN:ferencvarositc": {
   "wikipedia": "Ferencvárosi TC",
-  "uefa": "Ferencváros Budapest"
+  "uefa": "Ferencváros Budapest",
+  "wideList": "hungary:ferencvarositc"
  },
  "ISR:hapoelbeersheva": {
   "wikipedia": "Hapoel Be'er Sheva F.C.",
-  "uefa": "Hapoel Beer Scheva"
+  "uefa": "Hapoel Beer Scheva",
+  "wideList": "israel:hapoelbeersheva"
  },
  "KAZ:fkkairat": {
   "wikipedia": "FC Kairat",
-  "uefa": "FK Kairat"
+  "uefa": "FK Kairat",
+  "wideList": "kazakhstan:fkkairat"
  },
  "LTU:kaunozalgiris": {
   "wikipedia": "FK Kauno Žalgiris",
-  "uefa": "FK Kauno Žalgiris"
+  "uefa": "FK Kauno Žalgiris",
+  "wideList": "lithuania:Kauno Žalgiris (Lithuania)"
  },
  "LVA:riga": {
   "wikipedia": "Riga FC",
-  "uefa": "Riga FC"
+  "uefa": "Riga FC",
+  "wideList": "latvia:riga"
  },
  "NOR:fkbodglimt": {
   "wikipedia": "FK Bodø/Glimt",
-  "uefa": "FK Bodö/Glimt"
+  "uefa": "FK Bodö/Glimt",
+  "wideList": "norway:fkbodglimt"
  },
  "NOR:lillestrom": {
   "wikipedia": "Lillestrøm SK",
-  "uefa": "Lillestrøm SK"
+  "uefa": "Lillestrøm SK",
+  "wideList": "norway:Lillestroem SK (Norway)"
  },
  "NOR:skbrann": {
   "wikipedia": "SK Brann",
-  "uefa": "Brann"
+  "uefa": "Brann",
+  "wideList": "norway:skbrann"
  },
  "NOR:viking": {
   "wikipedia": "Viking FK",
-  "uefa": "Viking"
+  "uefa": "Viking",
+  "wideList": "norway:Viking (Norway)"
  },
  "POL:jagielloniabiaystok": {
   "wikipedia": "Jagiellonia Białystok",
-  "uefa": "Jagiellonia Bialystok"
+  "uefa": "Jagiellonia Bialystok",
+  "wideList": "poland:jagielloniabiaystok"
  },
  "POL:lechpoznan": {
   "wikipedia": "Lech Poznań",
-  "uefa": "Lech Poznan"
+  "uefa": "Lech Poznan",
+  "wideList": "poland:lechpoznan"
  },
  "POR:torreense": {
   "wikipedia": "S.C.U. Torreense",
@@ -1001,7 +1039,8 @@
  },
  "ROU:csuniversitateacraiova": {
   "wikipedia": "CS Universitatea Craiova",
-  "uefa": "Universitatea Craiova"
+  "uefa": "Universitatea Craiova",
+  "wideList": "romania:csuniversitateacraiova"
  },
  "SCO:celtic": {
   "wikipedia": "Celtic F.C.",
@@ -1013,27 +1052,33 @@
  },
  "SRB:crvenazvezda": {
   "wikipedia": "Red Star Belgrade",
-  "uefa": "Roter Stern Belgrad"
+  "uefa": "Roter Stern Belgrad",
+  "wideList": "serbia:crvenazvezda"
  },
  "SUI:lugano": {
   "wikipedia": "FC Lugano",
-  "uefa": "FC Lugano"
+  "uefa": "FC Lugano",
+  "wideList": "switzerland:lugano"
  },
  "SUI:thun": {
   "wikipedia": "FC Thun",
-  "uefa": "FC Thun"
+  "uefa": "FC Thun",
+  "wideList": "switzerland:FC Thun (Switzerland)"
  },
  "SVK:slovanbratislava": {
   "wikipedia": "ŠK Slovan Bratislava",
-  "uefa": "Slovan Bratislava"
+  "uefa": "Slovan Bratislava",
+  "wideList": "slovakia:slovanbratislava"
  },
  "SVN:nkcelje": {
   "wikipedia": "NK Celje",
-  "uefa": "NK Celje"
+  "uefa": "NK Celje",
+  "wideList": "slovenia:nkcelje"
  },
  "SWE:mjallby": {
   "wikipedia": "Mjällby AIF",
-  "uefa": "Mjällby AIF"
+  "uefa": "Mjällby AIF",
+  "wideList": "sweden:Mjällby (Sweden)"
  },
  "TUR:besiktas": {
   "wikipedia": "Beşiktaş J.K.",
@@ -1053,6 +1098,7 @@
  },
  "UKR:shakhtardonetsk": {
   "wikipedia": "FC Shakhtar Donetsk",
-  "uefa": "Shakhtar Donetsk"
+  "uefa": "Shakhtar Donetsk",
+  "wideList": "ukraine:shakhtardonetsk"
  }
 }
