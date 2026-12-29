@@ -1,6 +1,6 @@
 # Experimental forecast accelerator
 
-The accelerator uses scikit-sparse 0.5.1 with SuiteSparse CHOLMOD. Merge the AGPL-3.0-only licence change in [PR #11](https://github.com/AaravJuneja/whole-table/pull/11) before merging the accelerator. Production entry points still use the reference SciPy routines.
+The accelerator uses scikit-sparse 0.5.1 with SuiteSparse CHOLMOD. Production entry points still use the reference SciPy routines.
 
 ## Run the tests
 
