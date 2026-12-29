@@ -20,18 +20,18 @@ Images are AVIF with a WebP copy for browsers that can't show AVIF. Use `src/Pic
 
 ## Typography studies
 
-The three local studies use these upstream font files. Each family is licensed under the SIL Open Font License 1.1. The source links point to the font files and their copyright notices. The studies serve fonts locally.
+Three early studies used these fonts. The site doesn't use them and this repository no longer holds them. Each family is licensed under the SIL Open Font License 1.1.
 
 | Study | Family | Source | Licence |
 | --- | --- | --- | --- |
 | A | Anton | [Anton Project](https://github.com/google/fonts/tree/main/ofl/anton) | [OFL](https://github.com/google/fonts/blob/main/ofl/anton/OFL.txt) |
-| A | Archivo | [Omnibus-Type](https://github.com/google/fonts/tree/main/ofl/archivo) | [OFL](public/fonts/archivo.txt) |
+| A | Archivo | [Omnibus-Type](https://github.com/google/fonts/tree/main/ofl/archivo) | [OFL](https://github.com/google/fonts/blob/main/ofl/archivo/OFL.txt) |
 | A and B | Fraunces | [Undercase Type](https://github.com/google/fonts/tree/main/ofl/fraunces) | [OFL](https://github.com/google/fonts/blob/main/ofl/fraunces/OFL.txt) |
-| B | Source Serif 4 | [Adobe](https://github.com/google/fonts/tree/main/ofl/sourceserif4) | [OFL](public/fonts/source-serif-4.txt) |
+| B | Source Serif 4 | [Adobe](https://github.com/adobe-fonts/source-serif) | [OFL](https://github.com/adobe-fonts/source-serif/blob/4.004R/LICENSE.md) |
 | C | Doto | [Doto Project](https://github.com/google/fonts/tree/main/ofl/doto) | [OFL](https://github.com/google/fonts/blob/main/ofl/doto/OFL.txt) |
 | C | Space Grotesk | [Florian Karsten](https://github.com/google/fonts/tree/main/ofl/spacegrotesk) | [OFL](https://github.com/google/fonts/blob/main/ofl/spacegrotesk/OFL.txt) |
 | C | IBM Plex Mono | [IBM](https://github.com/google/fonts/tree/main/ofl/ibmplexmono) | [OFL](https://github.com/google/fonts/blob/main/ofl/ibmplexmono/OFL.txt) |
 
 ## Icons
 
-The studies use [Git Compare Arrows](https://lucide.dev/icons/git-compare-arrows) and [Table 2](https://lucide.dev/icons/table-2) from Lucide. The [licence file](public/fonts/lucide.txt) includes Lucide's ISC notice and the MIT notice for icons derived from Feather. Table 2 is on the Feather list. The chart marks are original.
+The same studies used [Git Compare Arrows](https://lucide.dev/icons/git-compare-arrows) and [Table 2](https://lucide.dev/icons/table-2) from Lucide. The site doesn't use them. The [licence file](public/fonts/lucide.txt) includes Lucide's ISC notice and the MIT notice for icons derived from Feather. Table 2 is on the Feather list. The chart marks are original.

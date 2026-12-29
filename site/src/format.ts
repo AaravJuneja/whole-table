@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional term: see NOTICE
 import type { Estimate, Export, Placed } from './export';
 
 const percent = new Intl.NumberFormat('en-GB', {style: 'percent', minimumFractionDigits: 1});

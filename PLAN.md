@@ -1,8 +1,38 @@
-# Research and decision plan
+# Plan
 
-**Phase 1:** complete. See [FINDINGS.md](FINDINGS.md) for the results and [README.md](README.md) for the document index. The current path is the [22 December correction](#path-correction-22-december-2026) below. Where an older section disagrees with it, the correction applies. Building and deploying a regularly updated site at no cost is the project goal; each build or deployment step starts only when requested. Nothing here authorizes spending, trials, or contact with providers.
+**Status, 29 December 2026:** the [site](https://league.squeakyfiddlepro.me/) shows provisional rankings for three seasons. A newer model has passed its forecast test, but not yet the simulations and placement checks it needs before it can replace them. [EXPERIMENTS.md](EXPERIMENTS.md) has every rule and result.
 
-## Path correction, 22 December 2026
+## Done
+
+- **Rankings:** nine European divisions in 2024/25, 2025/26 and 2026/27 so far. All three are provisional, because the model behind them [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026).
+- **Match forecasts:** the [signed record](https://github.com/AaravJuneja/whole-table/tree/forecasts) covers a test of 22 divisions and starts with 15 matches from two of them. The site shows forecasts only for the nine divisions we rank, when there are any.
+- **The newer league model:** it [passed its one-time test](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 UEFA matches.
+
+## Next
+
+We publish after each step.
+
+1. **Update 2026/27 after matches.** Add confirmed results soon after they're played, instead of refitting by hand.
+2. **Finish the better ranking.** Run the [500 simulations](EXPERIMENTS.md#known-answer-simulations), which test the method on invented results where we know the right answer. Then publish the limits for the [checks on each league's place](EXPERIMENTS.md#before-a-league-is-placed), and only after that fit the new ranking. If any part fails, the provisional tables stay and we publish the failure.
+3. **Club pages and club against club,** starting with clubs in the same division.
+4. **Older seasons,** working back from 2023/24 as far as the checked data goes. We aim to reach 2004/05 first.
+5. **More leagues,** in Europe first. A worldwide ranking is a separate question, because so few matches link the continents.
+6. **A last design pass and a write-up.**
+
+The live forecasts face [one decision](EXPERIMENTS.md#forecasts-before-kickoff-rule-of-28-december-2026), on the first 8,000 matches that count across the 22 divisions from 1 January 2027, including any we fail to forecast. We expect it between January and April 2028. The "experimental" label stays at least until they pass.
+
+## What doesn't change
+
+- Every club counts equally, and ranks are shown as ranges.
+- One league is called stronger only when it's ahead in at least 95.5% of model runs. The newer model also allows for a country's clubs doing better or worse in UEFA matches than their league strength suggests. It has to reach 95.5% twice: with that effect at the size it estimates, and with it set to 50 Elo points.
+- Limits are published before scoring and never loosened. Failures are published too. We made one exception to what a failure means: our rule said to publish no ranking after a failed check, and we [published it as provisional](EXPERIMENTS.md#provisional-ranking-27-december-2026).
+- No paid services, no JavaScript in the browser and no raw files we aren't allowed to share.
+
+## Earlier plans
+
+Everything below is kept as a record of what we planned between 14 and 26 December 2026. Where it disagrees with the sections above, the sections above apply. In particular, the first release it describes didn't happen, because a release-wide check failed.
+
+### Path correction, 22 December 2026
 
 A review of the work so far, the [stored experiment](EXPERIMENTS.md#post-hoc-review-22-december-2026), and [newer public systems](RANKING-SYSTEMS.md#lessons-from-newer-systems) found that the evidence work is sound but the route from it to a league comparison was not.
 
@@ -17,7 +47,7 @@ A review of the work so far, the [stored experiment](EXPERIMENTS.md#post-hoc-rev
 
 **What stays:** the whole-league question with equal club weights, thirds, the four publication states, placement from match links only, the audited inputs, the frozen experiment verdicts, and withholding positions the evidence cannot support.
 
-### Revised sequence
+#### Revised sequence
 
 Each step ends with a result that can change the next one.
 
@@ -29,7 +59,7 @@ Each step ends with a result that can change the next one.
 6. **Track future matches.** Freeze the released model and register a future cutoff. Publish each forecast before kickoff in a form that proves when it was made. Start with eligible 2026/27 matches and continue into later seasons if needed. This confirmation must pass before the "experimental" label comes off.
 7. **Expand by evidence.** Finish the open [Batch 3](PILOT.md#batch-3-americas-and-club-world-cup-14-december-2026) checks and place the Americas regionally first. Then do Batch 4. A worldwide scale comes last, because it rests on the fewest matches.
 
-### First release
+#### First release
 
 - **What it shows:** the nine audited European divisions with equal prominence, compared across their whole rosters, with ranges, thirds, and the matches the comparison rests on. It is labelled **Experimental**.
 - **Saying one league is stronger:** only when it comes out ahead in at least 95.5% of model draws. Two overlapping ranges do not settle the question either way.
@@ -44,7 +74,7 @@ Each step ends with a result that can change the next one.
 
 If the ranges are too wide to separate most leagues, publish that finding with the ranges. Do not narrow them with market values or reputation.
 
-### To do from 26 December 2026
+#### To do from 26 December 2026
 
 **Date to meet:** [Hack Club SLOP](https://slop.hackclub.com/) ends on 31 December 2026. A model check that fails or runs late is not skipped to meet it.
 
@@ -76,11 +106,11 @@ Both tracks started on 26 December. The two tracks run side by side and meet at 
 
 **Together:** load the real export, check every displayed number against it, review the wording, and publish. After that, register the prospective cutoff and begin [pre-kickoff forecasts](EXPERIMENTS.md#checks-before-publication).
 
-## Direction decided 14 December 2026
+### Direction decided 14 December 2026
 
 The project direction, identity, and presentation rules are recorded in [DESIGN.md](DESIGN.md#7-project-decisions-recorded-with-this-brief), including the publication states, ranges instead of bare ordinals, no prior-only positions, the history window (originally ten seasons, now [open-ended](#decision-status)), confirmed-result freshness, open-data pilot inputs, and a noncommercial first release. The original working name was Soundings; the public title is now Whole Table. Contacting providers and opening accounts each need separate authorization.
 
-### Pilot before the full audit
+#### Pilot before the full audit
 
 This is the original pilot order, kept as the record of what was audited and why. The [revised sequence](#revised-sequence) sets what happens next.
 
@@ -122,7 +152,7 @@ Sequence:
 3. **Evidence ledgers.** Fill the [evidence ledger](DESIGN.md#what-every-league-season-must-carry) for every pilot league-season and assign each a provisional state. At least one league should land in each state; if none land outside "placed worldwide", the thresholds are too loose.
 4. **Review.** Check the ledgers against DESIGN.md, then decide which provider gaps justify the outreach in section 2 and what capacity section 4 must size.
 
-## 1. Define the eligible competitions and the question
+### 1. Define the eligible competitions and the question
 
 - Cover senior men's domestic leagues. Define how to handle regional divisions, split seasons, playoffs, multinational leagues, reserve and affiliate teams, expansion clubs, and amateur tiers.
 - Make the headline comparison about the entire league. Include all eligible clubs in the season roster and test ways of comparing their strength against common opposition. Show the spread and the top, middle, and bottom of each league in the detail. Weighting is decided: every eligible club counts equally, with thirds and the median shown beside the headline. The [lead calculation](METHODOLOGY.md#from-club-strengths-to-a-league-comparison) is each roster's expected result against a common pool of opponents; it stays provisional until it has been evaluated. Domestic parity and financial resources are separate questions.
@@ -131,7 +161,7 @@ Sequence:
 
 **Decision gate:** document inclusion rules, reference date and roster membership, the meaning of a comparison, and when a position will be withheld. A reader must be able to distinguish insufficient evidence from a low rank. The publication states and their presentation are settled in [DESIGN.md](DESIGN.md#interface-vocabulary); the evidence thresholds for each state come from section 3, so this gate defines the states and section 3 sets where the lines fall.
 
-## 2. Audit a representative competition panel
+### 2. Audit a representative competition panel
 
 Use an agreed panel before contacting providers. Start with the big five European top flights, Portugal and the Netherlands, English and Spanish lower divisions, Brazil and Argentina's pyramids, MLS and Liga MX, Japan and Bhutan, multiple African leagues, Fiji and New Zealand. Include men's intercontinental competitions and regional qualifiers as comparison evidence. These are audit targets, not a release list.
 
@@ -142,7 +172,7 @@ Use an agreed panel before contacting providers. Start with the big five Europea
 
 **Decision gate:** compare [sourcing options](DATA.md#ten-sourcing-assessments) on usable scores, score semantics, field fill, latency, rights, and total entitlement cost. Leave untested matches and unconfirmed rights explicitly open. Paid data quotes remain research; hosting is restricted to no-billing options.
 
-## 3. Audit external links and compare methods
+### 3. Audit external links and compare methods
 
 - Map the observed comparison network over time: continental cups, intercontinental matches, domestic cross-tier cups, and promotion continuity. Identify disconnected groups, stale links, single-club bottlenecks, and domestic leagues that are only joined through elite representatives.
 - Evaluate simple results-only methods and stronger alternatives on chronological holdouts. Check how much the relative ordering moves when removing a tournament, the dominant bridge club, older matches, or proxy priors. Examine lower tiers and rare intercontinental matches separately.
@@ -153,7 +183,7 @@ Use an agreed panel before contacting providers. Start with the big five Europea
 
 **Decision gate:** choose a method only after comparing bridge robustness, cross-league prediction, coverage, interpretability, and reproducibility. [METHODOLOGY.md](METHODOLOGY.md#release-checks) sets the checks for an experimental release. Forecast accuracy alone does not qualify a method, because a model can forecast domestic matches well while placing a league badly. A candidate is publishable only if it can fill the [evidence ledger](DESIGN.md#what-every-league-season-must-carry) for every league-season it covers, including rank ranges and the effect of removing the largest bridge.
 
-## 4. Confirm no-billing capacity
+### 4. Confirm no-billing capacity
 
 - Estimate workload separately for public reads, confirmed-result checks, corrections, historical backfills, and repeat fitting. Distinguish one-time work from recurring work. Include metadata calls, retries, payload size, and normal peak matchdays.
 - Recheck the exact no-payment-method account path, current quotas, terms for the intended public use, and failure behavior for each [hosting candidate](HOSTING.md). Use a provider subdomain when a custom domain would require a new purchase.
@@ -161,7 +191,7 @@ Use an agreed panel before contacting providers. Start with the big five Europea
 
 **Decision gate:** establish that the promised workload fits the documented and measured free allowances. If it does not, adjust the cadence or coverage promise before selecting a host.
 
-## 5. Late-stage head-to-head comparisons
+### 5. Late-stage head-to-head comparisons
 
 Toward the end of the project, add two comparison views: **club versus club** and **league versus league** across entire rosters. They draw on the published ratings and the evidence ledger. Whether they need further sources or display permissions, for example to list individual matches, is decided when they are built, under the same rights review as the rest of the product. They do not change the pilot scope. The rules are in [DESIGN.md](DESIGN.md#head-to-head-comparisons):
 
@@ -172,7 +202,7 @@ The [pre-registered method comparison](EXPERIMENTS.md#league-effects-versus-elo-
 
 **Decision gate:** build only after a method has passed the section 3 gate and publication thresholds exist. The estimator must output win, draw, and loss probabilities with uncertainty for any two clubs on a shared scale, and a full-roster expected result between two leagues. Those probabilities must be checked on held-out matches across the range of pairings the views would offer, including lower-placed clubs where such matches exist, and pairings without that evidence stay withheld. The match lists need sources the project may display.
 
-## Public GitHub documentation
+### Public GitHub documentation
 
 Use the pattern seen in [doubletake's README](https://github.com/rexdotsh/doubletake) and its [separate production findings](https://github.com/rexdotsh/doubletake/blob/main/docs/production-app-findings.md): a reader can get the result up front and follow links to methods, underlying evidence, and caveats. [Nudge](https://github.com/rexdotsh/nudge) shows the value of documenting behavior with concrete examples. [bin's `AGENTS.md`](https://github.com/rexdotsh/bin/blob/main/AGENTS.md) is a separate example of recording contributor-facing repository conventions.
 
@@ -181,7 +211,7 @@ Use the pattern seen in [doubletake's README](https://github.com/rexdotsh/double
 - Add run instructions, maintenance and contribution guidance, and a dated release or change record when those procedures exist. Document verified no-billing behavior and limitations. Avoid empty placeholders or claims about work that has not shipped.
 - Keep code and data licences distinct. A public repo or licence for original code does not authorize release of a provider's payloads, marks, or model inputs.
 
-## Decision status
+### Decision status
 
 | Decision | Status |
 | --- | --- |

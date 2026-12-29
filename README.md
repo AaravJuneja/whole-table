@@ -32,7 +32,16 @@ A win counts as one point, a draw as half and a loss as zero, so 50% is an even 
 - **Uncertainty stays visible.** Each division gets a range of possible ranks. We only call one stronger when the evidence is clear.
 - **Checks come first.** We write down the limits before scoring forecasts, then publish what happened, including the failures.
 
-On 508 matches between divisions from 2022/23 to 2024/25, the forecasts scored better than Elo ratings. They [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026) because clubs in the top third of their division did better than forecast. A [newer model that updates every week](research/README.md) passed [its own test](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches inside leagues, but can't compare them yet. It now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch.
+## Where it stands
+
+**The ranking above is provisional.** On 508 matches between divisions from 2022/23 to 2024/25, the model's forecasts scored better than Elo ratings. In league matches, they [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026): clubs in the top third of their division did better than forecast. Our rule said not to publish a ranking after that. We [show it anyway](EXPERIMENTS.md#provisional-ranking-27-december-2026), marked provisional, because it's the best comparison we have.
+
+**A newer model may replace it.** It updates every week. Two versions of it have each passed a one-time test on past seasons:
+
+- **League matches:** the first version [beat Elo and a simpler model](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches. The same model, fitted to 22 divisions, now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch. That has its own test, which counts matches from 1 January 2027.
+- **European matches:** a wider version, which also learns from these, [beat Elo and a simpler model](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 of them. That doesn't show which league is stronger.
+
+Before it can rank leagues, it has to find the right answer in simulated seasons and pass checks on each league's place. [PLAN.md](PLAN.md) has the next steps.
 
 ## The posters
 
@@ -46,7 +55,7 @@ The main pages open with animated football posters, drawn for this project and a
 
 ## Run it
 
-You don't need to install anything to [use the site](https://league.squeakyfiddlepro.me/). To run it yourself, install [Bun](https://bun.sh/), then:
+You don't need to install anything to [use the site](https://league.squeakyfiddlepro.me/). To run it yourself, install [Bun](https://bun.sh/) and the [Node.js](https://nodejs.org/) version in [`site/.node-version`](site/.node-version), then:
 
 ```sh
 git clone https://github.com/AaravJuneja/whole-table.git
@@ -67,17 +76,19 @@ The site is Astro, HTML and CSS, with no JavaScript in the browser. The models a
 | [EXPERIMENTS.md](EXPERIMENTS.md) | Every plan, test and result, in order |
 | [METHODOLOGY.md](METHODOLOGY.md) | How clubs become a league figure, and what we left out |
 | [DATA.md](DATA.md) | Where the match data comes from and what we can share |
-| [PLAN.md](PLAN.md) | What has to happen before the ranking is final |
+| [PLAN.md](PLAN.md) | Where the project stands and what comes next |
 | [FINDINGS.md](FINDINGS.md) | What we learned before building the model |
 | [RANKING-SYSTEMS.md](RANKING-SYSTEMS.md) | How other rankings work |
 | [PILOT.md](PILOT.md) | Which seasons and matches we checked first |
+| [research/README.md](research/README.md) | The newer models, and how to try them |
+| [site/EXPORT.md](site/EXPORT.md) | The file format the site reads |
 | [DESIGN.md](DESIGN.md) and [HOSTING.md](HOSTING.md) | Design and hosting decisions |
 
 The [`live-results`](https://github.com/AaravJuneja/whole-table/tree/live-results) branch holds OpenLigaDB match results, checked every three hours. Found a mistake? [Report a problem](https://github.com/AaravJuneja/whole-table/issues/new?template=report-a-problem.yml).
 
 ## Licence
 
-- **Code:** [Apache 2.0](LICENSE). Keep the [NOTICE](NOTICE) if you share it.
+- **Code:** [AGPL 3.0 only](LICENSE). You may use, change and share it, even commercially. If you share it, include or offer the full source under the same licence and mark your changes. If people use your changed version over a network, offer them its source too. Keep the copyright notices. Files that point to [NOTICE](NOTICE) also need the credit described there.
 - **Our writing, charts and results:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit "Whole Table by Aarav Juneja" and link to https://league.squeakyfiddlepro.me.
-- **Artwork:** please ask first.
-- **Match data, league logos, fonts and icons:** their own terms, listed in [DATA.md](DATA.md) and [site/ASSETS.md](site/ASSETS.md).
+- **Artwork:** please ask first. That includes the banner in `.github`, and the posters with their HTML, stylesheets and our images, in `site/src/art`, `site/public/art` and `site/originals`. If you publish your own version of the site, replace them.
+- **Match lists, club names, league tables, league logos, fonts and icons:** their own terms, listed in [DATA.md](DATA.md) and [site/ASSETS.md](site/ASSETS.md).

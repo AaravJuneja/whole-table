@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Additional term: see NOTICE
+
 # /// script
 # requires-python = ">=3.13"
 # dependencies = ["fonttools[woff]", "numpy==2.5.5", "pillow==12.3.0"]
