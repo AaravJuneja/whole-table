@@ -267,11 +267,12 @@ tbody tr:hover,tbody tr:focus-within { background:#efedff }
   .bar nav,.key span { font-size:14px }
   .prints { grid-template-columns:1fr }
 }
-@media (max-width:359px) {
-  header .bar nav { font-size:13px; gap:4px }
-}
 @media (max-width:374px) {
+  header .bar nav { gap:4px }
   .compare td:nth-child(n+4) { grid-column:1/-1; text-align:left }
+}
+@media (max-width:359px) {
+  header .bar nav { font-size:13px }
 }
 @media print {
   body { background:white; font-size:11pt }
