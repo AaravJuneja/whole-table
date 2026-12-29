@@ -232,9 +232,9 @@ def read(expected, year):
 def run(rows, tiers, start, curvature, cover, seed, year):
     """One season's comparison and all its checks."""
     fitting, large, sampling, cups = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, year]).spawn(4))
-    effect, draws = EFFECT / ELO, 20000
-    one, _, x, spreads = figures(rows, OURS, tiers, fitting, start=start, curvature=curvature, draws=draws, cover=cover, fast=True)
-    two = compare(rows, OURS, tiers, x, large, draws=draws, spreads=spreads, effect=effect, cover=cover, fast=True)[0]
+    effect, more = EFFECT / ELO, dict(draws=20000, points=64, cover=cover, fast=True)
+    one, _, x, spreads = figures(rows, OURS, tiers, fitting, start=start, curvature=curvature, **more)
+    two = compare(rows, OURS, tiers, x, large, spreads=spreads, effect=effect, **more)[0]
     membership = members(rows)
     build = lambda kept: Shifted(kept, [], membership, year, tiers, spreads)
     full = estimate(build(rows), OURS, x)

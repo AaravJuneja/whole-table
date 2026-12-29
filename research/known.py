@@ -60,20 +60,20 @@ def places(net, divisions):
     return a, [sum(d == e for e, _ in clubs) for d in divisions]
 
 
-def figures(rows, ours, tiers, rng, start=None, curvature=None, countries=True, draws=2000, cover=None, *, fast=False):
+def figures(rows, ours, tiers, rng, start=None, curvature=None, countries=True, draws=2000, cover=None, *, fast=False, points=MEMBERS):
     """Fit everything and return draws of each division's share and mean strength in Elo points, then the settings and spreads."""
     year = max(f.season for f, *_ in rows)
     inside = [r for r in rows if r[0].competition in ours or not (r[0].home_division and r[0].competition == r[0].home_division == r[0].away_division)]
     narrow = [(own(f, ours), g, s) for f, g, s in inside]
     x = settings(Domestic(narrow, [], members(narrow), year, tiers, 'clue'), start, curvature, fast=fast)
-    share, means, spreads = compare(rows, ours, tiers, x, rng, countries, draws, cover=cover, fast=fast)
+    share, means, spreads = compare(rows, ours, tiers, x, rng, countries, draws, cover=cover, fast=fast, points=points)
     return share, means, x, spreads
 
 
-def compare(rows, ours, tiers, x, rng, countries=True, draws=2000, spreads=None, effect=None, cover=None, *, fast=False):
+def compare(rows, ours, tiers, x, rng, countries=True, draws=2000, spreads=None, effect=None, cover=None, *, fast=False, points=MEMBERS):
     """The same at given settings. Reported claims must also hold with a larger `effect`, and `spreads` saves learning them again.
 
-    With `cover`, the covariance of the settings, the draws come from fits at MEMBERS settings around `x` in opposite pairs."""
+    With `cover`, the covariance of the settings, the draws come from fits at `points` settings around `x` in opposite pairs."""
     year = max(f.season for f, *_ in rows)
     membership = members(rows)
     net = Europe(rows, [], membership, year, tiers, countries=countries, effect=effect)
@@ -85,19 +85,19 @@ def compare(rows, ours, tiers, x, rng, countries=True, draws=2000, spreads=None,
     net.spreads = learn(rows, membership, year, tiers, x, countries) if spreads is None else dict(spreads)
     a, sizes = places(net, ours)
     design = sparse.csr_matrix(a) if fast else None
-    points = [x]
+    tried = [x]
     if cover is not None:
-        half = rng.standard_normal((MEMBERS // 2, len(x))) @ np.linalg.cholesky(cover).T
-        points = x + np.concatenate([half, -half])
+        half = rng.standard_normal((points // 2, len(x))) @ np.linalg.cholesky(cover).T
+        tried = x + np.concatenate([half, -half])
     state, parts = solve(net, x)[0] if cover is not None else None, []
-    for point in points:
+    for point in tried:
         if fast:
             found, _, _, factor = solve(net, point, state)
             spread = factor.projected_covariance(design)
         else:
             found, precision, _ = solve(net, point, state)
             spread = a @ splu(precision.tocsc()).solve(a.T)
-        parts.append(rng.multivariate_normal(a @ found, (spread + spread.T) / 2, draws // len(points), method='cholesky'))
+        parts.append(rng.multivariate_normal(a @ found, (spread + spread.T) / 2, draws // len(tried), method='cholesky'))
     sample = np.concatenate(parts)
     ends = np.cumsum([0, *sizes])
     means = np.stack([sample[:, ends[i]:ends[i+1]].mean(1) for i in range(len(sizes))], 1) * ELO
