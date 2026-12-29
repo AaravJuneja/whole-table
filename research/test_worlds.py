@@ -12,6 +12,7 @@ import unittest
 from unittest import mock
 
 import numpy as np
+from threadpoolctl import threadpool_limits
 
 from model.inputs import Fixture
 from research import fast_forecasts, worlds
@@ -417,12 +418,15 @@ class PlanTests(unittest.TestCase):
                 worlds.plan(7, worlds.COUNTED)
 
     def test_versions_name_every_solver_and_refuse_more_than_one_thread(self):
-        found = worlds.versions()
+        with threadpool_limits(1):
+            found = worlds.versions()
         self.assertEqual(found.keys(), {'python', 'numpy', 'scipy', 'scikit_sparse', 'suitesparse', 'blas', 'gcc'})
         self.assertTrue(found['blas'] and all(lib.get('threads', 1) == 1 for lib in found['blas'].values()))
         for name in worlds.THREADS:
-            for change in ({name: '2'}, {name: ''}):
-                with self.subTest(change=change), mock.patch.dict(environ, change), self.assertRaisesRegex(ValueError, name):
+            for value in ('2', None):
+                with self.subTest(name=name, value=value), mock.patch.dict(environ), self.assertRaisesRegex(ValueError, name):
+                    environ.pop(name)
+                    environ.update({name: value} if value else {})
                     worlds.versions()
         busy = [dict(user_api='blas', filepath='/lib/libbusy.so', version='1', num_threads=2)]
         with mock.patch('threadpoolctl.threadpool_info', return_value=busy), self.assertRaisesRegex(ValueError, 'libbusy'):
