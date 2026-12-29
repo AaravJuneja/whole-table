@@ -152,6 +152,13 @@ class KnownTests(unittest.TestCase):
             self.newton(lambda x: 0 if x < .5 else -1 - (x - 1)**2, lambda x: x - 1 if x < .5 else -2 * (x - 1))
         with self.assertRaises(ArithmeticError):  # a step to another valley with a worse fit
             self.newton(lambda x: 0 if x < .5 else 3, lambda x: x - 1)
+        self.assertAlmostEqual(self.newton(lambda x: 0 if x < .5 else .009, lambda x: x - 1), 1)  # within the slope's own precision
+        with self.assertRaises(ArithmeticError):
+            self.newton(lambda x: 0 if x < .5 else .011, lambda x: x - 1)
+        with self.assertRaises(ArithmeticError):  # nothing to compare the new point with
+            self.newton(lambda x: np.nan if x < .5 else 0, lambda x: x - 1)
+        with mock.patch.object(np.linalg, 'cholesky', return_value=np.full((12, 12), np.nan)), self.assertRaises(ArithmeticError):
+            self.newton(lambda x: 5 * (x - 1)**2, lambda x: 10 * (x - 1))
         steep = lambda x: x**2 / 2 + .075 * x**4, lambda x: x + .3 * x**3
         found = self.newton(*steep, 3)  # the first two steps end where it is still too steep
         self.assertLessEqual(steep[1](found), .5)
