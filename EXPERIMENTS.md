@@ -9,8 +9,8 @@ This is the full record of our plans, tests and results, roughly in date order. 
 | [Newer model: league forecasts updated weekly](#result-passed-28-december-2026) | Passed |
 | [Newer model: UEFA matches](#sealed-test-result-29-december-2026) | Passed |
 | [Newer model: simulations](#known-answer-simulations-counted-result-29-december-2026) | Passed on invented seasons |
-| [Newer model: extra simulations for 2025/26 and 2026/27](#extra-invented-seasons-first-result-29-december-2026) | Failed. Three of 120 fits stopped with a numerical error |
-| [Newer model: checks on each league's place](#placing-leagues-with-the-new-model-rule-of-29-december-2026) | Limits published. No real season has been fitted yet |
+| [Newer model: extra simulations for 2025/26 and 2026/27](#extra-invented-seasons-second-result-29-december-2026) | Passed on the second set, after a fix. In the [first](#extra-invented-seasons-first-result-29-december-2026), three of 120 fits stopped with a numerical error |
+| [Newer model: checks on each league's place](#the-three-real-seasons-result-of-29-december-2026) | Passed in 2024/25, 2025/26 and 2026/27 so far |
 | [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
 | [Clubs inside their own division: ranges and claims](#second-club-check-result-29-december-2026) | Passed on invented seasons |
 | [Shortcut for updating 2026/27 after matches](#quick-update-result-29-december-2026) | Failed, so we refit in full instead |
@@ -2988,3 +2988,95 @@ A failed season counts as nine misses in the ranges. The lowest pair and the wro
 - **What it means for the tables:** all three seasons keep their provisional tables. 2024/25 didn't need extra seasons of its own, but all three share one plan, so it waits too. No real season has been fitted with the newer model, and this plan will never be used for one.
 
 **Next.** The search has to become more reliable without loosening its stopping rule. That changes the method, so we'll say what changed and run both schedules again before publishing a plan for the real seasons.
+
+### Change before the second set of extra invented seasons, 29 December 2026
+
+We replayed the three failed searches. Each had practically found its settings, but one of the 12 is so much more sensitive than the others that the search stalled just short of its stopping rule, with a slope of 0.55 to 0.86 where at most 0.5 is allowed. Starting it again stalled in the same place.
+
+**What changed:** if the four existing attempts all fail, up to four Newton steps now finish the search. The stopping rule is the same, and a point that isn't at a minimum still fails. All three searches now finish, after moving no setting by more than 0.02 prior standard deviations. A search that finished before gives exactly the same settings, so the counted simulations, where none failed, aren't affected. Nothing else in the method changed, and neither did any limit.
+
+**Next:** both schedules run again in full, 60 new invented seasons each, with seed 2026122909, commit `7653580` and plan `08714d5d7791b0f6f072245c45c5caccd92695e2a52d1d31b4c15cebb82b78af`. They're judged once, and only when all 120 are done. If both pass, the three real seasons run under this same plan.
+
+### Extra invented seasons, second result, 29 December 2026
+
+**Passed on both schedules.** None of the 120 fits failed, and the other two limits were met. The seasons were judged once, with seed 2026122909 and plan `08714d5d7791b0f6f072245c45c5caccd92695e2a52d1d31b4c15cebb82b78af`.
+
+| Schedule | Seasons | Failed fits (limit 0) | 90% ranges that held the true value | Lower bound (limit 85%) | Lowest pair (reported) | Wrong claims within 50 Elo | Upper bound (limit 5%) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2025/26 | 60 | 0 | 95.0% | 93.2% | 88.3% | 0.0% | 5.0% |
+| 2026/27 | 60 | 0 | 93.1% | 90.8% | 88.3% | 1.1% | 2.5% |
+
+- **This is the second set.** The [first](#extra-invented-seasons-first-result-29-december-2026) failed, and the [change since then](#change-before-the-second-set-of-extra-invented-seasons-29-december-2026) only affects searches that would have stopped without an answer.
+- **The 5.0% for 2025/26** is as low as 60 seasons can go. With no wrong claim at all, the upper bound is 3 in 60.
+
+**The plan for the real seasons is `08714d5d7791b0f6f072245c45c5caccd92695e2a52d1d31b4c15cebb82b78af`.** 2024/25, 2025/26 and 2026/27 so far now run once each, and we publish what comes out, whether or not they pass.
+
+### The three real seasons, result of 29 December 2026
+
+**Passed in all three.** Every one of the nine divisions met every limit in 2024/25, 2025/26 and 2026/27 so far. Each season ran once, with seed 2026122909, commit `7653580` and plan `08714d5d7791b0f6f072245c45c5caccd92695e2a52d1d31b4c15cebb82b78af`, and none of the fits failed. Under the [rule](#placing-leagues-with-the-new-model-rule-of-29-december-2026), these tables replace the provisional ones. The site still shows the provisional tables until its pages are updated.
+
+The share is the expected share of points against the same opponents, with every club in a division counting equally. The last column lists the divisions each one is clearly stronger than, which takes at least 95.5% of model runs at both UEFA effects.
+
+**2024/25**
+
+| Division | Share | 90% range | Places | Clearly stronger than |
+| --- | ---: | ---: | ---: | --- |
+| Premier League | 68.3% | 61.2% to 74.8% | 1 to 2 | Bundesliga, Ligue 1, Primeira Liga, Eredivisie, Segunda División, Championship |
+| La Liga | 59.5% | 51.3% to 66.8% | 1 to 5 | Primeira Liga, Eredivisie, Segunda División, Championship |
+| Serie A | 57.2% | 48.0% to 65.7% | 2 to 5 | Eredivisie, Segunda División, Championship |
+| Bundesliga | 55.6% | 46.4% to 64.4% | 2 to 6 | Eredivisie, Segunda División, Championship |
+| Ligue 1 | 53.4% | 44.3% to 62.3% | 2 to 6 | Segunda División, Championship |
+| Primeira Liga | 43.9% | 35.1% to 53.4% | 4 to 8 | None |
+| Eredivisie | 39.5% | 30.9% to 49.0% | 5 to 9 | None |
+| Segunda División | 38.2% | 29.8% to 46.6% | 6 to 9 | None |
+| Championship | 34.6% | 27.1% to 42.7% | 6 to 9 | None |
+
+**2025/26**
+
+| Division | Share | 90% range | Places | Clearly stronger than |
+| --- | ---: | ---: | ---: | --- |
+| Premier League | 70.0% | 62.9% to 76.2% | 1 to 2 | La Liga, Bundesliga, Serie A, Ligue 1, Primeira Liga, Segunda División, Championship, Eredivisie |
+| La Liga | 57.3% | 49.3% to 64.9% | 2 to 5 | Segunda División, Championship, Eredivisie |
+| Bundesliga | 56.6% | 47.3% to 65.2% | 2 to 6 | Segunda División, Championship, Eredivisie |
+| Serie A | 55.9% | 46.8% to 64.6% | 2 to 6 | Segunda División, Championship, Eredivisie |
+| Ligue 1 | 53.8% | 44.8% to 62.7% | 2 to 6 | Segunda División, Championship, Eredivisie |
+| Primeira Liga | 44.1% | 35.2% to 53.9% | 4 to 9 | None |
+| Segunda División | 38.3% | 30.1% to 46.7% | 6 to 9 | None |
+| Championship | 37.6% | 29.6% to 45.8% | 6 to 9 | None |
+| Eredivisie | 36.5% | 28.3% to 46.2% | 6 to 9 | None |
+
+**2026/27, up to 28 December 2026**
+
+| Division | Share | 90% range | Places | Clearly stronger than |
+| --- | ---: | ---: | ---: | --- |
+| Premier League | 68.6% | 61.5% to 74.9% | 1 to 2 | Ligue 1, Primeira Liga, Championship, Segunda División, Eredivisie |
+| La Liga | 58.1% | 50.2% to 65.6% | 1 to 5 | Championship, Segunda División, Eredivisie |
+| Serie A | 57.0% | 47.8% to 65.5% | 2 to 6 | Championship, Segunda División, Eredivisie |
+| Bundesliga | 56.9% | 47.3% to 65.6% | 2 to 6 | Championship, Segunda División, Eredivisie |
+| Ligue 1 | 52.3% | 42.9% to 61.6% | 2 to 7 | Eredivisie |
+| Primeira Liga | 45.0% | 35.8% to 54.8% | 4 to 8 | None |
+| Championship | 38.6% | 30.8% to 47.0% | 6 to 9 | None |
+| Segunda División | 38.0% | 29.9% to 46.7% | 6 to 9 | None |
+| Eredivisie | 35.5% | 27.5% to 44.8% | 6 to 9 | None |
+
+**The checks.** Each figure is the worst of the nine divisions, or of the two second tiers for the cups.
+
+| Check | Limit | 2024/25 | 2025/26 | 2026/27 |
+| --- | ---: | ---: | ---: | ---: |
+| Shift from another starting strength | 25 Elo | 7.4 | 6.3 | 6.8 |
+| Direct matches left without the most-linked club | at least 1 | 49 | 52 | 19 |
+| Largest shift from removing evidence, among those above 15 Elo | 3.25 times expected | 1.98 | 2.64 | 3.00 |
+| Second tiers in cups | 2.24 SD | 1.67 | 0.91 | 0.38 |
+| Average share of moves the exact sampler accepted, lower of the two effects | at least 80% | 94% | 93% | 94% |
+| Difference from the exact samples: share | 0.75 points | 0.29 | 0.12 | 0.16 |
+| Difference: ends of the 90% range | 1.5 points | 0.46 | 0.56 | 0.42 |
+| Difference: ends of the places | 1 place | 0 | 1 | 1 |
+| Difference: verdicts | none | 0 | 0 | 0 |
+| Difference: gaps between divisions (reported) | none | 0.72 | 1.00 | 0.95 |
+| Luck in the range ends, standard error, ours and exact (reported) | none | 0.09 and 0.23 | 0.12 and 0.23 | 0.12 and 0.24 |
+
+- **The Premier League comes first in all three, but only 2025/26 puts it clearly ahead of every other division.** In 2024/25 it isn't clearly ahead of La Liga or Serie A, and in 2026/27 it isn't clearly ahead of La Liga, Serie A or the Bundesliga.
+- **La Liga, Serie A, the Bundesliga and Ligue 1 can't be separated** in any of the three seasons, so their order in the tables means little.
+- **The ranges are wider than in the provisional tables.** In 2025/26 the Premier League's runs from 62.9% to 76.2%, where the provisional one ran from 67.1% to 73.8%. One difference between the models is that the newer one allows for clubs from one country doing better or worse in UEFA matches than their league results suggest. We haven't measured how much of the widening comes from that. It leaves 20 clear verdicts of 36 instead of 24.
+- **Closest to a limit:** in 2026/27, without Ligue 1's most-linked club, Ligue 1 falls by 29 Elo, 3.00 times the expected size.
+- **What a pass doesn't show.** These checks test how steady the comparison is, and the simulations test whether it recovers answers it could know. Neither proves the order right. It stays "experimental" until live forecasts have been tested.
