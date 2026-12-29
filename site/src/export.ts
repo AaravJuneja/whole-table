@@ -241,7 +241,8 @@ function validateFindings({checks, divisions, accuracy: {scores, differences, ca
 export function loadClubs(value: unknown, current: Season): ClubRatings {
   const result = clubRatings.parse(value);
   requireValid(result.season === current.season, 'Club estimates for the wrong season');
-  requireValid(result.asOf === result.leagues.map(l => l.asOf).sort().at(-1) && Date.parse(result.asOf) < Date.now() + 864e5, 'Club estimates: wrong date');
+  requireValid(result.asOf === result.leagues.map(l => l.asOf).sort().at(-1) && Date.parse(result.asOf) < Date.now() + 864e5
+    && result.leagues.every(l => l.asOf >= `${result.season.slice(0, 4)}-07-01`), 'Club estimates: wrong date');
   unique(result.leagues.map(d => d.id), 'club league');
   requireValid(result.leagues.length === current.divisions.length, 'Incomplete club leagues');
   for (const {id, clubs, chances, ahead} of result.leagues) {
@@ -253,13 +254,14 @@ export function loadClubs(value: unknown, current: Season): ClubRatings {
       requireValid(matrix.length === n && matrix.every((row, i) => row.length === n &&
         row.every((v, j) => (v === null) === (i === j))), `${id}: invalid club matrix`);
     }
-    for (const [i, {rank}] of clubs.entries()) {
+    for (const [i, {rank, strength}] of clubs.entries()) {
       requireValid(rank.of === n && rank.best <= rank.worst && rank.worst <= n, `${id}: invalid club rank`);
-      for (let j = 0; j < i; j++) {
-        const gap = clubs[i].strength.value - clubs[j].strength.value, lead = ahead[i][j]!;
+      for (const [j, rival] of clubs.entries()) {
+        if (i === j) continue;
+        const lead = ahead[i][j]!;
         requireValid(Math.abs(lead + ahead[j][i]! - 1) < 1e-9 && Number(lead.toFixed(4)) === lead, `${id}: inconsistent shares ahead`);
-        // Rounding can level two estimates, but it can't turn a clear lead round.
-        requireValid(lead > .045 && lead < .955 || lead > .5 === gap > 0, `${id}: the stronger club has the lower estimate`);
+        // A clear leader can share a rounded estimate, but can't have the lower one or rank wholly below.
+        requireValid(lead < .955 || strength.value >= rival.strength.value && rank.best <= rival.rank.worst, `${id}: the stronger club is placed lower`);
       }
     }
   }

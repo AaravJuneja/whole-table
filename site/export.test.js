@@ -42,6 +42,13 @@ for (const [reason, change] of Object.entries({
   'reversed leads': (_,l) => l.ahead = l.ahead.map((row,i) => row.map((_,j) => l.ahead[j][i])),
   'too many decimals': (_,l) => [l.ahead[0][1], l.ahead[1][0]] = [.9549996,.0450004],
   'date in the future': data => data.asOf = data.leagues[0].asOf = '2099-01-01',
+  'decimals on one side': (_,l) => l.ahead[0][1] = .9549999999,
+  'date before the season': data => data.leagues[0].asOf = '2020-01-01',
+  'leader ranked last': (_,l) => {
+    const n = l.clubs.length, a = l.ahead.findIndex(row => row.some(v => v >= .955)), b = l.ahead[a].findIndex(v => v >= .955);
+    l.clubs[a].rank = {best: n, worst: n, of: n};
+    l.clubs[b].rank = {best: 1, worst: 1, of: n};
+  },
   'date no division has': data => data.asOf = '2026-01-01',
 })) test(`reject club export: ${reason}`, () => {
   const input = exampleClubs(current);
