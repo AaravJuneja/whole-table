@@ -2841,3 +2841,23 @@ Code: [`research/club_check.py`](https://github.com/AaravJuneja/whole-table/blob
 - **It doesn't show that the model describes real football correctly.** The [live test of its match chances](#forecasts-before-kickoff-rule-of-28-december-2026) starts on 1 January 2027.
 
 So the club pages can show ranges, places and which of two clubs is stronger. Every season's counts are in [`research/club-check.json`](https://github.com/AaravJuneja/whole-table/blob/7894eb5fc2d15c480be5b3b9749e6b22a3298b59/research/club-check.json).
+
+### Second club check, plan of 29 December 2026
+
+*Written before the counted run.* Two reviewers found gaps in the first check, so we run a fuller one. The first result stands, with these corrections:
+
+- **One bad season was hidden by the average.** With other settings, the worst of the 20 seasons had only 65% of true strengths inside our ranges, and three of 20 were below 85%.
+- **We said the ranges are "slightly too narrow" when the settings are off.** The average was 87.5%, with a standard error of about 1.4 points, so 20 seasons can't show that.
+- **One third of a prior's standard deviation** was the standard deviation of each move, not its average size.
+
+**What changes**
+
+- **Exact points shares.** The first version averaged over a match's own luck in shots with an approximation. It now does so exactly. No club's share moved by more than 0.02 percentage points.
+- **Three dates instead of one.** Early in the season (1 September), 29 December, and 2 January. At the new year the model lets every club drift, with no result yet to show it.
+- **More realistic settings.** Moving every setting by the same arbitrary amount gave some values that the data rule out. Now the true settings differ from ours by as much as the league model's fit is unsure about the same twelve settings. This is easier for the settings the data know well and harder for the others.
+
+**Limits.** The same three as before, for each of six groups of 15 seasons: three dates, with the right and with other settings. We also report the worst single season. If a group misses a limit, that date's pages lose the ranges or the "stronger" claims, as the first plan says. If the January group misses, that covers January until every club has played three league matches in the new year.
+
+**What we'd already seen.** Ten trial seasons with other random seeds, while writing the code. Eight used versions with the old way of moving the settings. In those, two of the four seasons with moved settings had 83% and 85% of strengths inside the ranges. The last two used this exact method, for 1 September, and both had 88%.
+
+Code: [`research/club_check.py`](https://github.com/AaravJuneja/whole-table/blob/f6ad641b88a63fdce6ac611bb42faa5ab08cb439/research/club_check.py) at commit `f6ad641`.
