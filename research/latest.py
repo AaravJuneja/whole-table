@@ -158,7 +158,7 @@ def collect(state, base, now):
     for page in PAGES:  # league phases come before knockout rounds, so their grounds are known by then
         kind, name, _ = PAGES[page]
         seen, kept = state['seen'].setdefault(page, {}), state['accepted'].setdefault(page, {})
-        if page not in texts and not kept:
+        if page not in texts and not kept and not seen:
             continue
         try:
             if page not in texts:
@@ -203,11 +203,11 @@ def fixture_lists(state):
     tag, kept = state['lists']
     body, tag, _ = live.download('fixtures.csv', tag)
     if body is not None:
-        kept = [*kept, [datetime.now(timezone.utc).isoformat(), live.keep(body)]]  # after reading the batches, so it's newer than all of them
+        kept = [*kept, [datetime.now(timezone.utc).isoformat(), live.keep(body)]]
     state['lists'] = tag, kept
     every = [(live.moment_of(batch['made']), batch['sources']['fixtures']) for batch in batches]
     every += [(datetime.fromisoformat(time), name) for time, name in kept]
-    return [live.fixtures((live.STORE / f'{name}.csv').read_bytes()) for _, name in sorted(every)]
+    return [live.fixtures((live.STORE / f'{name}.csv').read_bytes()) for name in [*(name for _, name in sorted(every)), kept[-1][1]]]  # the last one is what the source has now
 
 
 def assemble(base, state, matches):

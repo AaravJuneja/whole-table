@@ -150,8 +150,14 @@ class List(unittest.TestCase):
         with (mock.patch.object(latest.live, 'STORE', self.home), mock.patch.object(latest.live, 'load_batches', return_value=(batches, None)),
               mock.patch.object(latest.live, 'download', return_value=(lists['c'], 'new', '')), mock.patch.object(latest.live, 'keep', return_value='c')):
             found = latest.fixture_lists(self.state)
-        self.assertEqual([[match['date'] for match in listed] for listed in found], [['2027-01-02'], ['2027-01-30'], []])
+        self.assertEqual([[match['date'] for match in listed] for listed in found], [['2027-01-02'], ['2027-01-30'], [], []])
         self.assertEqual(self.state['lists'][0], 'new')
+        # A forecast can save the older list later. When ours hasn't changed, it's still the current one.
+        self.state['lists'] = 'tag', [['2026-12-28T12:00:00+00:00', 'b']]
+        batches[0]['sources']['fixtures'] = 'a'
+        with (mock.patch.object(latest.live, 'STORE', self.home), mock.patch.object(latest.live, 'load_batches', return_value=(batches, None)),
+              mock.patch.object(latest.live, 'download', return_value=(None, 'tag', ''))):
+            self.assertEqual(latest.fixture_lists(self.state)[-1][0]['date'], '2027-01-30')
 
     def test_new_matches_and_a_correction(self):
         self.confirmed['Primeira Liga'][PORTO_GIL] = '2026-12-20', (2, 2)
@@ -206,6 +212,8 @@ class List(unittest.TestCase):
             _, seen, look = self.collect(None)
             self.assertEqual((list(seen), len(look)), (['ENG:a ENG:b'], 1))
             self.assertEqual(self.collect(text)[0], accepted)
+            self.state['accepted']['EFL Cup'] = {}
+            self.assertEqual(self.collect(None)[1], {})
 
     def test_impossible_matches_stop_everything(self):
         for name, match in (('Primeira Liga', {'POR:gil ENG:a': ['2026-12-27', [0, 0], 'nominal', '']}),
