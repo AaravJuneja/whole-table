@@ -10,6 +10,7 @@ This is the full record of our plans, tests and results, roughly in date order. 
 | [Newer model: UEFA matches](#sealed-test-result-29-december-2026) | Passed |
 | [Newer model: simulations](#known-answer-simulations-counted-result-29-december-2026) | Passed on invented seasons |
 | [Newer model: extra simulations for 2025/26 and 2026/27](#extra-invented-seasons-second-result-29-december-2026) | Passed on the second set, after a fix. In the [first](#extra-invented-seasons-first-result-29-december-2026), three of 120 fits stopped with a numerical error |
+| [Review of the settings search](#review-of-the-settings-search-30-december-2026) | One search failed with the first revision. The final revision kept the decisions and coverage of the second set |
 | [Newer model: checks on each league's place](#the-three-real-seasons-result-of-29-december-2026) | Passed in 2024/25, 2025/26 and 2026/27 so far |
 | [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
 | [Clubs inside their own division: ranges and claims](#second-club-check-result-29-december-2026) | Passed on invented seasons |
@@ -3080,3 +3081,13 @@ The share is the expected share of points against the same opponents, with every
 - **The ranges are wider than in the provisional tables.** In 2025/26 the Premier League's runs from 62.9% to 76.2%, where the provisional one ran from 67.1% to 73.8%. One difference between the models is that the newer one allows for clubs from one country doing better or worse in UEFA matches than their league results suggest. We haven't measured how much of the widening comes from that. It leaves 20 clear verdicts of 36 instead of 24.
 - **Closest to a limit:** in 2026/27, without Ligue 1's most-linked club, Ligue 1 falls by 29 Elo, 3.00 times the expected size.
 - **What a pass doesn't show.** These checks test how steady the comparison is, and the simulations test whether it recovers answers it could know. Neither proves the order right. It stays "experimental" until live forecasts have been tested.
+
+### Review of the settings search, 30 December 2026
+
+The [first search fix](#change-before-the-second-set-of-extra-invented-seasons-29-december-2026) checks the slope when a Newton step lands but only checks curvature where the step starts. The first revision to address this (`1166fec`) replayed the settings search for the 120 invented seasons in the second set. Of those, 118 finished with the unchanged BFGS search, one finished with the revised backup search and one was refused. The rejected search, number 7 on the 2025/26 schedule (numbered from zero), moved just 0.0036 prior standard deviations in its most changed setting. The slope measured with a step of 0.05 dropped from 0.94 to less than 0.001, but the cost rose by about 0.00021. A smaller step measured a different slope there, and repeating the cost calculation at the stalled point varied by about 0.00006 with different warm starts.
+
+The [final change](https://github.com/AaravJuneja/whole-table/commit/ec5ae73d5a12dd6041fdc8d754b95631f033f2f3) keeps the slope limit of 0.5 and requires positive estimated curvature at the landing point. It rejects non-finite values and caps both the rise in cost (0.01) and the total move from the stalled point (0.25 prior standard deviations in any setting). Positive curvature here is a numerical check at the chosen step size.
+
+We reran the comparison for the only two invented seasons that used the backup search, numbers 7 and 30, with their original seeds. Both finished. The largest move from the stalled point was 0.013 prior standard deviations. The new settings differed from the original ones by at most 0.000014, and the largest change in a range end was 0.00003 percentage points. No share ahead moved by more than one run out of 19,968. Every pair verdict and every division and pair coverage decision stayed the same, so the checks that passed on the second set still pass in this comparison.
+
+The results above are the original judged runs at `7653580`. None of the three real seasons was refitted. We evaluated the slope and estimated curvature at their saved settings: the largest slopes were 0.137, 0.372 and 0.110 respectively, all below 0.5, and the estimated curvature was positive in every direction.
