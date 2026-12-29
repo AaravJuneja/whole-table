@@ -135,9 +135,28 @@ class KnownTests(unittest.TestCase):
         self.assertEqual(search.call_count, 4)
         np.testing.assert_allclose(finished, found, atol=.2)
         self.assertGreater(abs(finished - stalled.x).max(), .02)
-        with mock.patch.object(known, 'minimize', return_value=stalled), mock.patch.object(known, 'centered_gradient', lambda cost, x, step: 1 - x):
-            with self.assertRaises(np.linalg.LinAlgError):  # not at a minimum
-                known.settings(net, self.x)
+
+    def newton(self, cost, slope, start=0.):
+        """The finishing steps alone, on a function of the first setting. The others already sit at their minimum."""
+        stalled = mock.Mock(fun=1., x=np.array([start] + [0.] * 11), jac=np.full(12, .6))
+        solve = lambda net, x, state: (None, None, .5 * x @ x - cost(x[0]) - .5 * x[1:] @ x[1:])
+        gradient = lambda _, x, step: np.concatenate([[slope(x[0])], x[1:]])
+        with mock.patch.multiple(known, minimize=mock.Mock(return_value=stalled), conditional=solve, centered_gradient=gradient):
+            return known.settings(None, np.zeros(12))[0]
+
+    def test_finishing_steps_only_accept_a_minimum(self):
+        self.assertAlmostEqual(self.newton(lambda x: 5 * (x - 1)**2, lambda x: 10 * (x - 1)), 1)
+        with self.assertRaises(np.linalg.LinAlgError):  # curves downwards where the search stalled
+            self.newton(lambda x: -(x - 1)**2, lambda x: -2 * (x - 1))
+        with self.assertRaises(np.linalg.LinAlgError):  # a step from a valley to the top of a hill
+            self.newton(lambda x: 0 if x < .5 else -1 - (x - 1)**2, lambda x: x - 1 if x < .5 else -2 * (x - 1))
+        with self.assertRaises(ArithmeticError):  # a step to another valley with a worse fit
+            self.newton(lambda x: 0 if x < .5 else 3, lambda x: x - 1)
+        steep = lambda x: x**2 / 2 + .075 * x**4, lambda x: x + .3 * x**3
+        found = self.newton(*steep, 3)  # the first two steps end where it is still too steep
+        self.assertLessEqual(steep[1](found), .5)
+        with self.assertRaises(ArithmeticError):  # four steps aren't enough
+            self.newton(*steep, 30)
 
     def test_settings_come_from_our_leagues_and_the_comparison_uses_what_was_learned(self):
         ours, seen = ('A1', 'B1'), {}
