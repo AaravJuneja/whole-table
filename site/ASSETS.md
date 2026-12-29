@@ -14,6 +14,8 @@ The display type and letter outlines use [Barlow Condensed Black](https://github
 
 The lettering on `public/art/club-world.svg` uses [Archivo](https://github.com/google/fonts/tree/main/ofl/archivo) ([licence](public/fonts/archivo.txt)). The club pages use a local variable subset for headings and names. `ClubOrbit.astro` prints one name per division on the ring. Keep `public/art/club-orbit.css` external for the same reason as `motion.css`. Its starting layout shows the globe, both links and a shortcut to the index without scroll timelines.
 
+The Archivo subset includes printable Basic Latin, Latin-1 and Latin Extended-A. To update it, use the upright `Archivo[wdth,wght].ttf` from the linked source. From `site/`, run `pyftsubset 'Archivo[wdth,wght].ttf' --unicodes=U+0020-007E,U+00A0-017F --layout-features='*' --flavor=woff2 --output-file=public/fonts/archivo.woff2`, adding any characters needed for new club names. `optimize.py` only rebuilds fonts kept in `originals/`.
+
 `src/shirts.json` maps club IDs to a body colour, trim and pattern in `src/shirts.css`. These are original, simplified illustrations of 2026/27 home colours. Some references were provisional. Check the colours each season, including promoted clubs. Missing entries get a white shirt with purple trim. The season export supplies all the names and determines which clubs appear.
 
 ## Loading

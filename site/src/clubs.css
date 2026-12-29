@@ -20,7 +20,11 @@
 .groups .division:not(:target),.division:target~.letter { display:none }
 .division .jumps { margin-bottom:30px }
 .roster { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:32px 12px }
-.roster a { color:inherit; text-align:center; text-decoration:none; font:720 clamp(18px,1.55vw,24px)/1.08 Archivo,sans-serif; font-stretch:90%; letter-spacing:-.045em; padding:10px 0 }
+.roster a {
+  color:inherit; text-align:center; text-decoration:none; letter-spacing:-.045em; padding:10px 0;
+  /* Keep font-stretch out of the shorthand so browsers keep the compiled rule. */
+  font-family:Archivo,sans-serif; font-weight:720; font-size:clamp(18px,1.55vw,24px); line-height:1.08; font-stretch:90%;
+}
 .roster a:hover { text-decoration:underline }
 .roster small { display:block; font:14px/1.3 DM,sans-serif; margin-top:6px; letter-spacing:-.01em }
 .roster .shirt { width:min(60%,118px); margin:0 auto 19px; rotate:-8deg }

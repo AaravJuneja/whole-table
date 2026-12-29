@@ -3,8 +3,11 @@ import { leagues } from './clubs';
 import ClubShirt from './ClubShirt.astro';
 
 const clubs = leagues.flatMap(l => l.clubs);
-const home = clubs.find(c => c.id === 'eng-arsenal') ?? clubs[0];
-const away = clubs.find(c => c.id === 'eng-manchestercity') ?? clubs.find(c => c.id !== home.id)!;
+// Prefer short fallback names so they fit above the shortcut on phones.
+const byNameLength = clubs.toSorted((a, b) => a.name.length - b.name.length);
+const city = clubs.find(c => c.id === 'eng-manchestercity');
+const home = clubs.find(c => c.id === 'eng-arsenal') ?? byNameLength.find(c => c !== city)!;
+const away = city ?? byNameLength.find(c => c !== home)!;
 // Keep the lettering on the front half of the ring, even when the season changes.
 const names = leagues.map(({clubs}) => clubs.reduce((a, b) => a.name.length <= b.name.length ? a : b).name);
 ---

@@ -21,7 +21,7 @@ export function getStaticPaths() {
 }
 const props = Astro.props;
 const division = props.league?.division;
-const title = !props.league ? 'Compare clubs' : props.b ? `${props.a.name} versus ${props.b.name}` : props.a.name;
+const title = !props.league ? 'Club index' : props.b ? `${props.a.name} versus ${props.b.name}` : props.a.name;
 const {season} = ratings!;
 const asOf = props.league?.matrix.asOf ?? ratings!.asOf;
 ---
@@ -33,7 +33,7 @@ const asOf = props.league?.matrix.asOf ?? ratings!.asOf;
         {division && <><a href="/clubs/#clubs">All clubs</a><a href={`${seasons[0].base}/leagues/${division.id}/#final`}>{division.name}</a></>}
         <span>{season}</span>
       </nav>
-      <span>Experimental · Estimates use matches to {date(asOf)}</span>
+      <span>Experimental · {division ? 'Estimates use matches to' : 'Latest match cutoff:'} {date(asOf)}</span>
     </div>
     {props.league ? props.b ? <ClubMatch league={props.league} a={props.a} b={props.b} /> : <ClubProfile league={props.league} club={props.a} /> : <ClubIndex />}
     {!isExample && <p class="note">These estimates are experimental. Our match chances passed a one-time test on past matches, and their <a href="/predictions/#test">live test</a> counts matches from 1 January 2027. We’ve only checked the strength ranges on <a href="/method/#clubs">invented results</a>.</p>}
