@@ -135,11 +135,22 @@ def settings(net, start=None, curvature=None, *, fast=False):
         state, _, value = solve(net, x, state)
         return .5 * x @ x - value
 
+    def slope(x):
+        return centered_gradient(cost, x, step=.05)
+
     for _ in range(4):
         options = {'gtol': .2, 'maxiter': 18} | ({} if curvature is None else {'hess_inv0': curvature})
-        found = minimize(cost, x, jac=lambda v: centered_gradient(cost, v, step=.05), method='BFGS', options=options)
+        found = minimize(cost, x, jac=slope, method='BFGS', options=options)
         x = found.x
         if np.isfinite(found.fun) and abs(found.jac).max() <= .5:
+            return x
+    # Where one setting is far more sensitive than the rest, the line search can stall just short of the rule.
+    # Newton steps on the same slope finish the job, under the same rule.
+    for _ in range(4):
+        bend = np.array([slope(x + d) - slope(x - d) for d in .01 * np.eye(len(x))]) / .02
+        root = np.linalg.cholesky((bend + bend.T) / 2)
+        x = x - np.linalg.solve(root.T, np.linalg.solve(root, slope(x)))
+        if np.isfinite(cost(x)) and abs(slope(x)).max() <= .5:
             return x
     raise ArithmeticError('Fit failed the gradient check')
 

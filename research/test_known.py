@@ -126,6 +126,19 @@ class KnownTests(unittest.TestCase):
         shifted = known.verdict(near, near + [1, 0])['share'][:, 0]
         self.assertTrue(shifted[0] < 0 and shifted[1] > 1)
 
+    def test_a_stalled_search_still_reaches_the_same_settings(self):
+        net = known.Domestic([(known.own(f, OURS), g, s) for f, g, s in self.rows if f.competition in OURS], [], known.members(self.rows), 2003, TIERS, 'clue')
+        found = known.settings(net, self.x)
+        stalled = mock.Mock(fun=1., x=found + .1, jac=np.full(12, .6))
+        with mock.patch.object(known, 'minimize', return_value=stalled) as search:
+            finished = known.settings(net, self.x)
+        self.assertEqual(search.call_count, 4)
+        np.testing.assert_allclose(finished, found, atol=.2)
+        self.assertGreater(abs(finished - stalled.x).max(), .02)
+        with mock.patch.object(known, 'minimize', return_value=stalled), mock.patch.object(known, 'centered_gradient', lambda cost, x, step: 1 - x):
+            with self.assertRaises(np.linalg.LinAlgError):  # not at a minimum
+                known.settings(net, self.x)
+
     def test_settings_come_from_our_leagues_and_the_comparison_uses_what_was_learned(self):
         ours, seen = ('A1', 'B1'), {}
         def settings(net, start, curvature, *, fast):
