@@ -34,7 +34,7 @@ class SavedFits(unittest.TestCase):
         engine = mock.patch.object(season, 'engine', side_effect=lambda commit: 'other' if commit == 'changed' else 'model')
         engine.start()
         self.addCleanup(engine.stop)
-        season.check_identity(2025, identity, self.fit, self.matches, self.results, self.membership, self.network, self.chosen)
+        season.check_identity(2025, season.SEASONS[2025].manifest, identity, self.fit, self.matches, self.results, self.membership, self.network, self.chosen)
 
     def test_the_planned_fit_is_accepted(self):
         self.check(self.identity)

@@ -7,16 +7,19 @@ import { asSeason, checkAddresses, load, loadPredictions, loadProvisional, loadS
 import { example, examplePredictions } from './example.ts';
 import { covers } from './src/posters.ts';
 
-const [kind, file, forecasts, ...extra] = process.argv.slice(2);
+const [kind, file, forecasts, update, ...extra] = process.argv.slice(2);
 if (kind === 'release' || kind === 'findings') rmSync('dist', {force: true, recursive: true});
 if (extra.length || (forecasts && kind !== 'findings') || !(((kind === 'release' || kind === 'findings') && file) || (kind === 'example' && !file))) {
-  throw new Error('Use bun run build, bun run release <export.json> or bun run findings <findings.json> [predictions.json]');
+  throw new Error('Use bun run build, bun run release <export.json> or bun run findings <findings.json> [predictions.json [season-2026.json]]');
 }
 const input = file ? JSON.parse(readFileSync(file, 'utf8')) : example();
 const data = load(input, kind);
 const local = (name: string) => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
-const seasons = checkAddresses(kind === 'findings'
-  ? [loadSeason(local('season-2026.json'), data, '/2026-27'), loadSeason(local('season-2025.json'), data),
+// The hourly job passes a newer table for the season being played.
+const current = kind === 'findings' ? loadSeason(update ? JSON.parse(readFileSync(update, 'utf8')) : local('season-2026.json'), data, '/2026-27') : null;
+if (current && current.cutoff < local('season-2026.json').cutoff) throw new Error('The updated table is older than the published one');
+const seasons = checkAddresses(current
+  ? [current, loadSeason(local('season-2025.json'), data),
     asSeason(data, loadProvisional(local('provisional.json'), data), '/2024-25')]
   : [asSeason(data, null, '')]);
 const predictions = kind === 'example' ? loadPredictions(examplePredictions(), data)

@@ -45,7 +45,7 @@ def names(source):
 
 
 def read_page(text, clubs):
-    """Scores by (home, away), and the records in a table kept by hand if the page has one."""
+    """Scores by (home, away), and what editors typed into the table: points deductions, and on some pages every record."""
     text = re.sub(r'<!--.*?-->|<ref[^>]*/>|<ref.*?</ref>', '', text, flags=re.S)
     scores, table = {}, defaultdict(dict)
     # A page can use different short codes in its table and its results, so read each block with its own names.
@@ -66,8 +66,8 @@ def read_page(text, clubs):
                 pair = key(home), key(away)
                 if pair[0] == pair[1] or scores.setdefault(pair, score := tuple(map(int, found[0]))) != score:
                     raise ValueError(f'Impossible or conflicting result for {home} v {away}')
-        for field, code, value in re.findall(r'\|\s*(win|draw|loss|gf|ga)_([^_\s=|]+)\s*=\s*(\d+)', block):
-            table[key(code)][field] = int(value)
+        for field, code, value in re.findall(r'\|\s*(win|draw|loss|gf|ga|adjust_points)_([^_\s=|]+)\s*=\s*([-−]?\d+)', block):
+            table[key(code)][field] = int(value.replace('−', '-'))
     return scores, dict(table)
 
 
@@ -84,12 +84,12 @@ def read_boxes(text, clubs, outsiders=False):
                 fields.setdefault(name, value.strip())
         links = [re.search(r'\[\[(?!File:|Image:)([^\]|#]+)', fields.get(side, '')) for side in ('team1', 'team2')]
         found = [link and link[1].strip().replace('_', ' ') for link in links]
+        score = SCORE.search(fields.get('score', ''))
         if not all(name in clubs for name in found):
-            if outsiders:
+            if outsiders or not score:  # someone we don't rank, or a tie still to be decided
                 continue
             raise ValueError(f'Unknown club on Wikipedia: {found}')
         heading = re.findall(r'^=+\s*(.*?)\s*=+\s*$', text[:start.start()], flags=re.M)
-        score = SCORE.search(fields.get('score', ''))
         box = Box(day_of(fields.get('date', '')), score and tuple(map(int, score.groups())),
                   bool(fields.get('aet')) or 'a.e.t' in fields.get('score', ''), plain(fields.get('stadium', '')), heading[-1] if heading else '')
         pair = tuple(clubs[name] for name in found)

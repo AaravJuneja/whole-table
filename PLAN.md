@@ -7,17 +7,17 @@
 - **Rankings:** nine European divisions in 2024/25, 2025/26 and 2026/27 so far. All three are provisional, because the model behind them [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026).
 - **Match forecasts:** the [signed record](https://github.com/AaravJuneja/whole-table/tree/forecasts) covers a test of 22 divisions and starts with 15 matches from two of them. The site shows forecasts only for the nine divisions we rank, when there are any.
 - **The newer league model:** it [passed its one-time test](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 UEFA matches.
+- **2026/27 after matches:** [new scores](DATA.md#sources-of-the-provisional-table-for-202627-so-far) go into the table soon after they're played, and the league checks rerun overnight.
 
 ## Next
 
 We publish after each step.
 
-1. **Update 2026/27 after matches.** Add confirmed results soon after they're played, instead of refitting by hand.
-2. **Finish the better ranking.** Run the [500 simulations](EXPERIMENTS.md#known-answer-simulations), which test the method on invented results where we know the right answer. Then publish the limits for the [checks on each league's place](EXPERIMENTS.md#before-a-league-is-placed), and only after that fit the new ranking. If any part fails, the provisional tables stay and we publish the failure.
-3. **Club pages and club against club,** starting with clubs in the same division.
-4. **Older seasons,** working back from 2023/24 as far as the checked data goes. We aim to reach 2004/05 first.
-5. **More leagues,** in Europe first. A worldwide ranking is a separate question, because so few matches link the continents.
-6. **A last design pass and a write-up.**
+1. **Finish the better ranking.** Run the [500 simulations](EXPERIMENTS.md#known-answer-simulations), which test the method on invented results where we know the right answer. Then publish the limits for the [checks on each league's place](EXPERIMENTS.md#before-a-league-is-placed), and only after that fit the new ranking. If any part fails, the provisional tables stay and we publish the failure.
+2. **Club pages and club against club,** starting with clubs in the same division.
+3. **Older seasons,** working back from 2023/24 as far as the checked data goes. We aim to reach 2004/05 first.
+4. **More leagues,** in Europe first. A worldwide ranking is a separate question, because so few matches link the continents.
+5. **A last design pass and a write-up.**
 
 The live forecasts face [one decision](EXPERIMENTS.md#forecasts-before-kickoff-rule-of-28-december-2026), on the first 8,000 matches that count across the 22 divisions from 1 January 2027, including any we fail to forecast. We expect it between January and April 2028. The "experimental" label stays at least until they pass.
 
