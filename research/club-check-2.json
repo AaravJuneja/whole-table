@@ -1,0 +1,905 @@
+{
+ "inputs": "ce714c24a6f7ec63562db40cb0068e118c06cc52e982bb7c26d9ce2b47784f11",
+ "seasons": [
+  {
+   "number": 0,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 168,
+   "claims": 1131,
+   "wrong": 11
+  },
+  {
+   "number": 1,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 155,
+   "placed": 169,
+   "claims": 323,
+   "wrong": 3
+  },
+  {
+   "number": 2,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 175,
+   "claims": 1150,
+   "wrong": 4
+  },
+  {
+   "number": 3,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 158,
+   "placed": 169,
+   "claims": 822,
+   "wrong": 4
+  },
+  {
+   "number": 4,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 159,
+   "placed": 166,
+   "claims": 668,
+   "wrong": 11
+  },
+  {
+   "number": 5,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 158,
+   "placed": 169,
+   "claims": 1300,
+   "wrong": 8
+  },
+  {
+   "number": 6,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 162,
+   "placed": 168,
+   "claims": 1064,
+   "wrong": 10
+  },
+  {
+   "number": 7,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 166,
+   "placed": 172,
+   "claims": 884,
+   "wrong": 4
+  },
+  {
+   "number": 8,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 158,
+   "placed": 167,
+   "claims": 799,
+   "wrong": 5
+  },
+  {
+   "number": 9,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 168,
+   "claims": 1284,
+   "wrong": 5
+  },
+  {
+   "number": 10,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 169,
+   "claims": 782,
+   "wrong": 6
+  },
+  {
+   "number": 11,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 160,
+   "placed": 167,
+   "claims": 415,
+   "wrong": 7
+  },
+  {
+   "number": 12,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 158,
+   "placed": 172,
+   "claims": 980,
+   "wrong": 7
+  },
+  {
+   "number": 13,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 154,
+   "placed": 164,
+   "claims": 526,
+   "wrong": 4
+  },
+  {
+   "number": 14,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 152,
+   "placed": 171,
+   "claims": 1286,
+   "wrong": 6
+  },
+  {
+   "number": 15,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 155,
+   "placed": 168,
+   "claims": 1065,
+   "wrong": 3
+  },
+  {
+   "number": 16,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 164,
+   "placed": 173,
+   "claims": 1297,
+   "wrong": 2
+  },
+  {
+   "number": 17,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 169,
+   "claims": 804,
+   "wrong": 9
+  },
+  {
+   "number": 18,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 165,
+   "placed": 167,
+   "claims": 790,
+   "wrong": 6
+  },
+  {
+   "number": 19,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 162,
+   "placed": 170,
+   "claims": 1303,
+   "wrong": 8
+  },
+  {
+   "number": 20,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 157,
+   "placed": 176,
+   "claims": 1515,
+   "wrong": 1
+  },
+  {
+   "number": 21,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 171,
+   "claims": 697,
+   "wrong": 5
+  },
+  {
+   "number": 22,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 159,
+   "placed": 165,
+   "claims": 980,
+   "wrong": 8
+  },
+  {
+   "number": 23,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 171,
+   "claims": 694,
+   "wrong": 10
+  },
+  {
+   "number": 24,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 158,
+   "placed": 171,
+   "claims": 569,
+   "wrong": 2
+  },
+  {
+   "number": 25,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 162,
+   "placed": 165,
+   "claims": 450,
+   "wrong": 6
+  },
+  {
+   "number": 26,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 160,
+   "placed": 167,
+   "claims": 620,
+   "wrong": 6
+  },
+  {
+   "number": 27,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 162,
+   "placed": 169,
+   "claims": 774,
+   "wrong": 1
+  },
+  {
+   "number": 28,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 157,
+   "placed": 170,
+   "claims": 847,
+   "wrong": 6
+  },
+  {
+   "number": 29,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 157,
+   "placed": 168,
+   "claims": 528,
+   "wrong": 5
+  },
+  {
+   "number": 30,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 172,
+   "claims": 850,
+   "wrong": 3
+  },
+  {
+   "number": 31,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 159,
+   "placed": 172,
+   "claims": 803,
+   "wrong": 3
+  },
+  {
+   "number": 32,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 160,
+   "placed": 167,
+   "claims": 778,
+   "wrong": 7
+  },
+  {
+   "number": 33,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 173,
+   "claims": 1035,
+   "wrong": 1
+  },
+  {
+   "number": 34,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 162,
+   "claims": 792,
+   "wrong": 10
+  },
+  {
+   "number": 35,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 158,
+   "placed": 164,
+   "claims": 503,
+   "wrong": 7
+  },
+  {
+   "number": 36,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 171,
+   "claims": 478,
+   "wrong": 3
+  },
+  {
+   "number": 37,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 169,
+   "claims": 616,
+   "wrong": 3
+  },
+  {
+   "number": 38,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 172,
+   "claims": 1353,
+   "wrong": 3
+  },
+  {
+   "number": 39,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 164,
+   "placed": 175,
+   "claims": 1369,
+   "wrong": 2
+  },
+  {
+   "number": 40,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 165,
+   "placed": 175,
+   "claims": 1073,
+   "wrong": 3
+  },
+  {
+   "number": 41,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 171,
+   "claims": 884,
+   "wrong": 6
+  },
+  {
+   "number": 42,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 165,
+   "claims": 460,
+   "wrong": 4
+  },
+  {
+   "number": 43,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 151,
+   "placed": 163,
+   "claims": 393,
+   "wrong": 6
+  },
+  {
+   "number": 44,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 171,
+   "placed": 174,
+   "claims": 742,
+   "wrong": 4
+  },
+  {
+   "number": 45,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 163,
+   "claims": 769,
+   "wrong": 13
+  },
+  {
+   "number": 46,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 165,
+   "placed": 174,
+   "claims": 705,
+   "wrong": 4
+  },
+  {
+   "number": 47,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 164,
+   "placed": 165,
+   "claims": 529,
+   "wrong": 7
+  },
+  {
+   "number": 48,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 155,
+   "placed": 168,
+   "claims": 689,
+   "wrong": 8
+  },
+  {
+   "number": 49,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 170,
+   "claims": 742,
+   "wrong": 13
+  },
+  {
+   "number": 50,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 156,
+   "placed": 174,
+   "claims": 1196,
+   "wrong": 2
+  },
+  {
+   "number": 51,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 162,
+   "placed": 172,
+   "claims": 790,
+   "wrong": 3
+  },
+  {
+   "number": 52,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 164,
+   "placed": 172,
+   "claims": 587,
+   "wrong": 2
+  },
+  {
+   "number": 53,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 166,
+   "placed": 174,
+   "claims": 656,
+   "wrong": 2
+  },
+  {
+   "number": 54,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 168,
+   "placed": 172,
+   "claims": 917,
+   "wrong": 6
+  },
+  {
+   "number": 55,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 153,
+   "placed": 167,
+   "claims": 941,
+   "wrong": 5
+  },
+  {
+   "number": 56,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 171,
+   "claims": 1088,
+   "wrong": 2
+  },
+  {
+   "number": 57,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 172,
+   "claims": 1279,
+   "wrong": 6
+  },
+  {
+   "number": 58,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 153,
+   "placed": 167,
+   "claims": 545,
+   "wrong": 14
+  },
+  {
+   "number": 59,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 162,
+   "placed": 164,
+   "claims": 577,
+   "wrong": 10
+  },
+  {
+   "number": 60,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 167,
+   "placed": 172,
+   "claims": 637,
+   "wrong": 10
+  },
+  {
+   "number": 61,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 173,
+   "claims": 1114,
+   "wrong": 2
+  },
+  {
+   "number": 62,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 165,
+   "placed": 171,
+   "claims": 1059,
+   "wrong": 5
+  },
+  {
+   "number": 63,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 164,
+   "placed": 172,
+   "claims": 1158,
+   "wrong": 4
+  },
+  {
+   "number": 64,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 168,
+   "claims": 670,
+   "wrong": 7
+  },
+  {
+   "number": 65,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 164,
+   "placed": 169,
+   "claims": 1126,
+   "wrong": 9
+  },
+  {
+   "number": 66,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 162,
+   "placed": 173,
+   "claims": 1347,
+   "wrong": 1
+  },
+  {
+   "number": 67,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 160,
+   "placed": 169,
+   "claims": 1178,
+   "wrong": 8
+  },
+  {
+   "number": 68,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 162,
+   "placed": 168,
+   "claims": 1093,
+   "wrong": 5
+  },
+  {
+   "number": 69,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 160,
+   "placed": 168,
+   "claims": 847,
+   "wrong": 10
+  },
+  {
+   "number": 70,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 157,
+   "placed": 173,
+   "claims": 1030,
+   "wrong": 5
+  },
+  {
+   "number": 71,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 155,
+   "placed": 174,
+   "claims": 1293,
+   "wrong": 3
+  },
+  {
+   "number": 72,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 169,
+   "placed": 172,
+   "claims": 156,
+   "wrong": 2
+  },
+  {
+   "number": 73,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 160,
+   "placed": 171,
+   "claims": 626,
+   "wrong": 4
+  },
+  {
+   "number": 74,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 160,
+   "placed": 169,
+   "claims": 1184,
+   "wrong": 5
+  },
+  {
+   "number": 75,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 168,
+   "claims": 909,
+   "wrong": 5
+  },
+  {
+   "number": 76,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 169,
+   "claims": 616,
+   "wrong": 8
+  },
+  {
+   "number": 77,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 168,
+   "claims": 695,
+   "wrong": 9
+  },
+  {
+   "number": 78,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 173,
+   "claims": 256,
+   "wrong": 4
+  },
+  {
+   "number": 79,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 162,
+   "placed": 166,
+   "claims": 1050,
+   "wrong": 12
+  },
+  {
+   "number": 80,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 159,
+   "placed": 170,
+   "claims": 994,
+   "wrong": 6
+  },
+  {
+   "number": 81,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 161,
+   "placed": 173,
+   "claims": 1077,
+   "wrong": 3
+  },
+  {
+   "number": 82,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 159,
+   "placed": 169,
+   "claims": 661,
+   "wrong": 5
+  },
+  {
+   "number": 83,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 159,
+   "placed": 172,
+   "claims": 329,
+   "wrong": 2
+  },
+  {
+   "number": 84,
+   "moved": false,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 153,
+   "placed": 171,
+   "claims": 1313,
+   "wrong": 4
+  },
+  {
+   "number": 85,
+   "moved": true,
+   "day": "2026-09-01",
+   "clubs": 178,
+   "covered": 162,
+   "placed": 170,
+   "claims": 353,
+   "wrong": 2
+  },
+  {
+   "number": 86,
+   "moved": false,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 154,
+   "placed": 168,
+   "claims": 797,
+   "wrong": 7
+  },
+  {
+   "number": 87,
+   "moved": true,
+   "day": "2026-12-29",
+   "clubs": 178,
+   "covered": 163,
+   "placed": 171,
+   "claims": 696,
+   "wrong": 3
+  },
+  {
+   "number": 88,
+   "moved": false,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 159,
+   "placed": 170,
+   "claims": 835,
+   "wrong": 6
+  },
+  {
+   "number": 89,
+   "moved": true,
+   "day": "2027-01-02",
+   "clubs": 178,
+   "covered": 158,
+   "placed": 164,
+   "claims": 976,
+   "wrong": 9
+  }
+ ]
+}

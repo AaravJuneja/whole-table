@@ -10,6 +10,7 @@
 - **Reading the chart.** Keep the scale visible as the rows scroll. The index zooms in around 50% to fit the widest interval. Placed profiles use 0% to 100% for both group and club estimates. A domestic profile centres on its own median in percentage points. Every mark has a written value and range.
 - **Navigation.** The opening links directly to the content. On league pages readers can jump to comparisons, evidence and standings. Returning to all divisions highlights the division they came from. On phones, the final table puts club and points above the match record. Only the observed standings show numbered rows.
 - **Versus.** Each pair has one address. Open either scarf to change that league. The verdict comes from the pair status. The gap compares expected points shares against the same opponents. Keep actual meetings separate. The matrix counts each match in both leagues’ rows, once in the total.
+- **Clubs.** Two table football players on their rods stand for the two clubs, so the pages need no crests or real kits. Blue is always the club on the left, orange the one on the right, whoever plays at home. Compare clubs only inside one division. Scarves stay with leagues.
 
 The example build uses invented figures. The live site shows [provisional rankings](EXPERIMENTS.md#provisional-ranking-27-december-2026). Figures from ClubElo in the earlier research sketches are labelled as references.
 

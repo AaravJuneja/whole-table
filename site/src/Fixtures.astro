@@ -1,7 +1,7 @@
 ---
 import { data } from './data';
 import type { Predictions } from './export';
-import { date } from './format';
+import { date, percentages } from './format';
 
 interface Props { matches: Predictions['matches']; played?: boolean }
 const { matches, played } = Astro.props;
@@ -10,15 +10,6 @@ if (played) days.reverse();
 const weekday = new Intl.DateTimeFormat('en-GB', {weekday:'long', timeZone:'UTC'});
 const labels = ['Home win', 'Draw', 'Away win'];
 
-// Give the leftover points to the largest remainders, in home, draw, away order for ties.
-function percentages(chances: number[]) {
-  const exact = chances.map(p => p * 100);
-  const whole = exact.map(Math.floor);
-  const remaining = 100 - whole.reduce((sum, n) => sum + n, 0);
-  const order = exact.map((n, i) => ({i, remainder:n - whole[i]})).sort((a, b) => b.remainder - a.remainder);
-  for (const {i} of order.slice(0, remaining)) whole[i]++;
-  return whole;
-}
 ---
 <div class="fixtures">
   {days.map(([day, list]) => <section>

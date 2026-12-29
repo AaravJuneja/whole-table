@@ -1,0 +1,51 @@
+---
+import Layout from '../../Layout.astro';
+import ClubProfile from '../../ClubProfile.astro';
+import ClubMatch from '../../ClubMatch.astro';
+import { leagues, type League, type Club } from '../../clubs';
+import { isExample, ratings, seasons } from '../../data';
+import { date } from '../../format';
+import '../../clubs.css';
+
+type Props = {league?: never} | {league: League; a: Club; b?: Club};
+export function getStaticPaths() {
+  if (!ratings) return [];
+  const paths: {params:{pair?: string}; props: Props}[] = [{params:{pair:undefined}, props:{}}];
+  for (const league of leagues) for (const a of league.clubs) {
+    paths.push({params:{pair:a.id}, props:{league, a}});
+    for (const b of league.clubs) if (a.id < b.id) paths.push({params:{pair:`${a.id}/${b.id}`}, props:{league, a, b}});
+  }
+  return paths;
+}
+const props = Astro.props;
+const division = props.league?.division;
+const title = !props.league ? 'Compare clubs' : props.b ? `${props.a.name} versus ${props.b.name}` : props.a.name;
+const {season} = ratings!;
+const asOf = props.league?.matrix.asOf ?? ratings!.asOf;
+---
+<Layout cover="clubs" title={`${title} · ${season}`}>
+  <div class="club-page">
+    <div class="byline">
+      <nav aria-label="Clubs">
+        {division && <><a href="/clubs/">All clubs</a><a href={`${seasons[0].base}/leagues/${division.id}/#final`}>{division.name}</a></>}
+        <span>{season}</span>
+      </nav>
+      <span>Experimental · Estimates use matches to {date(asOf)}</span>
+    </div>
+    {props.league ? props.b ? <ClubMatch league={props.league} a={props.a} b={props.b} /> : <ClubProfile league={props.league} club={props.a} /> : <>
+      <div class="cover-line">
+        <div><h1>Compare clubs</h1>
+          <p>Pick a club to see its strength and record. Then choose an opponent from the same division to compare their chances at both grounds.</p>
+        </div>
+        <div class="pitch" aria-hidden="true"><i></i><i></i></div>
+      </div>
+      <nav class="jumps" aria-label="Jump to a division">{leagues.map(({division:d}) => <a href={`#${d.id}`}>{d.name}</a>)}</nav>
+      {leagues.map(({division:d, clubs}) => <section class="block" id={d.id}>
+        <h2>{d.name}</h2>
+        <div class="club-list">{clubs.map(c => <a href={`/clubs/${c.id}/`}>{c.name}</a>)}</div>
+        <a class="back" href={`${seasons[0].base}/leagues/${d.id}/#final`}>See the {d.name} table</a>
+      </section>)}
+    </>}
+    {!isExample && <p class="note">These estimates are experimental. Our match chances passed a one-time test on past matches, and their <a href="/predictions/#test">live test</a> counts matches from 1 January 2027. We’ve only checked the strength ranges on <a href="/method/#clubs">invented results</a>.</p>}
+  </div>
+</Layout>

@@ -10,6 +10,8 @@ Spin doctor uses the rings and ball from `orbit.html`. The hook of the question 
 
 The display type and letter outlines use [Barlow Condensed Black](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) ([licence](public/fonts/barlowcondensed.txt)). The text and navigation use [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) Regular and Bold ([licence](public/fonts/dmsans.txt)). Both are served locally under the SIL Open Font License 1.1.
 
+The club pages draw their pitch in `src/clubs.css`. The two table football players, `public/art/striker.svg` and `keeper.svg`, are original to Whole Table and shared by every page.
+
 ## Loading
 
 `originals/` holds the full images and fonts, and `scarves.py` draws the division scarves. `uv run optimize.py` turns them into the small files in `public/`. The fonts only hold plain English characters and the ones in `characters.txt`. If a page needs another, the build stops and tells you to add it. Browsers keep those for a year. `build.ts` adds a version to every link, including links inside the artwork and stylesheets, so you can change any file and keep its name.
