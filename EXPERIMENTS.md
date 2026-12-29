@@ -2882,3 +2882,13 @@ So the club pages show ranges, places and which of two clubs is stronger. This r
 One sentence in the first result went too far: the saved counts don't show how far apart the clubs in our claims were.
 
 Every season's counts are in [`research/club-check-2.json`](https://github.com/AaravJuneja/whole-table/blob/4758fa15ca57057006d9cff6c58fac7bfac2a8df/research/club-check-2.json).
+
+#### Known-answer simulations, how they run, 29 December 2026
+
+*Written before the fourth pilot.* The method, the worlds and the limits stay as published above. This adds how the program solves them.
+
+- **Solver:** each world runs with CHOLMOD first, which gave the same answers as SciPy to about 10 decimal places in six paired pilot worlds, 11 times faster. If it stops with a numerical error, the whole world runs again with SciPy from the same random numbers, and that result counts. A world fails only if SciPy fails too. We publish how many worlds needed SciPy, and why. Any other error stops the program without saving that world.
+- **What the hash covers:** the commit, the input, the seed, the numbers of worlds, and the versions of Python, NumPy, SciPy, scikit-sparse, SuiteSparse, the C compiler and every linear algebra library, each with one thread. `run` needs all of them unchanged. A stopped run can only continue once the original versions are back. `judge` needs the same commit, but works after a system update.
+- **Stronger clubs in Europe:** scenario 2 picks them by how many UEFA matches each club plays over the whole schedule, with some randomness. That can include seasons before or after the one in question.
+
+**Fourth pilot.** 20, 20 and 4 worlds with seed 2026122804, from commit `f647743`. Its plan has the hash `41df71f60ed4c2920275f61df3f4d503a524cfc351d7d62691add2cd09000b62`. Pilot worlds never count. Seven of its worlds have already run while we built and reviewed the program, two or three for each scenario, and nobody changed the method after seeing them.
