@@ -1,0 +1,27 @@
+---
+import { leagues } from './clubs';
+import ClubShirt from './ClubShirt.astro';
+
+const clubs = leagues.flatMap(l => l.clubs);
+// Prefer short fallback names so they fit above the shortcut on phones.
+const byNameLength = clubs.toSorted((a, b) => a.name.length - b.name.length);
+const city = clubs.find(c => c.id === 'eng-manchestercity');
+const home = clubs.find(c => c.id === 'eng-arsenal') ?? byNameLength.find(c => c !== city)!;
+const away = city ?? byNameLength.find(c => c !== home)!;
+// Keep the lettering on the front half of the ring, even when the season changes.
+const names = leagues.map(({clubs}) => clubs.reduce((a, b) => a.name.length <= b.name.length ? a : b).name);
+---
+<div class="club-orbit">
+  <div class="orbit-stage">
+    <a class="orbit-skip" href="#clubs">All {clubs.length} clubs <span aria-hidden="true">↓</span></a>
+    <div class="planet" aria-hidden="true">
+      <svg class="ring" viewBox="0 0 1600 550"><path d="M44 275 C44 -37 1556 -37 1556 275" /></svg>
+      <img width="1000" height="1000" src="/art/club-world.svg" alt="" />
+      <svg class="ring front" viewBox="0 0 1600 550">
+        <path id="equator" d="M44 275 C44 587 1556 587 1556 275" />
+        <text dy="16" text-anchor="middle"><textPath href="#equator" startOffset="50%" textLength="1540" lengthAdjust="spacingAndGlyphs">{names.join('  ·  ')}</textPath></text>
+      </svg>
+    </div>
+    { [home, away].map(c => <a class="satellite" href={`/clubs/${c.id}/`}><ClubShirt id={c.id} /><b>{c.name}</b></a>) }
+  </div>
+</div>

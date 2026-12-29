@@ -18,6 +18,17 @@ test('nested rules are found', () => {
   expect(nested('@media print { .a { color:red } .b { color:blue } }')).toBeUndefined();
 });
 
-for (const file of ['src/site.css', 'src/clubs.css', ...readdirSync('public/art').filter(f => f.endsWith('.css')).map(f => `public/art/${f}`)]) {
+for (const file of ['src/site.css', 'src/clubs.css', 'src/shirts.css', ...readdirSync('public/art').filter(f => f.endsWith('.css')).map(f => `public/art/${f}`)]) {
   test(`${file} has no nested rules`, () => expect(nested(readFileSync(file, 'utf8'))).toBeUndefined());
 }
+
+test('each home shirt has a body, trim and pattern in the stylesheet', () => {
+  const shirts = JSON.parse(readFileSync('src/shirts.json', 'utf8'));
+  const css = readFileSync('src/shirts.css', 'utf8');
+  for (const [id, colours] of Object.entries(shirts)) {
+    expect(colours, id).toHaveLength(3);
+    for (const [i, part] of ['body', 'trim', 'cut'].entries()) {
+      expect(css, id).toContain(`[data-${part}=${colours[i]}]`);
+    }
+  }
+});

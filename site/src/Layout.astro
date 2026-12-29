@@ -15,6 +15,7 @@ const artwork = cover === 'clubs' ? '' : await files[`./art/${cover}.html`]();
 const sheet = (name: string) => `/art/${name}.css`;
 const ball = '/art/leather-96.webp';
 const path = Astro.url.pathname;
+const clubIndex = cover === 'clubs' && path === '/clubs/';
 const film = cover !== 'clubs' && !full;
 const words = title.split(' ');
 const cues: Partial<Record<Cover, string>> = {bend: isFindings ? 'See the ranking' : 'Compare leagues',
@@ -40,19 +41,20 @@ const period = Astro.props.season ? season.label : cover === 'arch' && !isFindin
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content={colour(ground)} />
+    <meta name="theme-color" content={cover === 'clubs' ? '#d5ff57' : colour(ground)} />
     <meta name="robots" content="noindex" />
     {!isExample && <link rel="canonical" href={new URL(path, Astro.site)} />}
     <title>{isExample ? 'Example: ' : ''}{pageTitle}{other && ` ${season.label}`} | Whole Table</title>
     <link rel="icon" href={ball} type="image/webp" />
-    <link rel="preload" href="/fonts/barlowcondensed0.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={cover === 'clubs' ? '/fonts/archivo.woff2' : '/fonts/barlowcondensed0.woff2'} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/dmsans0.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/dmsans1.woff2" as="font" type="font/woff2" crossorigin />
     {cover !== 'clubs' && <link rel="stylesheet" href={sheet(cover)} />}
     {film && <link rel="stylesheet" href={sheet('motion')} />}
+    {clubIndex && <link rel="stylesheet" href={sheet('club-orbit')} />}
   </head>
-  <body data-cover={film ? cover : undefined} data-strip={strip}>
-    <a class="skip" href={film ? '#reading' : '#content'}>Skip to content</a>
+  <body data-cover={film || cover === 'clubs' ? cover : undefined} data-strip={strip}>
+    <a class="skip" href={clubIndex ? '#clubs' : film ? '#reading' : '#content'}>Skip to content</a>
     {isExample && <div class="warning">Example only. All leagues, clubs and figures are invented.</div>}
     <header>
       <div class="wrap bar">

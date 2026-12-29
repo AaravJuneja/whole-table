@@ -1,0 +1,34 @@
+---
+import { leagues } from './clubs';
+import { seasons } from './data';
+import ClubShirt from './ClubShirt.astro';
+
+const clubs = leagues.flatMap(({clubs, division}) => clubs.map(({id, name}) => ({id, name, division: division.name})));
+clubs.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+const letters = Object.groupBy(clubs, club => club.name.normalize('NFD')[0].toUpperCase());
+---
+<div class="directory">
+  <div class="finder">
+    <h1>Club index</h1>
+    <p>Pick a shirt to see the club’s strength and record. Then choose an opponent from the same division.</p>
+    <nav class="alphabet" aria-label="Clubs by first letter">
+      {Object.keys(letters).map(letter => <a href={`#letter-${letter}`}>{letter}</a>)}
+    </nav>
+    <details>
+      <summary>Browse by division</summary>
+      <nav aria-label="Divisions">{leagues.map(({division}) => <a href={`#${division.id}`}>{division.name}</a>)}</nav>
+    </details>
+  </div>
+  <div class="groups">
+    {leagues.map(({division, clubs}) => <section class="division" id={division.id}>
+      <h2>{division.name}</h2>
+      <nav class="jumps"><a href="#clubs">All clubs</a><a href={`${seasons[0].base}/leagues/${division.id}/#final`}>See the table</a></nav>
+      <div class="roster">{clubs.map(c => <a href={`/clubs/${c.id}/`}><ClubShirt id={c.id} />{c.name}</a>)}</div>
+    </section>)}
+    {Object.entries(letters).map(([letter, group]) => <section class="letter" id={`letter-${letter}`}>
+      <h2>{letter}</h2>
+      <div class="roster">{group!.map(c => <a href={`/clubs/${c.id}/`}><ClubShirt id={c.id} />{c.name}<small>{c.division}</small></a>)}</div>
+      <a class="back" href="#clubs">Back to A to Z</a>
+    </section>)}
+  </div>
+</div>

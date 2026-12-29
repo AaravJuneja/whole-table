@@ -2,10 +2,14 @@
 import { type Club, type League, meetings } from './clubs';
 import { clubPair, runShares, shownGap } from './format';
 import Ranges from './Ranges.astro';
+import ClubShirt from './ClubShirt.astro';
+import { shirt } from './shirts';
 
 interface Props { league: League; a: Club; b: Club }
 const {league, a, b} = Astro.props;
 const clubs = [a,b];
+// Both grounds use the same column order: left win, draw, right win.
+const columns = [shirt(a.id), null, shirt(b.id)];
 const broad = clubs.some(c => c.name.split(' ').some(word => word.length >= 10));
 const alternatives = league.clubs.filter(c => c.id !== a.id && c.id !== b.id);
 const {ahead} = league.matrix;
@@ -15,20 +19,19 @@ const [leftRuns, rightRuns] = runShares(left);
 const gap = shownGap(a.strength.value, b.strength.value);
 ---
 <h1 class:list={['duel',{broad}]}>
-  <a href={`/clubs/${a.id}/`}>{a.name}</a><span>v</span><a href={`/clubs/${b.id}/`}>{b.name}</a>
+  <a href={`/clubs/${a.id}/`}><ClubShirt id={a.id} />{a.name}</a><span>v</span><a href={`/clubs/${b.id}/`}><ClubShirt id={b.id} />{b.name}</a>
 </h1>
-<div class="pitch" aria-hidden="true"><i></i><i></i></div>
 <table class="grounds">
   <caption>If they played today, after 90 minutes</caption>
   <thead><tr><th scope="col">At home</th><th scope="col">{a.name} win</th><th scope="col">Draw</th><th scope="col">{b.name} win</th></tr></thead>
   <tbody>{meetings(league,a,b).map((values,i) => <tr>
     <th scope="row">{clubs[i].name}<span class="mobile"> at home</span></th>
-    {values.map(p => <td>{p}%</td>)}
+    {values.map((p,j) => <td data-body={columns[j]?.body} data-trim={columns[j]?.trim}>{p}%</td>)}
   </tr>)}</tbody>
 </table>
 <nav class="change" aria-label="Change clubs">{clubs.map((side,i) => <details name="opponent">
   <summary>Change {side.name}</summary>
-  <div class="club-list">{alternatives.map(c => <a href={clubPair(clubs[1-i].id,c.id)}>{c.name}</a>)}</div>
+  <div class="club-list">{alternatives.map(c => <a href={clubPair(clubs[1-i].id,c.id)}><ClubShirt id={c.id} />{c.name}</a>)}</div>
 </details>)}</nav>
 <section class="block comparison">
   <h2>{stronger ? `${stronger.name} are stronger` : 'Too close to call'}</h2>

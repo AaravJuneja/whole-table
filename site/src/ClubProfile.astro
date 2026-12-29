@@ -3,6 +3,7 @@ import { type Club, type League, meetings } from './clubs';
 import { seasons } from './data';
 import { clubPair, date, position, share } from './format';
 import Ranges from './Ranges.astro';
+import ClubShirt from './ClubShirt.astro';
 
 interface Props { league: League; club: Club }
 const {league, club} = Astro.props;
@@ -27,7 +28,7 @@ const current = history[0].row;
       <small>Table position: {current.position} of {league.clubs.length} on {date(seasons[0].cutoff)}</small></p>}
     <nav class="jumps" aria-label="On this page"><a href="#opponents">Choose an opponent</a><a href="#record">Season record</a></nav>
   </div>
-  <div class="pitch solo" aria-hidden="true"><i></i></div>
+  <ClubShirt id={id} />
 </div>
 <section class="block first">
   <h2>How strong are {name}?</h2>
@@ -45,7 +46,7 @@ const current = history[0].row;
     {others.map(c => {
       const [home, away] = meetings(league, club, c);
       return <tbody>
-        <tr><th scope="rowgroup" rowspan="2"><a href={clubPair(id,c.id)}>{c.name}</a></th><th scope="row">Home</th>{home.map(p => <td>{p}%</td>)}</tr>
+        <tr><th scope="rowgroup" rowspan="2"><a href={clubPair(id,c.id)}><ClubShirt id={c.id} />{c.name}</a></th><th scope="row">Home</th>{home.map(p => <td>{p}%</td>)}</tr>
         <tr><th scope="row">Away</th>{away.map(p => <td>{p}%</td>)}</tr>
       </tbody>;
     })}

@@ -1,0 +1,65 @@
+.shirt {
+  display:block; width:38px; aspect-ratio:1.09; flex:none; position:relative;
+  clip-path:polygon(0 36%,13% 10%,38% 0,42% 6%,50% 8%,58% 6%,62% 0,87% 10%,100% 36%,83% 48%,77% 37%,79% 98%,51% 100%,21% 98%,23% 37%,17% 48%);
+}
+.shirt:before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(102deg,transparent 19%,#16082638 22%,transparent 28% 68%,#16082626 78%,transparent 82%),
+    linear-gradient(80deg,transparent 31%,#fff2 35%,transparent 44%),linear-gradient(transparent 96%,var(--b) 96%);
+}
+.shirt:after { content:''; position:absolute; inset:-24% 34% 82%; border-radius:50%; background:radial-gradient(ellipse,var(--paper) 55%,var(--b) 56%) }
+
+[data-body=azure] { --a:#0691d1 }
+[data-body=black] { --a:#201a27 }
+[data-body=blue] { --a:#2153d9 }
+[data-body=claret] { --a:#741535 }
+[data-body=crimson] { --a:#a5112d }
+[data-body=green] { --a:#008957 }
+[data-body=navy] { --a:#191540 }
+[data-body=orange] { --a:#ff8724 }
+[data-body=pine] { --a:#05604c }
+[data-body=purple] { --a:#842e94 }
+[data-body=red] { --a:#ef342b }
+[data-body=sky] { --a:#7ecdf5 }
+[data-body=white] { --a:#fffdf5 }
+[data-body=yellow] { --a:#ffcf1d }
+[data-trim=black] { --b:#201a27 }
+[data-trim=blue] { --b:#2153d9 }
+[data-trim=claret] { --b:#741535 }
+[data-trim=crimson] { --b:#a5112d }
+[data-trim=green] { --b:#008957 }
+[data-trim=navy] { --b:#191540 }
+[data-trim=orange] { --b:#ff8724 }
+[data-trim=pine] { --b:#05604c }
+[data-trim=purple] { --b:#842e94 }
+[data-trim=red] { --b:#ef342b }
+[data-trim=sky] { --b:#7ecdf5 }
+[data-trim=white] { --b:#fffdf5 }
+[data-trim=yellow] { --b:#ffcf1d }
+[data-cut=banded] { background:linear-gradient(var(--a) 33%,var(--b) 33% 52%,var(--a) 52%) }
+[data-cut=bars] { background:linear-gradient(90deg,var(--a) 16%,var(--b) 16% 27%,var(--a) 27% 44%,var(--b) 44% 56%,var(--a) 56% 73%,var(--b) 73% 84%,var(--a) 84%) }
+[data-cut=block] { background:linear-gradient(var(--b),var(--b)) 50% 41%/44% 18% no-repeat,var(--a) }
+[data-cut=board] { background:repeating-conic-gradient(var(--a) 0 25%,var(--b) 25% 50%) 50% 50%/27% 29% }
+[data-cut=checks] { background:conic-gradient(var(--b) 25%,var(--a) 0 50%,var(--b) 0 75%,var(--a) 0) }
+[data-cut=chevron] { background:linear-gradient(20deg,transparent 54%,var(--b) 54% 62%,#191540 62% 68%,transparent 68%) left/50% 100% no-repeat,linear-gradient(-20deg,transparent 54%,var(--b) 54% 62%,#191540 62% 68%,transparent 68%) right/50% 100% no-repeat,var(--a) }
+[data-cut=cross] { background:linear-gradient(transparent 36%,var(--b) 36% 49%,transparent 49%),linear-gradient(90deg,var(--a) 43%,var(--b) 43% 57%,var(--a) 57%) }
+[data-cut=diagonal] { background:linear-gradient(55deg,var(--b) 43%,var(--a) 43%) }
+[data-cut=fade] { background:linear-gradient(#227dc3,var(--a),var(--b)) }
+[data-cut=fines] { background:repeating-linear-gradient(var(--a) 0 14%,var(--b) 14% 15%,#ffcf1d 15% 16%) }
+[data-cut=halves] { background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%) }
+[data-cut=hoops] { background:repeating-linear-gradient(var(--a) 0 14%,var(--b) 14% 28%) }
+[data-cut=lined] { background:linear-gradient(90deg,var(--b) 22%,transparent 22% 78%,var(--b) 78%),repeating-linear-gradient(90deg,var(--a) 0 12%,var(--b) 12% 15%) }
+[data-cut=lyon] { background:linear-gradient(90deg,var(--b) 22%,white 22% 44%,#ca151b 44% 50%,var(--b) 50% 56%,white 56% 78%,var(--b) 78%) }
+[data-cut=offset] { background:linear-gradient(90deg,var(--a) 55%,var(--b) 55% 69%,var(--a) 69%) }
+[data-cut=panel] { background:linear-gradient(90deg,var(--a) 37%,var(--b) 37% 63%,var(--a) 63%) }
+[data-cut=paris] { background:linear-gradient(90deg,var(--a) 33%,white 33% 36%,var(--b) 36% 64%,white 64% 67%,var(--a) 67%) }
+[data-cut=pins] { background:repeating-linear-gradient(90deg,var(--a) 0 9%,var(--b) 9% 10%) }
+[data-cut=plain] { background:linear-gradient(90deg,var(--b) 4%,var(--a) 4% 96%,var(--b) 96%) }
+[data-cut=sash] { background:linear-gradient(131deg,var(--a) 44%,var(--b) 44% 49%,#2153d9 49% 54%,var(--a) 54%) }
+[data-cut=slash] { background:linear-gradient(133deg,var(--a) 42%,var(--b) 42% 55%,var(--a) 55%) }
+[data-cut=sleeves] { background:linear-gradient(90deg,var(--b) 22%,var(--a) 22% 78%,var(--b) 78%) }
+[data-cut=stripes] { background:repeating-linear-gradient(90deg,var(--a) 0 12%,var(--b) 12% 24%) }
+[data-cut=tricolor] { background:repeating-linear-gradient(90deg,var(--a) 0 11%,var(--b) 11% 22%,var(--a) 22% 33%,#191540 33% 44%) }
+[data-cut=venice] { background:linear-gradient(var(--a) 34%,transparent 34% 53%,var(--a) 53%),linear-gradient(45deg,var(--b) 50%,#008957 50%) }
+[data-cut=watford] { background:linear-gradient(var(--a) 19%,#201a27 19% 24%,var(--b) 24% 33%,#201a27 33% 38%,var(--a) 38%) }
+[data-cut=wide] { background:repeating-linear-gradient(90deg,var(--a) 0 17%,var(--b) 17% 34%) }

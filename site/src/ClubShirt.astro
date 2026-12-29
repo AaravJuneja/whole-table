@@ -1,0 +1,7 @@
+---
+import { shirt } from './shirts';
+
+interface Props { id: string }
+const {body, trim, cut} = shirt(Astro.props.id);
+---
+<i class="shirt" aria-hidden="true" data-body={body} data-trim={trim} data-cut={cut}></i>
