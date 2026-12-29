@@ -327,8 +327,10 @@ def rank(state, *, every_check):
     last = read_json(output) or published
     checked_file = HOME / 'ranking-checked.json'
     record = read_json(checked_file, {})
-    # A score, venue or shot correction can invalidate a check even when its last match date hasn't changed.
-    checked = record['ranking'] if 'matches' in record and Counter(record['matches']) <= Counter(keys) else published
+    # Adding shots to an unchanged result preserves the earlier checks. Changing a checked shot value does not.
+    missing = Counter(record.get('matches', ())) - Counter(keys)
+    with_shots = ((f, margin, None) for f, margin, shot in rows if shot is not None)
+    checked = record['ranking'] if 'matches' in record and missing <= Counter(ranking.match_keys(with_shots, YEAR)) else published
     reusable = next((table for table in (published, checked) if table['model']['inputManifest'] == manifest), None)
     every_check = every_check and reusable is None
     if reusable or (not every_check and last['model']['inputManifest'] == manifest):

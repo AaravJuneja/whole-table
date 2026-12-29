@@ -48,6 +48,8 @@ def main():
     parser.add_argument('pending', type=Path)
     parser.add_argument('--approve', help='Token for this ranking and its deployment baseline')
     args = parser.parse_args()
+    if not args.published.is_file():
+        raise SystemExit(f'Missing {args.published}. Recover the ranking from the last confirmed deployment before publishing.')
     candidate = json.loads(args.candidate.read_text(encoding='utf-8'))
     previous = (json.loads(path.read_text(encoding='utf-8')) for path in (args.published, *sorted(args.pending.glob('*.json'))))
     token, moves = approval(candidate, previous)

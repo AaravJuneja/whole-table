@@ -328,6 +328,14 @@ class Publishing(unittest.TestCase):
         _, made, _ = self.rank(checked=checked)
         self.assertEqual(made['document'].call_args.kwargs['checked'], checked['ranking'])
 
+    def test_new_shots_keep_failed_checks_but_correcting_shots_invalidates_them(self):
+        warning = self.table(manifest='earlier', failed=True)
+        new_shots = [(self.ROWS[0][0], 1, .2), self.ROWS[1]]
+        _, made, _ = self.rank(checked=self.record(warning), rows=new_shots)
+        self.assertEqual(made['document'].call_args.kwargs['checked'], warning)
+        _, made, _ = self.rank(checked=self.record(warning, new_shots))
+        self.assertEqual(made['document'].call_args.kwargs['checked'], self.original)
+
     def test_a_confirmed_score_changes_the_count_without_a_fit(self):
         _, made, found = self.rank(last=self.table(manifest=self.NEW, leagues=5, unconfirmed=1), unconfirmed=0)
         self.assertEqual((made['compare'].called, found['counted']), (False, {'leagues': 5}))

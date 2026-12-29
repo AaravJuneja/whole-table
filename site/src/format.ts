@@ -47,7 +47,7 @@ export function divisionChecks(cleared: string[], total: number) {
 }
 
 export const olderChecks = (to: string) =>
-  `The direct links check uses the current results. The others last ran on matches up to ${date(to)}.`;
+  `The direct links check uses the current results. The other checks shown here cover matches up to ${date(to)}.`;
 
 // A league can be too close to two others even when we can separate those two.
 export function closeCalls(ranked: {id: string; name: string}[], pairs: Export['pairs']) {
