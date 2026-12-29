@@ -2,7 +2,7 @@
 
 Whole Table compares football leagues by giving every club equal weight, from the champions to last place. It also shows how sure each answer is.
 
-**[See the ranking](https://league.squeakyfiddlepro.me/)** · [Compare two leagues](https://league.squeakyfiddlepro.me/versus/) · [How it works](https://league.squeakyfiddlepro.me/method/) · [How each check went](https://league.squeakyfiddlepro.me/checks/)
+**[See the ranking](https://league.squeakyfiddlepro.me/)** · [Compare two leagues](https://league.squeakyfiddlepro.me/versus/) or [two clubs](https://league.squeakyfiddlepro.me/clubs/) · [How it works](https://league.squeakyfiddlepro.me/method/) · [How each check went](https://league.squeakyfiddlepro.me/checks/)
 
 > [!NOTE]
 > This is an experiment, and every season's ranking is provisional. The model behind them failed one of our checks, so [this isn't the final version](EXPERIMENTS.md#provisional-ranking-27-december-2026).
