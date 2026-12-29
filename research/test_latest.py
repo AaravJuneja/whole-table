@@ -84,6 +84,15 @@ class Cups(unittest.TestCase):
         new, waiting, look = self.read('uefa', 'Champions League', '== Round of 16 ==\n' + box(), {}, grounds=grounds)
         self.assertEqual((new, waiting, look), ({}, {pair: 'too new'}, {}))
 
+    def test_matches_typed_by_hand_are_not_lost_from_the_page(self):
+        clubs = {f'{side}{i}': f'ENG:{side}{i}' for side in 'ab' for i in range(6)}
+        division = {club: 'Premier League' if ':a' in club else 'Championship' for club in clubs.values()}
+        text = '== Third round ==\n' + ''.join(box('1–1', f'[[a{i}]]', more='|aet=yes\n').replace('[[Ajax F.C.]]', f'[[b{i}]]') for i in range(6))
+        typed = {(f'ENG:a{i}', f'ENG:b{i}'): 'nominal' for i in range(6)}
+        self.assertEqual(latest.read_cup('cup', 'FA Cup', text, clubs, division, {}, typed, {}, {}, NOW)[3], dict.fromkeys(typed, 'extra time'))
+        with self.assertRaisesRegex(ValueError, '6 known scores are missing'):
+            latest.read_cup('cup', 'FA Cup', '', clubs, division, {}, typed, {}, {}, NOW)
+
     def test_only_cup_matches_between_our_divisions_count(self):
         seen = {'ENG:a ENG:b': [[2, 1], (NOW - timedelta(hours=7)).isoformat()]}
         self.assertEqual(list(self.read('cup', 'EFL Cup', self.cup('Quarter-finals'), DIVISION, seen=seen)[0]), [self.PAIR])

@@ -135,7 +135,7 @@ def read_cup(kind, name, text, clubs, division, grounds, venues, other, seen, no
     else:
         grounds |= scores.grounds(boxes, venues)
         usable, look = scores.ready(boxes, grounds, now)
-    complete(venues, usable)
+    complete(venues, usable | look)
     found = {pair: score for pair, (score, _) in usable.items()}
     accepted, waiting = scores.supported(found, {}, other, first_seen(seen, found, now), now)
     read = {pair: (boxes[pair].day.isoformat(), found[pair], usable[pair][1], boxes[pair].stage) for pair in found}
@@ -254,7 +254,7 @@ def tables_of(rows, deductions):
         played = {(row['home'], row['away']): (int(row['home_goals']), int(row['away_goals'])) for row in rows if row['competition'] == name}
         listed = standings.table(name, played, deductions.get(name, {}))
         found[placement.slug(name)] = {'status': 'verified', 'source': facts[placement.slug(name)]['source'],
-                                       'notes': ['We worked out this table from the scores, using the league’s own rules.'],
+                                       'notes': ['We worked out this table from the scores, using the league’s own rules. Clubs level on every rule are listed alphabetically.'],
                                        'rows': [row | {'club': placement.slug(row['club'])} for row in listed]}
     return found
 
@@ -357,7 +357,7 @@ def main():
     HOME.mkdir(parents=True, exist_ok=True)
     with (HOME / 'lock').open('w') as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(lock, fcntl.LOCK_EX | (fcntl.LOCK_NB if args.step == 'update' else 0))
         except BlockingIOError:
             print('Another update is still running')
             return
