@@ -101,16 +101,16 @@ def first_seen(seen, found, now):
     return {pair: datetime.fromisoformat(seen[' '.join(pair)][1]) for pair in found}
 
 
-def complete(known, found):
-    """Refuse a page that lost scores we know, because its layout may have changed. A few can be missing or wrong."""
-    if (lost := len(known.keys() - found.keys())) > 5:
+def complete(known, kept, found):
+    """Refuse a page that lost scores we know or accepted before, because its layout may have changed. A few can be missing or wrong."""
+    if (lost := len((known.keys() | {tuple(pair.split()) for pair in kept}) - found.keys())) > 5:
         raise ValueError(f'{lost} known scores are missing')
 
 
-def read_league(text, clubs, matches, times, other, seen, now):
+def read_league(text, clubs, matches, kept, times, other, seen, now):
     """New scores in one division as {pair: (date, score, venue, stage)}, those that wait and the points deductions."""
     found, table = scores.read_page(text, clubs)
-    complete(matches, found)
+    complete(matches, kept, found)
     fresh, differ, _ = scores.reconcile({pair: score for pair, (_, score) in matches.items()}, found, scores.over(times, now))
     since = first_seen(seen, fresh, now)
     accepted, waiting = scores.supported(found, table, other, since, now)
@@ -121,7 +121,7 @@ def read_league(text, clubs, matches, times, other, seen, now):
     return new, notes, {club: row['adjust_points'] for club, row in table.items() if row.get('adjust_points')}
 
 
-def read_cup(kind, name, text, clubs, division, grounds, venues, other, seen, now):
+def read_cup(kind, name, text, clubs, division, grounds, venues, kept, other, seen, now):
     """New UEFA or cup results in the same form. In a cup, only matches between two of our divisions count.
 
     `venues` holds the matches already checked. Their grounds are added to `grounds`, which every UEFA page shares."""
@@ -133,9 +133,11 @@ def read_cup(kind, name, text, clubs, division, grounds, venues, other, seen, no
             del usable[pair]  # both semi-finals are at Wembley
             look[pair] = 'neutral ground'
     else:
-        grounds |= scores.grounds(boxes, venues)
-        usable, look = scores.ready(boxes, grounds, now)
-    complete(venues, usable | look)
+        learned = scores.grounds(boxes, venues)
+        usable, look = scores.ready(boxes, grounds | learned, now)
+    complete(venues, kept, usable | look)
+    if kind == 'uefa':
+        grounds |= learned
     found = {pair: score for pair, (score, _) in usable.items()}
     accepted, waiting = scores.supported(found, {}, other, first_seen(seen, found, now), now)
     read = {pair: (boxes[pair].day.isoformat(), found[pair], usable[pair][1], boxes[pair].stage) for pair in found}
@@ -151,18 +153,18 @@ def collect(state, base, now):
     ours = {name: club for name, club in names.items() if club in division}
     texts, matches = pages(), confirmed(state)
     subprocess.run(['git', 'fetch', '-q', 'origin', 'live-results'], cwd=live.ROOT, check=True, timeout=120)
-    times = scores.kickoffs(fixture_lists(state), scores.names('footballData'))
+    times = scores.kickoffs(fixture_lists(state, now), scores.names('footballData'))
     grounds, notes, look = {}, [], []
     for page in PAGES:  # league phases come before knockout rounds, so their grounds are known by then
         if page not in texts:
             continue
         kind, name, _ = PAGES[page]
-        seen = state['seen'].setdefault(page, {})
+        seen, kept = state['seen'].setdefault(page, {}), state['accepted'].setdefault(page, {})
         try:
             if kind == 'league':
                 here = {pair: time for pair, time in times.items() if division[pair[0]] == name}
                 other = scores.read_second(second(scores.SECOND[name]), scores.names('openLigaDB')) if name in scores.SECOND else {}
-                new, waiting, found = read_league(texts[page], ours, matches[name], here, other, seen, now)
+                new, waiting, found = read_league(texts[page], ours, matches[name], kept, here, other, seen, now)
                 if (known := base['deductions'][name]) != found:  # one edit could change a table, so a person confirms it in by-hand.json
                     look.append(f'{name}: points deductions are {found}, we use {known}')
                 notes += [f'{name}: {note}' for note in waiting]
@@ -172,7 +174,7 @@ def collect(state, base, now):
                 typed = {(row['home'], row['away']): row for row in base['byHand'] if row['page'] == page}
                 venues = {pair: row['venue'] for pair, row in (old | typed).items()}
                 other = scores.read_second(second(SECOND[name]), scores.names('uefa')) if phase else {}
-                read, accepted, waiting, odd = read_cup(kind, name, texts[page], names if kind == 'uefa' else ours, division, grounds, venues, other, seen, now)
+                read, accepted, waiting, odd = read_cup(kind, name, texts[page], names if kind == 'uefa' else ours, division, grounds, venues, kept, other, seen, now)
                 for pair in (old.keys() & read.keys()) - typed.keys():
                     if read[pair][:2] != (old[pair]['date'], (int(old[pair]['home_goals']), int(old[pair]['away_goals']))):
                         look.append(f'{page}: {" v ".join(pair)} is now {read[pair][0]} {read[pair][1]}')
@@ -182,6 +184,7 @@ def collect(state, base, now):
                 look += [f'{page}: {" v ".join(pair)}: {reason}' for pair, reason in odd.items() if pair not in settled]
         except (ValueError, KeyError) as error:  # one broken page mustn't hold up the others, and its last matches stay
             look.append(f'{page}: {error!r}')
+            seen.clear()  # we can't tell whether a waiting score stood unchanged
             continue
         state['accepted'][page] = {' '.join(pair): list(match) for pair, match in new.items()}
     for name, rows in matches.items():
@@ -189,17 +192,19 @@ def collect(state, base, now):
     return matches, notes, look
 
 
-def fixture_lists(state):
-    """Football-Data.co.uk's fixture lists, oldest first: those behind our forecasts, then every one we've seen here."""
+def fixture_lists(state, now):
+    """Football-Data.co.uk's fixture lists, oldest first: those behind our forecasts and every one we've seen here."""
     with (live.STORE / 'running').open('a') as gate:
         fcntl.flock(gate, fcntl.LOCK_SH)  # wait for live.py to finish writing
         batches, _ = live.load_batches(live.BRANCH)
     tag, kept = state['lists']
     body, tag, _ = live.download('fixtures.csv', tag)
-    if body is not None and (name := live.keep(body)) not in kept[-1:]:
-        kept = [*kept, name]
+    if body is not None:
+        kept = [*kept, [now.isoformat(), live.keep(body)]]
     state['lists'] = tag, kept
-    return [live.fixtures((live.STORE / f'{name}.csv').read_bytes()) for name in [batch['sources']['fixtures'] for batch in batches] + kept]
+    every = [(live.moment_of(batch['made']), batch['sources']['fixtures']) for batch in batches]
+    every += [(datetime.fromisoformat(time), name) for time, name in kept]
+    return [live.fixtures((live.STORE / f'{name}.csv').read_bytes()) for _, name in sorted(every)]
 
 
 def assemble(base, state, matches):
@@ -277,7 +282,7 @@ def save_list(base, rows, state, corrections):
     outputs = {name: sha256(text.encode()).hexdigest() for name, text in texts.items()}
     if state['list'] and read_json(HOME / 'lists' / state['list'] / 'manifest.json')['outputs'] == outputs:
         return state['list']
-    if not state['list'] and rows == base['scores']:
+    if not state['list'] and rows == base['scores'] and not base['typed']:
         return None
     manifest = live.text({'purpose': '2026/27 so far, updated after matches', 'extends': season.SEASONS[YEAR].manifest,
                           'matches': len(earlier) + len(rows), 'added': len(rows) - len(base['scores']), 'corrections': corrections,
@@ -298,8 +303,7 @@ def rank(state, *, every_check, approved=None):
     last = read_json(HOME / 'season-2026.json') or read_json(PUBLISHED)
     checked = read_json(HOME / 'checked.json') or read_json(PUBLISHED)
     commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=live.ROOT, check=True, capture_output=True, text=True).stdout.strip()
-    if every_check and checked['model']['inputManifest'] == given.manifest:
-        return 'Nothing new'
+    every_check = every_check and checked['model']['inputManifest'] != given.manifest
     if not every_check and (last['model']['inputManifest'], last['model']['commit']) == (given.manifest, commit):
         if last['counted'].get('unconfirmed', 0) == unconfirmed:
             return 'Nothing new'
@@ -330,7 +334,7 @@ def load_base():
     tables = placement.read_json(season.FACTS)['seasons'][str(YEAR)]['tables']
     deductions = {name: {names[row['club']]: row['adjustment'] for row in tables[placement.slug(name)]['rows'] if row['adjustment']} for name in scores.PAGES}
     return {'folder': folder, **{name: list(inputs.read_csv(folder / f'{name}.csv')) for name in ('fixtures', 'rosters', 'scores')},
-            'byHand': typed.get('matches', []), 'deductions': deductions | typed.get('deductions', {})}
+            'typed': bool(typed), 'byHand': typed.get('matches', []), 'deductions': deductions | typed.get('deductions', {})}
 
 
 def update(approved=None):

@@ -276,7 +276,6 @@ export function loadSeason(raw: unknown, findings: Export, base = ''): Season {
   const divisions = rows.map(({whole, rank, unresolved, ...division}): Division => ({...division, state: 'not_rated', reason: findings.divisions[0]!.reason!}));
   const order = rows.map(({id, whole, rank, unresolved}) => ({id, whole, rank, unresolved}));
   requireValid(data.inputsFrom <= data.cutoff && data.cutoff <= data.computedOn && findings.season < data.season, 'Invalid season order');
-  requireValid(!data.checkedTo || data.checkedTo <= data.cutoff, 'The checks are newer than the ranking');
   requireValid(!data.counted || data.counted.leagues === rows.reduce((sum, d) => sum + d.evidence.domestic.used, 0) &&
     (data.counted.unconfirmed ?? 0) <= data.counted.leagues, 'The match counts disagree');
   requireValid(data.model.draws === findings.model.draws, 'The seasons use different numbers of model runs');

@@ -273,7 +273,8 @@ test('an update after matches says what its checks and scores cover', () => {
   const leagues = season.divisions.reduce((sum, d) => sum + d.evidence.domestic.used, 0);
   Object.assign(season, {counted: {leagues, uefa: 3, cups: 0, unconfirmed: 1}, checkedTo: season.cutoff});
   expect(loadSeason(season, data, '/2026-27')).toMatchObject({counted: {unconfirmed: 1}, checkedTo: season.cutoff});
-  expect(() => loadSeason({...season, checkedTo: '2099-01-01'}, data, '/2026-27')).toThrow('newer than the ranking');
+  // The newest result can be withdrawn after the checks have used it.
+  expect(loadSeason({...season, checkedTo: '2099-01-01'}, data, '/2026-27').checkedTo).toBe('2099-01-01');
   expect(() => loadSeason({...season, counted: {...season.counted, leagues: leagues + 1}}, data, '/2026-27')).toThrow('match counts disagree');
   expect(() => loadSeason({...season, counted: {...season.counted, unconfirmed: leagues + 1}}, data, '/2026-27')).toThrow('match counts disagree');
 });

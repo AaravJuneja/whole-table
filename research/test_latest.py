@@ -22,8 +22,8 @@ def row(competition='Primeira Liga', pair=PORTO_GIL, day='2026-12-20', score=(2,
 
 
 class Leagues(unittest.TestCase):
-    def read(self, text, seen, now=NOW, matches=None, other=None):
-        return latest.read_league(text, CLUBS, matches or {}, TIMES, other or {}, seen, now)
+    def read(self, text, seen, now=NOW, matches=None, other=None, kept=()):
+        return latest.read_league(text, CLUBS, matches or {}, kept, TIMES, other or {}, seen, now)
 
     def test_a_score_counts_after_six_hours_and_a_change_starts_again(self):
         seen, later = {}, NOW + timedelta(hours=6)
@@ -42,6 +42,8 @@ class Leagues(unittest.TestCase):
         known = {(f'POR:{i}', 'POR:porto'): ('2026-12-01', (0, 0)) for i in range(6)}
         with self.assertRaisesRegex(ValueError, '6 known scores are missing'):
             self.read(page('|match_FCP_GVF=2–1'), {}, matches=known)
+        with self.assertRaisesRegex(ValueError, '6 known scores are missing'):
+            self.read(page('|match_FCP_GVF=2–1'), {}, kept=[' '.join(pair) for pair in known])
 
     def test_a_match_off_the_fixture_list_is_noted(self):
         self.assertEqual(self.read(page('|match_GVF_FCP=2–1'), {})[1], ['POR:gil v POR:porto: not on a fixture list'])
@@ -64,7 +66,7 @@ class Cups(unittest.TestCase):
 
     def read(self, kind, name, text, division, venues=None, other=None, seen=None, grounds=None):
         read, accepted, waiting, look = latest.read_cup(kind, name, text, CLUBS | {'A': 'ENG:a', 'B': 'ENG:b'}, division, {} if grounds is None else grounds,
-                                                        venues or {}, other or {}, {} if seen is None else seen, NOW)
+                                                        venues or {}, (), other or {}, {} if seen is None else seen, NOW)
         return {pair: read[pair] for pair in accepted}, waiting, look
 
     def cup(self, heading):
@@ -89,9 +91,15 @@ class Cups(unittest.TestCase):
         division = {club: 'Premier League' if ':a' in club else 'Championship' for club in clubs.values()}
         text = '== Third round ==\n' + ''.join(box('1–1', f'[[a{i}]]', more='|aet=yes\n').replace('[[Ajax F.C.]]', f'[[b{i}]]') for i in range(6))
         typed = {(f'ENG:a{i}', f'ENG:b{i}'): 'nominal' for i in range(6)}
-        self.assertEqual(latest.read_cup('cup', 'FA Cup', text, clubs, division, {}, typed, {}, {}, NOW)[3], dict.fromkeys(typed, 'extra time'))
+        self.assertEqual(latest.read_cup('cup', 'FA Cup', text, clubs, division, {}, typed, (), {}, {}, NOW)[3], dict.fromkeys(typed, 'extra time'))
         with self.assertRaisesRegex(ValueError, '6 known scores are missing'):
-            latest.read_cup('cup', 'FA Cup', '', clubs, division, {}, typed, {}, {}, NOW)
+            latest.read_cup('cup', 'FA Cup', '', clubs, division, {}, typed, (), {}, {}, NOW)
+
+    def test_a_refused_page_teaches_no_grounds(self):
+        pair, grounds = ('POR:porto', 'NED:ajax'), {}
+        with self.assertRaises(ValueError):
+            latest.read_cup('uefa', 'Champions League', box(), CLUBS, {}, grounds, {pair: 'nominal'}, [f'A:{i} B:{i}' for i in range(6)], {}, {}, NOW)
+        self.assertEqual(grounds, {})
 
     def test_only_cup_matches_between_our_divisions_count(self):
         seen = {'ENG:a ENG:b': [[2, 1], (NOW - timedelta(hours=7)).isoformat()]}
@@ -111,7 +119,7 @@ class List(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         (self.home / 'rosters.csv').write_text('the clubs\n')
-        self.base = {'folder': self.home, 'fixtures': [], 'scores': [row()], 'byHand': [], 'deductions': {name: {} for name in latest.scores.PAGES},
+        self.base = {'folder': self.home, 'fixtures': [], 'scores': [row()], 'byHand': [], 'typed': False, 'deductions': {name: {} for name in latest.scores.PAGES},
                      'rosters': [{'season': '2026', 'club': club, 'division': division} for club, division in DIVISION.items()]}
         self.confirmed = {'Primeira Liga': {PORTO_GIL: ('2026-12-20', (2, 1))}}
         self.state = {'files': {}, 'accepted': {name: {} for name in latest.scores.PAGES}, 'confirmed': {}, 'list': None}
@@ -123,6 +131,27 @@ class List(unittest.TestCase):
         rows, corrections = self.build()
         self.assertEqual((rows, corrections), (self.base['scores'], []))
         self.assertIsNone(latest.save_list(self.base, rows, self.state, corrections))
+
+    def test_a_typed_deduction_makes_a_new_list(self):
+        self.base['typed'] = True
+        rows, corrections = self.build()
+        with mock.patch.object(latest, 'tables_of', return_value={}):  # the other leagues have no matches here
+            self.state['list'] = latest.save_list(self.base, rows, self.state, corrections)
+            self.assertTrue((self.home / 'lists' / self.state['list'] / 'manifest.json').exists())
+            self.assertEqual(latest.save_list(self.base, rows, self.state, corrections), self.state['list'])
+
+    def test_the_newest_fixture_list_wins(self):
+        head = b'Div,Date,Time,HomeTeam,AwayTeam\n'
+        lists = {'a': head + b'P1,02/01/2027,18:00,Porto,Gil Vicente', 'b': head + b'P1,30/01/2027,18:00,Porto,Gil Vicente', 'c': head}
+        for name, text in lists.items():
+            (self.home / f'{name}.csv').write_bytes(text)
+        batches = [{'made': '2026-12-29T13:00Z', 'sources': {'fixtures': 'b'}}]
+        self.state['lists'] = 'tag', [[NOW.isoformat(), 'a']]
+        with (mock.patch.object(latest.live, 'STORE', self.home), mock.patch.object(latest.live, 'load_batches', return_value=(batches, None)),
+              mock.patch.object(latest.live, 'download', return_value=(lists['c'], 'new', '')), mock.patch.object(latest.live, 'keep', return_value='c')):
+            found = latest.fixture_lists(self.state, NOW + timedelta(hours=2))
+        self.assertEqual([[match['date'] for match in listed] for listed in found], [['2027-01-02'], ['2027-01-30'], []])
+        self.assertEqual(self.state['lists'][0], 'new')
 
     def test_new_matches_and_a_correction(self):
         self.confirmed['Primeira Liga'][PORTO_GIL] = '2026-12-20', (2, 2)
@@ -218,7 +247,12 @@ class Publishing(unittest.TestCase):
     def test_the_same_match_list_is_not_fitted_twice(self):
         said, run, *_ = self.rank(last=self.table(manifest=self.MANIFEST, unconfirmed=1))
         self.assertEqual((said, run.called), ('Nothing new', False))
-        self.assertEqual(self.rank(checked=self.table(manifest=self.MANIFEST), every_check=True)[0], 'Nothing new')
+        same = self.table(manifest=self.MANIFEST, unconfirmed=1)
+        self.assertEqual(self.rank(last=same, checked=same, every_check=True)[0], 'Nothing new')
+
+    def test_a_list_that_was_checked_before_is_published_again(self):
+        _, run, _, found = self.rank(checked=self.table(manifest=self.MANIFEST), every_check=True)
+        self.assertEqual((run.call_args.kwargs['only_ranking'], found['model']['inputManifest']), (True, self.MANIFEST))
 
     def test_a_confirmed_score_changes_the_count_without_a_fit(self):
         _, run, _, found = self.rank(last=self.table(manifest=self.MANIFEST, leagues=5, unconfirmed=1), unconfirmed=0)
