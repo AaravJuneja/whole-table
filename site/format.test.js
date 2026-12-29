@@ -1,5 +1,5 @@
 import {test, expect} from 'bun:test';
-import {clubPair, divisionChecks, groups, olderChecks, percentages, position, runShare, runShares, rangeScale, shownGap, ticket, verdict, versus} from './src/format.ts';
+import {closeCalls, clubPair, divisionChecks, olderChecks, percentages, position, runShare, runShares, rangeScale, shownGap, ticket, verdict, versus} from './src/format.ts';
 
 test('club comparisons keep one address and round each match to 100%', () => {
   expect(clubPair('eng-chelsea','eng-arsenal')).toBe('/clubs/eng-arsenal/eng-chelsea/');
@@ -25,14 +25,16 @@ test('division checks name only the divisions that cleared them', () => {
 });
 
 test('older checks say what they cover', () => {
-  expect(olderChecks('2026-12-22')).toEndWith('They last ran on matches up to 22 December 2026.');
+  expect(olderChecks('2026-12-22')).toEndWith('The other checks shown here cover matches up to 22 December 2026.');
 });
 
 test('shares of runs round only where it cannot mislead', () => {
   expect(runShare(.4185)).toBe('42%');
   expect(runShare(.9995)).toBe('99.95%');
   expect(runShare(1)).toBe('100%');
-  expect(runShare(.95475)).toBe('95.475%');
+  expect(runShare(.95475)).toBe('95.48%');
+  expect(runShare(.95497)).toBe('95.497%');
+  expect(runShare(.95903)).toBe('95.9%');
   expect(runShare(.955)).toBe('95.5%');
 });
 
@@ -66,17 +68,34 @@ test('domestic charts show signed percentage points around the local median', ()
   expect([-1, -.2, 0, .2, 1].map(v => parseFloat(x(v)))).toEqual([0,40,50,60,100]);
 });
 
-test('groups break only where every league above is separated from every league below', () => {
-  const ranked = ['a', 'b', 'c', 'd'].map(id => ({id}));
-  const pairs = (...separated) => ['a/b', 'a/c', 'a/d', 'b/c', 'b/d', 'c/d'].map(key =>
-    ({a: key[0], b: key[2], status: separated.includes(key) ? 'a_stronger' : 'not_separated'}));
-  expect(groups(ranked, pairs('a/b', 'a/c', 'a/d'))).toEqual([{ids: ['a'], tied: true}, {ids: ['b', 'c', 'd'], tied: true}]);
-  expect(groups(ranked, pairs('a/b', 'a/c', 'a/d', 'b/d'))).toEqual([{ids: ['a'], tied: true}, {ids: ['b', 'c', 'd'], tied: false}]);
-  expect(groups(ranked, pairs('a/c', 'a/d'))).toEqual([{ids: ['a', 'b', 'c', 'd'], tied: false}]);
-  expect(groups(ranked, pairs())).toEqual([{ids: ['a', 'b', 'c', 'd'], tied: true}]);
-  // The same result whichever league of a pair is listed first.
-  const turned = pairs('a/b', 'a/c', 'a/d').map(({a, b, status}) => ({a: b, b: a, status: status.replace('a_', 'b_')}));
-  expect(groups(ranked, turned)).toEqual([{ids: ['a'], tied: true}, {ids: ['b', 'c', 'd'], tied: true}]);
+const ranked = ['a', 'b', 'c', 'd'].map(id => ({id, name: id.toUpperCase()}));
+const pairs = (...close) => ['ab', 'ac', 'ad', 'bc', 'bd', 'cd'].map(key =>
+  ({a: key[0], b: key[1], status: close.includes(key) ? 'not_separated' : 'a_stronger'}));
+
+test('overlapping comparisons name only the close calls for that row, in table order', () => {
+  const overlap = pairs('bc', 'cd');
+  const result = {names: [[], ['C'], ['B', 'D'], ['C']], headline: 'Clear at the top, then two too close to order'};
+  expect(closeCalls(ranked, overlap)).toEqual(result);
+  const reversed = overlap.reverse().map(({a, b, status}) => ({a: b, b: a, status: status.replace('a_', 'b_')}));
+  expect(closeCalls(ranked, reversed)).toEqual(result);
+});
+
+test('the headline checks every pair in a run and the lists can skip rows', () => {
+  expect(closeCalls(ranked, pairs('ab', 'ac', 'bd', 'cd'))).toEqual({
+    headline: 'The top two are too close to order', names: [['B', 'C'], ['A', 'D'], ['A', 'D'], ['B', 'C']],
+  });
+  expect(closeCalls(ranked, pairs('ac'))).toEqual({
+    headline: 'One pair is too close to order', names: [['C'], [], ['A'], []],
+  });
+  expect(closeCalls(ranked, pairs('ac', 'bd')).headline).toBe('2 of 6 pairs are too close to order');
+  const upset = pairs('bc', 'bd', 'cd');
+  upset[0].status = 'b_stronger';
+  expect(closeCalls(ranked, upset).headline).toBe('3 of 6 pairs are too close to order');
+});
+
+test('every pair can be clear or every pair can be too close', () => {
+  expect(closeCalls(ranked, pairs())).toEqual({names: [[], [], [], []], headline: 'We can separate every pair of leagues'});
+  expect(closeCalls(ranked, pairs('ab', 'ac', 'ad', 'bc', 'bd', 'cd')).headline).toBe('All four leagues are too close to order');
 });
 
 test('each season gets the right ticket', () => {

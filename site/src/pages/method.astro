@@ -1,6 +1,6 @@
 ---
 import Layout from '../Layout.astro';
-import { data, isFindings, ratings, seasons } from '../data';
+import { isFindings, ratings, seasons } from '../data';
 import { date } from '../format';
 ---
 <Layout title="The method" cover="runs">
@@ -18,20 +18,24 @@ import { date } from '../format';
       </div>
       <figcaption><span>Four wins, two draws and four losses earn <strong>5 of 10</strong> possible points.</span><strong>50% <span>points share</span></strong></figcaption>
     </figure>
-    <p>We average the expected points shares of all the clubs in a league that season. {isFindings && `Every ranking uses results from 2020/21 up to its own season.${seasons.filter(s => s.partial).map(s => ` The ${s.season} ranking uses matches up to ${date(s.cutoff)}.`).join('')}`}</p>
+    <p>We average the expected points shares of all the clubs in a league that season. {isFindings && `Every ranking uses five seasons of results, ending with its own.${seasons.filter(s => s.partial).map(s => ` The ${s.season} ranking uses matches up to ${date(s.cutoff)}.`).join('')}`}</p>
     <h2>Follow the matches</h2>
     <p>Domestic matches tell us most about differences within a division. Domestic cups link tiers. UEFA matches connect clubs across countries, but the clubs that qualify often come from the top of the table. <a href="/versus/#meetings">Trace the links between divisions</a>.</p>
-    <p>Our model allows for home advantage and for clubs to perform differently in Europe. The main comparison uses their estimated strength without that extra European effect. If every European entrant from a division plays unusually well abroad, the model may still overestimate the division.</p>
+    {isFindings ? <>
+      <p>Our model also uses matches from other European leagues, because our clubs meet theirs. It learns from goal margins and, where we have them, shots.</p>
+      <p>Clubs can play differently in Europe, and so can all the clubs from one country. The model allows for both and leaves them out of the final comparison. It can’t tell for certain which is which, so the ranges are wide.</p>
+    </> : <p>Our model allows for home advantage and for clubs to perform differently in Europe. The main comparison uses their estimated strength without that extra European effect. If every European entrant from a division plays unusually well abroad, the model may still overestimate the division.</p>}
     <p>We test what happens when we remove important links or change the starting assumptions. A division can have enough evidence for a domestic profile while its place among other leagues remains uncertain.</p>
     {isFindings ? <>
     <h2>Decide what to publish</h2>
-    <p>Before scoring any forecast, we wrote down five checks. The model had to recover known strengths in test runs, score at least as well as Elo and better than simple base rates on matches between divisions, and pass two comparisons of forecast and actual points shares.</p>
-    <p>One comparison looked at each top division’s clubs in UEFA matches. The other looked at league matches, with clubs split into thirds by their estimated strength each July.</p>
-    <p>It failed the second comparison on matches from {data.accuracy.seasons[0]} to {data.accuracy.seasons.at(-1)}. Clubs in the top third did better than forecast, and clubs in the middle did worse.</p>
-    <p>Our rule said a failure meant no ranking. After seeing the result we chose to show the rankings as provisional. Changing the limit would make the check meaningless, so it still counts as failed. A new model will need its own checks. We will also have to say that we have already seen these seasons.</p>
+    <p>Our first model failed one of its checks, so we built another. Before it could rank anything, it had to forecast European matches from seven seasons it had never been scored on, recover the right answer from invented seasons, and pass checks on each league’s place.</p>
+    <p>We wrote down every limit first and gave each season one run. On matches up to 28 December 2026 it <a href="/checks/">passed them all</a>, the invented seasons on the second try. We had already seen these seasons, though, and only new matches can test it properly. So the ranking stays experimental.</p>
     </> : null}
     <h2>Read the range</h2>
-    <p>Each model run gives us one possible set of strengths. The dot shows the middle estimate. The line covers the central 90% of runs. A long line means more uncertainty.</p>
+    {isFindings ? <>
+      <p>Each model run gives us one possible set of strengths. We make two sets of runs. One uses the European effect the model finds for each country, and the other assumes a larger one.</p>
+      <p>The dot shows the average from the first set. The line covers the middle 90% of each set, from the lowest lower end to the highest upper end. A long line means more uncertainty. A league has to pass the 95.5% line below in both sets.</p>
+    </> : <p>Each model run gives us one possible set of strengths. The dot shows the middle estimate. The line covers the central 90% of runs. A long line means more uncertainty.</p>}
     <p>We compare two leagues within each run. One must come out ahead in at least 95.5% of runs for us to call it stronger. Otherwise we say “The results do not separate these leagues.” They could still differ. Overlap between the two lines alone cannot tell us.</p>
     {isFindings && ratings && <section id="clubs">
       <h2>Clubs in the same division</h2>

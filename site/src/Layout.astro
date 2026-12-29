@@ -33,7 +33,7 @@ const [other, ...more] = Astro.props.season ? [latest, ...seasons.filter(s => s 
   ({label: s.label, href: `${s.base}${path.slice(base.length)}#reading`})) : [];
 const local = (url: string) => url === '/' || url === '/versus/' ? base + url : url;
 const years = data.accuracy.seasons;
-const period = Astro.props.season ? season.label : cover === 'arch' ? `${years[0]} to ${years.at(-1)}` : '';
+const period = Astro.props.season ? season.label : cover === 'arch' && !isFindings ? `${years[0]} to ${years.at(-1)}` : '';
 ---
 <!doctype html>
 <html lang="en">

@@ -1,12 +1,11 @@
 # Plan
 
-**Status, 29 December 2026:** the [site](https://league.squeakyfiddlepro.me/) shows provisional rankings for three seasons. A newer model has passed its forecast test, but not yet the simulations and placement checks it needs before it can replace them. [EXPERIMENTS.md](EXPERIMENTS.md) has every rule and result.
+**Status, 30 December 2026:** the [site](https://league.squeakyfiddlepro.me/) ranks nine divisions in three seasons with a model that has passed our checks, one of them on the second try. The ranking stays experimental until forecasts made before kickoff have been tested. [EXPERIMENTS.md](EXPERIMENTS.md) has every rule and result.
 
 ## Done
 
-- **Rankings:** nine European divisions in 2024/25, 2025/26 and 2026/27 so far. All three are provisional, because the model behind them [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026).
+- **Rankings:** nine European divisions in 2024/25, 2025/26 and 2026/27 so far. They come from our second model, which passed its [forecast test](EXPERIMENTS.md#sealed-test-result-29-december-2026), its [simulations](EXPERIMENTS.md#known-answer-simulations-counted-result-29-december-2026) and the [checks on each league's place](EXPERIMENTS.md#the-three-real-seasons-result-of-29-december-2026). The first model [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026).
 - **Match forecasts:** the [signed record](https://github.com/AaravJuneja/whole-table/tree/forecasts) covers a test of 22 divisions and starts with 15 matches from two of them. The site shows forecasts only for the nine divisions we rank, when there are any.
-- **The newer league model:** it [passed its one-time test](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 UEFA matches.
 - **2026/27 after matches:** [new scores](DATA.md#sources-of-the-provisional-table-for-202627-so-far) go into the table soon after they're played, and the league checks rerun overnight.
 - **Club pages:** the 178 clubs of 2026/27, and any two in the same division compared. Their ranges [passed a check](EXPERIMENTS.md#second-club-check-result-29-december-2026) on invented seasons.
 
@@ -14,17 +13,16 @@
 
 We publish after each step.
 
-1. **Finish the better ranking.** Run the [500 simulations](EXPERIMENTS.md#known-answer-simulations), which test the method on invented results where we know the right answer. Then publish the limits for the [checks on each league's place](EXPERIMENTS.md#before-a-league-is-placed), and only after that fit the new ranking. If any part fails, the provisional tables stay and we publish the failure.
-2. **Older seasons,** working back from 2023/24 as far as the checked data goes. We aim to reach 2004/05 first.
-3. **More leagues,** in Europe first. A worldwide ranking is a separate question, because so few matches link the continents.
-4. **A last design pass and a write-up.**
+1. **Older seasons,** working back from 2023/24 as far as the checked data goes. We aim to reach 2004/05 first.
+2. **More leagues,** in Europe first. A worldwide ranking is a separate question, because so few matches link the continents.
+3. **A last design pass and a write-up.**
 
 The live forecasts face [one decision](EXPERIMENTS.md#forecasts-before-kickoff-rule-of-28-december-2026), on the first 8,000 matches that count across the 22 divisions from 1 January 2027, including any we fail to forecast. We expect it between January and April 2028. The "experimental" label stays at least until they pass.
 
 ## What doesn't change
 
 - Every club counts equally, and ranks are shown as ranges.
-- One league is called stronger only when it's ahead in at least 95.5% of model runs. The newer model also allows for a country's clubs doing better or worse in UEFA matches than their league strength suggests. It has to reach 95.5% twice: with that effect at the size it estimates, and with it set to 50 Elo points.
+- One league is called stronger only when it's ahead in at least 95.5% of model runs. The model also allows for a country's clubs doing better or worse in UEFA matches than their league strength suggests. It has to reach 95.5% twice: with that effect at the size it estimates, and with it set to 50 Elo points.
 - Limits are published before scoring and never loosened. Failures are published too. We made one exception to what a failure means: our rule said to publish no ranking after a failed check, and we [published it as provisional](EXPERIMENTS.md#provisional-ranking-27-december-2026).
 - No paid services, no JavaScript in the browser and no raw files we aren't allowed to share.
 

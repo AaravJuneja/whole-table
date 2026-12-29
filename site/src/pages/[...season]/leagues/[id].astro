@@ -2,7 +2,7 @@
 import Layout from '../../../Layout.astro';
 import Checks from '../../../Checks.astro';
 import Ranges from '../../../Ranges.astro';
-import { data, seasons, isExample, isFindings, ratings } from '../../../data';
+import { seasons, isExample, isFindings, ratings } from '../../../data';
 import type { Division, Season } from '../../../export';
 import { logos } from '../../../logos';
 import { position, date, share, points, runShare, verdict, versus, olderChecks } from '../../../format';
@@ -22,7 +22,6 @@ const history = seasons.flatMap(year => {
   return estimate ? [{name: year.label, estimate}] : [];
 });
 const pairs = Astro.props.season.pairs.filter(p => (p.a === d.id || p.b === d.id) && p.status !== 'withheld');
-const years = data.accuracy.seasons;
 const thirds = ['top', 'middle', 'bottom'] as const;
 const labels = {top: 'Top', middle: 'Middle', bottom: 'Bottom'};
 const prefix = isExample ? 'Example: ' : '';
@@ -37,7 +36,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   <Fragment slot="intro">
     {!isExample && logos[d.id] && <img class="label" src={`/art/logo-${d.id}.svg`} alt={`${d.name} logo`} />}
     <p>{d.country} · Tier {d.tier} · {d.clubs.length} clubs</p>
-    {placing ? <p><strong>Provisional rank: {position(placing.rank)} divisions compared.</strong> {partial && `This covers matches up to ${date(cutoff)}, so it can still move. `}Every season uses the same model. It <a href="/checks/">failed one forecast check</a> on matches from {years[0]} to {years.at(-1)}.</p>
+    {placing ? <p><strong>Experimental rank: {position(placing.rank)} divisions compared.</strong> {partial && `This covers matches up to ${date(cutoff)}, so it can still move. `}{placing.unresolved ? <>At least one of <a href="#evidence">this league’s latest checks</a> failed, so treat its place with extra care.</> : <>It passed <a href="/checks/">our checks</a>, but that doesn’t prove it’s right.</>}</p>
       : d.state === 'placed' ? <p><strong>Estimated rank: {position(d.rank)} divisions compared.</strong> These estimates are still being tested, and the ranges show how uncertain they are.</p>
       : <p><strong>{d.state === 'domestic' ? 'Domestic profile' : `Not rated for ${label}`}.</strong> {d.reason}</p>}
     <nav class="jumps" aria-label="League links">{pairs.length > 0 && <a href="#pairs">Compare leagues</a>}<a href="#evidence">Match evidence</a><a href="#final">{partial ? 'Table so far' : 'Final table'}</a>{ratings && <a href={`/clubs/#${d.id}`}>Compare clubs in {ratings.season}</a>}</nav>
@@ -45,7 +44,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   {history.length > 1 && <section class="block first">
     <h2>Points share by season</h2>
     <p>We give every club in that season’s league equal weight. Each faces a mix of opponents from all nine divisions.</p>
-    <Ranges column="Season" domestic={false} rows={history} caption={`${d.name} · Provisional estimates`} />
+    <Ranges column="Season" domestic={false} rows={history} caption={`${d.name} · Experimental estimates`} />
     <p class="note">The seasons share most of their results, so these aren’t separate measurements. We haven’t tested whether the league got stronger or weaker.</p>
   </section>}
   {d.state !== 'not_rated' && <section class="block first">
@@ -61,7 +60,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   </section>}
   {pairs.length > 0 && <section class:list={['block', {first: d.state === 'not_rated' && history.length < 2}]} id="pairs">
     <h2>Which leagues can we separate?</h2>
-    <p>{order && 'These comparisons are provisional too. '}One league must come out ahead in at least 95.5% of the same model runs. A result below that threshold leaves the question open. The gap is this division’s estimate minus the other’s, in percentage points.</p>
+    <p>One league must come out ahead in at least 95.5% of the same model runs. A result below that threshold leaves the question open.{order && ' We make two sets of runs and count the lower share, so two shares don’t have to add up to 100%.'} The gap is this division’s estimate minus the other’s, in percentage points.</p>
     {pairs.map(p => {
       if (p.status === 'withheld') return null;
       const first = p.a === d.id;
@@ -90,7 +89,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
     </table>}
     {e.largest && <p>Most matches against other divisions: {e.largest.clubs.join(', ')} ({e.largest.matches} of {e.direct.matches}, {share(e.largest.share)}{e.largest.clubs.length > 1 && ' each'}).</p>}
     <p>UEFA matches against clubs outside the nine divisions: {e.outside}. <a href={`${base}/versus/#meetings`}>See how all nine divisions connect</a>.</p>
-    {isFindings && <p>These checks ask whether the matches can support a shared comparison. Passing them does not override the <a href="/checks/">failed forecast check</a> on {years[0]} to {years.at(-1)}.{d.checks.some(c => c.id === 'link-removal' && c.status === 'review') && ' The link removal check is still open. When we remove some matches, at least one shift is over its limit or too uncertain to rule that out.'}{checkedTo && ` ${olderChecks(checkedTo)}`}</p>}
+    {isFindings && <p>These checks ask whether the matches can support a shared comparison. They can’t prove its place is right. <a href="/checks/">See how we tested the model</a>.{checkedTo && ` ${olderChecks(checkedTo)}`}</p>}
     <Checks list={d.checks} />
   </section>
   <section class="block" id="final">

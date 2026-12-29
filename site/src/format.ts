@@ -7,10 +7,15 @@ export const share = (v: number) => percent.format(v);
 // Whole numbers read best, but not where rounding could cross 95.5% or turn "nearly all" into 100%.
 const fine = (v: number) => v < .01 || v > .99 || Math.abs(v - .955) < .01;
 const runs = (v: number, digits: number) => v.toLocaleString('en-GB', {style: 'percent', maximumFractionDigits: digits});
-export const runShare = (v: number) => runs(v, fine(v) ? 3 : 0);
+// The fewest decimals that keep a share on its own side of 0%, 95.5% and 100%.
+const decimals = (v: number) => !fine(v) ? 0 : [1, 2, 3].find(d => {
+  const shown = parseFloat(runs(v, d));
+  return (shown >= 95.5) === (v >= .955) && (shown > 0) === (v > 0) && (shown < 100) === (v < 1);
+}) ?? 3;
+export const runShare = (v: number) => runs(v, decimals(v));
 // Both shares of one comparison, equally precise, so they add up to 100% as shown.
 export function runShares(a: number) {
-  const digits = fine(a) || fine(1 - a) ? 3 : 0;
+  const digits = Math.max(decimals(a), decimals(1 - a));
   const left = Number(a.toFixed(digits + 2));
   return [runs(left, digits), runs(1 - left, digits)];
 }
@@ -42,18 +47,30 @@ export function divisionChecks(cleared: string[], total: number) {
 }
 
 export const olderChecks = (to: string) =>
-  `The starting strength and link removal checks don’t include the newest results or corrections yet. They last ran on matches up to ${date(to)}.`;
+  `The direct links check uses the current results. The other checks shown here cover matches up to ${date(to)}.`;
 
-// Neighbours in the ranking belong together unless every league above the line is separated from every league below it.
-export function groups(ranked: {id: string}[], pairs: Export['pairs']) {
-  const separated = (a: string, b: string) => pairs.some(p => [p.a, p.b].includes(a) && [p.a, p.b].includes(b) && /stronger/.test(p.status));
-  const result: string[][] = [];
-  ranked.forEach(({id}, i) => {
-    const clear = ranked.slice(0, i).every(above => ranked.slice(i).every(below => separated(above.id, below.id)));
-    if (clear) result.push([]);
-    result.at(-1)!.push(id);
-  });
-  return result.map(ids => ({ids, tied: !ids.some((a, i) => ids.slice(i + 1).some(b => separated(a, b)))}));
+// A league can be too close to two others even when we can separate those two.
+export function closeCalls(ranked: {id: string; name: string}[], pairs: Export['pairs']) {
+  const close = pairs.filter(p => p.status === 'not_separated');
+  const together = (x: string, y: string) => close.some(({a, b}) => (a === x && b === y) || (b === x && a === y));
+  const names = ranked.map(row => ranked.filter(other => together(row.id, other.id)).map(other => other.name));
+  if (!close.length) return {names, headline: 'We can separate every pair of leagues'};
+
+  // The highest average need not win every comparison. Check before calling it clear.
+  const first = ranked[0]!.id;
+  const clear = pairs.filter(p => (p.a === first && p.status === 'a_stronger') ||
+    (p.b === first && p.status === 'b_stronger')).length === ranked.length - 1;
+  const run: string[] = [];
+  for (const {id} of ranked.slice(clear ? 1 : 0)) {
+    if (!run.every(other => together(id, other))) break;
+    run.push(id);
+  }
+  const count = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][run.length];
+  if (run.length === ranked.length) return {names, headline: `All ${count} leagues are too close to order`};
+  if (run.length >= 2) return {names, headline: clear
+    ? `Clear at the top, then ${count} too close to order`
+    : `The top ${count} are too close to order`};
+  return {names, headline: close.length === 1 ? 'One pair is too close to order' : `${close.length} of ${pairs.length} pairs are too close to order`};
 }
 
 export function verdict(status: Export['pairs'][number]['status'], a: string, b: string) {
