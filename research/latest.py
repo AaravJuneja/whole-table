@@ -15,10 +15,13 @@ import fcntl
 from hashlib import sha256
 import io
 import json
+import os
 import shutil
 import subprocess
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+
+os.environ['OPENBLAS_NUM_THREADS'] = '3'  # the registered fits need this set before NumPy loads
 
 from research import live, scores, season, standings
 
