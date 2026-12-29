@@ -3,8 +3,9 @@
 
 """Keep the 2026/27 ranking up to date after matches.
 
-`update` looks for new scores, and refits the main ranking when there are any. `checks` runs every fit on the latest match
-list. The fixed match list of 22 December 2026 stays the base, and Football-Data.co.uk decides every league score it has.
+`update` looks for new scores, and fits the ranking again when there are any. `checks` runs the checks on each league's place on
+the latest match list. The fixed match list of 22 December 2026 stays the base, and Football-Data.co.uk decides every league
+score it has. The other leagues behind the newer model stay as they were on 28 December 2026.
 """
 
 import argparse
@@ -16,14 +17,14 @@ from hashlib import sha256
 import io
 import json
 import os
-import shutil
 import subprocess
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-os.environ['OPENBLAS_NUM_THREADS'] = '3'  # the registered fits need this set before NumPy loads
+for library in ('OPENBLAS', 'OMP', 'FLEXIBLAS'):  # set before NumPy loads, as in the runs behind the published rankings
+    os.environ[f'{library}_NUM_THREADS'] = '1'
 
-from research import live, scores, season, standings
+from research import live, placing, ranking, scores, season, standings
 
 from model import inputs, placement
 from research.confirm import records
@@ -301,34 +302,54 @@ def save_list(base, rows, state, corrections):
     return name
 
 
+def shots_of(state):
+    """Each league match's log shot ratio by (division, home, away), from the files behind the match list. Newer scores don't have one yet."""
+    clubs, found = scores.names('footballData'), {}
+    for code, (_, kept) in state['files'].items():
+        for (_, _, home, away), _, ratio, _ in live.results((live.STORE / f'{kept}.csv').read_bytes(), code, YEAR):
+            found[code, clubs[home], clubs[away]] = ratio
+    return found
+
+
 def rank(state, *, every_check, approved=None):
     """Fit the current match list and publish the ranking. Without the checks, the ones from the last complete run stay, with their date."""
     name, unconfirmed = state['list'], sum(len(state['accepted'][league]) for league in scores.PAGES)
     folder = HOME / 'lists' / name
-    given = season.Inputs(str(folder.relative_to(inputs.ROOT)), inputs.digest(folder / 'manifest.json'), read_json(folder / 'manifest.json')['matches'], False)
-    last = read_json(HOME / 'season-2026.json') or read_json(PUBLISHED)
-    checked = read_json(HOME / 'checked.json') or read_json(PUBLISHED)
+    inputs.verify_manifest(folder, inputs.digest(folder / 'manifest.json'), 'outputs', ('scores.csv', 'tables.json'))
+    first, tiers, _, cover, _ = placing.read(ranking.INPUT, YEAR)
+    rows = ranking.replaced(first, YEAR, inputs.read_csv(folder / 'scores.csv'), shots_of(state))
+    manifest = ranking.INPUT if rows == first else ranking.fingerprint(rows, YEAR)
+    last, checked = (read_json(HOME / f'{file}.json') or read_json(PUBLISHED) for file in ('ranking-2026', 'ranking-checked'))
     commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=live.ROOT, check=True, capture_output=True, text=True).stdout.strip()
-    every_check = every_check and checked['model']['inputManifest'] != given.manifest
-    if not every_check and (last['model']['inputManifest'], last['model']['commit']) == (given.manifest, commit):
+    every_check = every_check and checked['model']['inputManifest'] != manifest
+    if not every_check and last['model']['inputManifest'] == manifest:
         if last['counted'].get('unconfirmed', 0) == unconfirmed:
             return 'Nothing new'
         found = last  # Football-Data.co.uk confirmed a score, or it was dropped before it counted
     else:
-        fits = HOME / 'fits' / f'{name}-{commit[:12]}'  # a saved fit only counts for the code that made it
-        season.run(YEAR, fits, given, only_ranking=not every_check)
-        found = season.export(YEAR, fits, given, tables=read_json(folder / 'tables.json'), checked=None if every_check else checked)
+        saved = HOME / 'comparisons' / f'{manifest[:12]}-{commit[:12]}.json'  # a saved comparison only counts for the code that made it
+        result = read_json(saved)
+        if not result:
+            result = placing.plain(ranking.compare(rows, tiers, cover, YEAR)) | {'computed': datetime.now(timezone.utc).date().isoformat()}
+            saved.parent.mkdir(exist_ok=True)
+            placement.json_file(saved, result)
+        if every_check:
+            result |= placing.plain(ranking.checks(rows, tiers, YEAR, result))
+        found = ranking.document(read_json(PUBLISHED), result, rows, manifest=manifest, commit=commit, computed=result['computed'],
+                                 tables=read_json(folder / 'tables.json'), checked=None if every_check else checked)
         moves = {new['name']: new['whole']['value'] - old['whole']['value'] for new, old in zip(found['divisions'], last['divisions'], strict=True)}
         if max(map(abs, moves.values())) > JUMP and approved != name:
             raise ValueError(f'A league moved too far to publish {name} without a look: { {league: round(100 * move, 1) for league, move in moves.items()} }')
     found['counted'] = {key: value for key, value in found['counted'].items() if key != 'unconfirmed'} | ({'unconfirmed': unconfirmed} if unconfirmed else {})
-    placement.json_file(HOME / 'season-2026.json', found)
-    if every_check:  # last, so an interrupted run starts again from its saved fits
-        placement.json_file(HOME / 'checked.json', found)
-        for old in (HOME / 'fits').iterdir():
-            if old != fits:
-                shutil.rmtree(old)
-    return f'Ranked matches up to {found["cutoff"]}, {unconfirmed} scores not confirmed yet' + (', every check run' if every_check else '')
+    placement.json_file(HOME / 'ranking-2026.json', found)
+    if every_check:
+        placement.json_file(HOME / 'ranking-checked.json', found)
+        for old in saved.parent.iterdir():
+            if old != saved:
+                old.unlink()
+    failed = [row['name'] for row in found['divisions'] if row['unresolved']]
+    return (f'Ranked matches up to {found["cutoff"]}, {unconfirmed} scores not confirmed yet' + (', every check run' if every_check else '')
+            + (f'. LOOK: a check failed for {", ".join(failed)}' if failed else ''))
 
 
 def load_base():

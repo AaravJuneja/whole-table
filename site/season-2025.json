@@ -1,14 +1,19 @@
 {
   "version": 1,
-  "kind": "provisional",
+  "kind": "experimental",
   "season": "2025/26",
-  "inputsFrom": "2020-08-21",
+  "inputsFrom": "2021-07-01",
   "cutoff": "2026-05-31",
-  "computedOn": "2026-12-28",
+  "computedOn": "2026-12-29",
+  "counted": {
+    "leagues": 3377,
+    "uefa": 531,
+    "cups": 40
+  },
   "model": {
-    "commit": "08f5d64141efa70cc7fc20f1f3c13d3ef0281b63",
-    "inputManifest": "bfad7696d6ee9e5e4b0c370972faf49954dff0fda2cec425e2c2376924e13c46",
-    "draws": 2000
+    "commit": "765358085e5e48e7f36fae1f982b3d1880c5f496",
+    "inputManifest": "e3bd6a43867bea101ffbf9b1a7b7f2703f606450c8f667ca72a470dcf9323640",
+    "draws": 39936
   },
   "divisions": [
     {
@@ -16,17 +21,6 @@
       "name": "Bundesliga",
       "country": "Germany",
       "tier": 1,
-      "whole": {
-        "value": 0.5712236578407868,
-        "low": 0.525934439479728,
-        "high": 0.6145116722785283
-      },
-      "rank": {
-        "best": 2,
-        "worst": 5,
-        "of": 9
-      },
-      "unresolved": true,
       "clubs": [
         {
           "id": "ger-augsburg",
@@ -119,22 +113,28 @@
           "newcomer": false
         }
       ],
+      "whole": {
+        "value": 0.5658237446950214,
+        "low": 0.47329275757063805,
+        "high": 0.6520182612729717
+      },
+      "rank": {
+        "best": 2,
+        "worst": 6,
+        "of": 9
+      },
+      "unresolved": false,
       "checks": [
         {
           "id": "starting-strength",
           "name": "Starting strength",
           "status": "pass",
-          "summary": "Both starting shifts must leave at most 25 Elo-equivalent points.",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
           "values": [
             {
-              "label": "-200 points",
-              "value": "-0.71 points",
-              "limit": "25 points"
-            },
-            {
-              "label": "+200 points",
-              "value": "+1.00 points",
-              "limit": "25 points"
+              "label": "Largest shift in its final strength",
+              "value": "5.3 Elo",
+              "limit": "25 Elo"
             }
           ]
         },
@@ -142,11 +142,11 @@
           "id": "direct-links",
           "name": "Direct links",
           "status": "pass",
-          "summary": "At least one eligible match against another division is required.",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
           "values": [
             {
-              "label": "Direct matches",
-              "value": "240",
+              "label": "Matches left",
+              "value": "134",
               "limit": "At least 1"
             }
           ]
@@ -154,68 +154,13 @@
         {
           "id": "link-removal",
           "name": "Link removal",
-          "status": "review",
-          "summary": "All 12 cuts are assessed for this division. Investigate defined shifts above 2 in absolute value.",
+          "status": "pass",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Bundesliga most linked clubs (131 matches dropped)",
-              "value": "-17.92 points, -1.63 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Championship most linked clubs (12 matches dropped)",
-              "value": "-0.30 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Eredivisie most linked clubs (56 matches dropped)",
-              "value": "-1.69 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "La Liga most linked clubs (77 matches dropped)",
-              "value": "+1.14 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Ligue 1 most linked clubs (70 matches dropped)",
-              "value": "+2.18 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Premier League most linked clubs (80 matches dropped)",
-              "value": "-0.47 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Primeira Liga most linked clubs (62 matches dropped)",
-              "value": "-4.06 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Segunda most linked clubs (12 matches dropped)",
-              "value": "+0.01 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Serie A most linked clubs (58 matches dropped)",
-              "value": "+1.95 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Champions League (878 matches dropped)",
-              "value": "-1.37 points, -0.06 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Conference League (728 matches dropped)",
-              "value": "+3.24 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Europa League (1003 matches dropped)",
-              "value": "-12.69 points, -0.94 standardized",
-              "limit": "3 standardized"
+              "label": "Largest shift, without Bayern M\u00fcnchen and Borussia Dortmund",
+              "value": "\u221216.8 Elo, 1.3 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
           ]
         }
@@ -453,60 +398,60 @@
           "notes": []
         },
         "window": {
-          "from": "2020/21",
+          "from": "2021/22",
           "to": "2025/26"
         },
         "direct": {
-          "matches": 240,
-          "ownClubs": 14,
-          "latest": "2026-05-20"
+          "latest": "2026-05-20",
+          "matches": 214,
+          "ownClubs": 13
         },
         "opponents": [
           {
-            "name": "Eredivisie",
+            "cup": 0,
             "division": "eredivisie",
-            "uefa": 17,
-            "cup": 0
+            "name": "Eredivisie",
+            "uefa": 17
           },
           {
-            "name": "La Liga",
+            "cup": 0,
             "division": "la-liga",
-            "uefa": 55,
-            "cup": 0
+            "name": "La Liga",
+            "uefa": 49
           },
           {
-            "name": "Ligue 1",
+            "cup": 0,
             "division": "ligue-1",
-            "uefa": 41,
-            "cup": 0
+            "name": "Ligue 1",
+            "uefa": 35
           },
           {
-            "name": "Premier League",
+            "cup": 0,
             "division": "premier-league",
-            "uefa": 55,
-            "cup": 0
+            "name": "Premier League",
+            "uefa": 47
           },
           {
-            "name": "Primeira Liga",
+            "cup": 0,
             "division": "primeira-liga",
-            "uefa": 24,
-            "cup": 0
+            "name": "Primeira Liga",
+            "uefa": 24
           },
           {
-            "name": "Serie A",
+            "cup": 0,
             "division": "serie-a",
-            "uefa": 48,
-            "cup": 0
+            "name": "Serie A",
+            "uefa": 42
           }
         ],
-        "outside": 176,
+        "outside": 150,
         "largest": {
           "clubs": [
             "Bayern M\u00fcnchen",
             "Borussia Dortmund"
           ],
-          "matches": 46,
-          "share": 0.19166666666666668
+          "matches": 40,
+          "share": 0.18691588785046728
         }
       }
     },
@@ -515,17 +460,6 @@
       "name": "Championship",
       "country": "England",
       "tier": 2,
-      "whole": {
-        "value": 0.41579688068271803,
-        "low": 0.3653584780735977,
-        "high": 0.4685187115957148
-      },
-      "rank": {
-        "best": 6,
-        "worst": 9,
-        "of": 9
-      },
-      "unresolved": false,
       "clubs": [
         {
           "id": "eng-birminghamcity",
@@ -648,22 +582,28 @@
           "newcomer": true
         }
       ],
+      "whole": {
+        "value": 0.37561890883996674,
+        "low": 0.2962947659502778,
+        "high": 0.45827153329615483
+      },
+      "rank": {
+        "best": 6,
+        "worst": 9,
+        "of": 9
+      },
+      "unresolved": false,
       "checks": [
         {
           "id": "starting-strength",
           "name": "Starting strength",
           "status": "pass",
-          "summary": "Both starting shifts must leave at most 25 Elo-equivalent points.",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
           "values": [
             {
-              "label": "-200 points",
-              "value": "-1.02 points",
-              "limit": "25 points"
-            },
-            {
-              "label": "+200 points",
-              "value": "+1.69 points",
-              "limit": "25 points"
+              "label": "Largest shift in its final strength",
+              "value": "4.6 Elo",
+              "limit": "25 Elo"
             }
           ]
         },
@@ -671,11 +611,11 @@
           "id": "direct-links",
           "name": "Direct links",
           "status": "pass",
-          "summary": "At least one eligible match against another division is required.",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
           "values": [
             {
-              "label": "Direct matches",
-              "value": "166",
+              "label": "Matches left",
+              "value": "119",
               "limit": "At least 1"
             }
           ]
@@ -684,67 +624,33 @@
           "id": "link-removal",
           "name": "Link removal",
           "status": "pass",
-          "summary": "All 12 cuts are assessed for this division. Investigate defined shifts above 2 in absolute value.",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Bundesliga most linked clubs (131 matches dropped)",
-              "value": "+1.89 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
+              "label": "Largest shift, without domestic cups",
+              "value": "\u221213.7 Elo, 1.2 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
+            }
+          ]
+        },
+        {
+          "id": "calibration-cup",
+          "name": "Cup calibration",
+          "status": "pass",
+          "summary": "We forecast its cup matches against the Premier League, one week at a time, and compare the points it won.",
+          "values": [
+            {
+              "label": "Matches",
+              "value": "135"
             },
             {
-              "label": "Championship most linked clubs (12 matches dropped)",
-              "value": "+1.94 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
+              "label": "Points won, with a draw as half",
+              "value": "31.5, against 27.8 forecast"
             },
             {
-              "label": "Eredivisie most linked clubs (56 matches dropped)",
-              "value": "+1.36 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "La Liga most linked clubs (77 matches dropped)",
-              "value": "+6.26 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Ligue 1 most linked clubs (70 matches dropped)",
-              "value": "+4.06 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Premier League most linked clubs (80 matches dropped)",
-              "value": "+7.34 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Primeira Liga most linked clubs (62 matches dropped)",
-              "value": "-1.69 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Segunda most linked clubs (12 matches dropped)",
-              "value": "-0.09 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Serie A most linked clubs (58 matches dropped)",
-              "value": "-1.67 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Champions League (878 matches dropped)",
-              "value": "-2.85 points, -0.16 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Conference League (728 matches dropped)",
-              "value": "+4.04 points, +0.39 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Europa League (1003 matches dropped)",
-              "value": "-5.91 points, -0.45 standardized",
-              "limit": "3 standardized"
+              "label": "Distance from the forecast",
+              "value": "0.91 standard deviations",
+              "limit": "2.24 standard deviations"
             }
           ]
         }
@@ -1056,29 +962,30 @@
           "notes": []
         },
         "window": {
-          "from": "2020/21",
+          "from": "2021/22",
           "to": "2025/26"
         },
         "direct": {
-          "matches": 166,
-          "ownClubs": 41,
-          "latest": "2026-04-25"
+          "latest": "2026-04-25",
+          "matches": 135,
+          "ownClubs": 38
         },
         "opponents": [
           {
-            "name": "Premier League",
+            "cup": 135,
             "division": "premier-league",
-            "uefa": 0,
-            "cup": 166
+            "name": "Premier League",
+            "uefa": 0
           }
         ],
         "outside": 0,
         "largest": {
           "clubs": [
+            "Middlesbrough",
             "Stoke City"
           ],
-          "matches": 12,
-          "share": 0.07228915662650602
+          "matches": 8,
+          "share": 0.05925925925925926
         }
       }
     },
@@ -1087,17 +994,6 @@
       "name": "Eredivisie",
       "country": "Netherlands",
       "tier": 1,
-      "whole": {
-        "value": 0.37249171983297374,
-        "low": 0.3214333881178472,
-        "high": 0.42710763454474304
-      },
-      "rank": {
-        "best": 6,
-        "worst": 9,
-        "of": 9
-      },
-      "unresolved": false,
       "clubs": [
         {
           "id": "ned-ajax",
@@ -1190,22 +1086,28 @@
           "newcomer": true
         }
       ],
+      "whole": {
+        "value": 0.36486814493289466,
+        "low": 0.2829935220617184,
+        "high": 0.4624777266694069
+      },
+      "rank": {
+        "best": 6,
+        "worst": 9,
+        "of": 9
+      },
+      "unresolved": false,
       "checks": [
         {
           "id": "starting-strength",
           "name": "Starting strength",
           "status": "pass",
-          "summary": "Both starting shifts must leave at most 25 Elo-equivalent points.",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
           "values": [
             {
-              "label": "-200 points",
-              "value": "-1.45 points",
-              "limit": "25 points"
-            },
-            {
-              "label": "+200 points",
-              "value": "+1.24 points",
-              "limit": "25 points"
+              "label": "Largest shift in its final strength",
+              "value": "6.1 Elo",
+              "limit": "25 Elo"
             }
           ]
         },
@@ -1213,11 +1115,11 @@
           "id": "direct-links",
           "name": "Direct links",
           "status": "pass",
-          "summary": "At least one eligible match against another division is required.",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
           "values": [
             {
-              "label": "Direct matches",
-              "value": "135",
+              "label": "Matches left",
+              "value": "87",
               "limit": "At least 1"
             }
           ]
@@ -1226,67 +1128,12 @@
           "id": "link-removal",
           "name": "Link removal",
           "status": "pass",
-          "summary": "All 12 cuts are assessed for this division. Investigate defined shifts above 2 in absolute value.",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Bundesliga most linked clubs (131 matches dropped)",
-              "value": "-0.61 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Championship most linked clubs (12 matches dropped)",
-              "value": "-0.54 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Eredivisie most linked clubs (56 matches dropped)",
-              "value": "+4.01 points, +0.39 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "La Liga most linked clubs (77 matches dropped)",
-              "value": "+1.81 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Ligue 1 most linked clubs (70 matches dropped)",
-              "value": "-0.90 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Premier League most linked clubs (80 matches dropped)",
-              "value": "-3.45 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Primeira Liga most linked clubs (62 matches dropped)",
-              "value": "+0.07 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Segunda most linked clubs (12 matches dropped)",
-              "value": "+0.12 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Serie A most linked clubs (58 matches dropped)",
-              "value": "+3.92 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Champions League (878 matches dropped)",
-              "value": "-10.44 points, -0.67 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Conference League (728 matches dropped)",
-              "value": "-17.84 points, -1.36 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Europa League (1003 matches dropped)",
-              "value": "+49.35 points, +1.98 standardized",
-              "limit": "3 standardized"
+              "label": "Largest shift, without the Champions League",
+              "value": "+19.3 Elo, 1.3 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
           ]
         }
@@ -1524,59 +1371,59 @@
           "notes": []
         },
         "window": {
-          "from": "2020/21",
+          "from": "2021/22",
           "to": "2025/26"
         },
         "direct": {
-          "matches": 135,
-          "ownClubs": 8,
-          "latest": "2026-01-29"
+          "latest": "2026-01-29",
+          "matches": 121,
+          "ownClubs": 8
         },
         "opponents": [
           {
-            "name": "Bundesliga",
+            "cup": 0,
             "division": "bundesliga",
-            "uefa": 17,
-            "cup": 0
+            "name": "Bundesliga",
+            "uefa": 17
           },
           {
-            "name": "La Liga",
+            "cup": 0,
             "division": "la-liga",
-            "uefa": 20,
-            "cup": 0
+            "name": "La Liga",
+            "uefa": 16
           },
           {
-            "name": "Ligue 1",
+            "cup": 0,
             "division": "ligue-1",
-            "uefa": 20,
-            "cup": 0
+            "name": "Ligue 1",
+            "uefa": 18
           },
           {
-            "name": "Premier League",
+            "cup": 0,
             "division": "premier-league",
-            "uefa": 35,
-            "cup": 0
+            "name": "Premier League",
+            "uefa": 33
           },
           {
-            "name": "Primeira Liga",
+            "cup": 0,
             "division": "primeira-liga",
-            "uefa": 10,
-            "cup": 0
+            "name": "Primeira Liga",
+            "uefa": 10
           },
           {
-            "name": "Serie A",
+            "cup": 0,
             "division": "serie-a",
-            "uefa": 33,
-            "cup": 0
+            "name": "Serie A",
+            "uefa": 27
           }
         ],
-        "outside": 128,
+        "outside": 110,
         "largest": {
           "clubs": [
             "PSV"
           ],
-          "matches": 36,
-          "share": 0.26666666666666666
+          "matches": 34,
+          "share": 0.2809917355371901
         }
       }
     },
@@ -1585,17 +1432,6 @@
       "name": "La Liga",
       "country": "Spain",
       "tier": 1,
-      "whole": {
-        "value": 0.563622222751313,
-        "low": 0.5220151878923833,
-        "high": 0.6007714157718043
-      },
-      "rank": {
-        "best": 2,
-        "worst": 5,
-        "of": 9
-      },
-      "unresolved": false,
       "clubs": [
         {
           "id": "esp-athleticbilbao",
@@ -1698,22 +1534,28 @@
           "newcomer": false
         }
       ],
+      "whole": {
+        "value": 0.5734434136759624,
+        "low": 0.4925553370386458,
+        "high": 0.6491706743456208
+      },
+      "rank": {
+        "best": 2,
+        "worst": 5,
+        "of": 9
+      },
+      "unresolved": false,
       "checks": [
         {
           "id": "starting-strength",
           "name": "Starting strength",
           "status": "pass",
-          "summary": "Both starting shifts must leave at most 25 Elo-equivalent points.",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
           "values": [
             {
-              "label": "-200 points",
-              "value": "-0.72 points",
-              "limit": "25 points"
-            },
-            {
-              "label": "+200 points",
-              "value": "+0.48 points",
-              "limit": "25 points"
+              "label": "Largest shift in its final strength",
+              "value": "4.6 Elo",
+              "limit": "25 Elo"
             }
           ]
         },
@@ -1721,11 +1563,11 @@
           "id": "direct-links",
           "name": "Direct links",
           "status": "pass",
-          "summary": "At least one eligible match against another division is required.",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
           "values": [
             {
-              "label": "Direct matches",
-              "value": "349",
+              "label": "Matches left",
+              "value": "242",
               "limit": "At least 1"
             }
           ]
@@ -1734,67 +1576,12 @@
           "id": "link-removal",
           "name": "Link removal",
           "status": "pass",
-          "summary": "All 12 cuts are assessed for this division. Investigate defined shifts above 2 in absolute value.",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Bundesliga most linked clubs (131 matches dropped)",
-              "value": "+5.06 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Championship most linked clubs (12 matches dropped)",
-              "value": "+0.01 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Eredivisie most linked clubs (56 matches dropped)",
-              "value": "-2.67 points, -0.28 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "La Liga most linked clubs (77 matches dropped)",
-              "value": "-9.60 points, -0.83 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Ligue 1 most linked clubs (70 matches dropped)",
-              "value": "+2.66 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Premier League most linked clubs (80 matches dropped)",
-              "value": "-2.18 points, -0.26 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Primeira Liga most linked clubs (62 matches dropped)",
-              "value": "-2.93 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Segunda most linked clubs (12 matches dropped)",
-              "value": "-0.82 points, -0.09 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Serie A most linked clubs (58 matches dropped)",
-              "value": "-4.10 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Champions League (878 matches dropped)",
-              "value": "+18.47 points, +0.78 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Conference League (728 matches dropped)",
-              "value": "+6.98 points, +0.68 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Europa League (1003 matches dropped)",
-              "value": "-17.92 points, -1.07 standardized",
-              "limit": "3 standardized"
+              "label": "Largest shift, without the Champions League",
+              "value": "\u221215.8 Elo, 0.8 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
           ]
         }
@@ -2056,65 +1843,65 @@
           "notes": []
         },
         "window": {
-          "from": "2020/21",
+          "from": "2021/22",
           "to": "2025/26"
         },
         "direct": {
-          "matches": 349,
-          "ownClubs": 24,
-          "latest": "2026-05-27"
+          "latest": "2026-05-27",
+          "matches": 296,
+          "ownClubs": 22
         },
         "opponents": [
           {
-            "name": "Bundesliga",
+            "cup": 0,
             "division": "bundesliga",
-            "uefa": 55,
-            "cup": 0
+            "name": "Bundesliga",
+            "uefa": 49
           },
           {
-            "name": "Eredivisie",
+            "cup": 0,
             "division": "eredivisie",
-            "uefa": 20,
-            "cup": 0
+            "name": "Eredivisie",
+            "uefa": 16
           },
           {
-            "name": "Ligue 1",
+            "cup": 0,
             "division": "ligue-1",
-            "uefa": 39,
-            "cup": 0
+            "name": "Ligue 1",
+            "uefa": 35
           },
           {
-            "name": "Premier League",
+            "cup": 0,
             "division": "premier-league",
-            "uefa": 84,
-            "cup": 0
+            "name": "Premier League",
+            "uefa": 69
           },
           {
-            "name": "Primeira Liga",
+            "cup": 0,
             "division": "primeira-liga",
-            "uefa": 24,
-            "cup": 0
+            "name": "Primeira Liga",
+            "uefa": 24
           },
           {
-            "name": "Segunda",
+            "cup": 57,
             "division": "segunda",
-            "uefa": 0,
-            "cup": 71
+            "name": "Segunda",
+            "uefa": 0
           },
           {
-            "name": "Serie A",
+            "cup": 0,
             "division": "serie-a",
-            "uefa": 56,
-            "cup": 0
+            "name": "Serie A",
+            "uefa": 46
           }
         ],
-        "outside": 171,
+        "outside": 140,
         "largest": {
           "clubs": [
             "Real Madrid"
           ],
-          "matches": 64,
-          "share": 0.1833810888252149
+          "matches": 54,
+          "share": 0.18243243243243243
         }
       }
     },
@@ -2123,17 +1910,6 @@
       "name": "Ligue 1",
       "country": "France",
       "tier": 1,
-      "whole": {
-        "value": 0.5451818593465467,
-        "low": 0.49455732564055455,
-        "high": 0.5928777447389499
-      },
-      "rank": {
-        "best": 2,
-        "worst": 5,
-        "of": 9
-      },
-      "unresolved": false,
       "clubs": [
         {
           "id": "fra-angerssco",
@@ -2226,22 +2002,28 @@
           "newcomer": false
         }
       ],
+      "whole": {
+        "value": 0.5379991620711241,
+        "low": 0.447518504275548,
+        "high": 0.6267214318379805
+      },
+      "rank": {
+        "best": 2,
+        "worst": 6,
+        "of": 9
+      },
+      "unresolved": false,
       "checks": [
         {
           "id": "starting-strength",
           "name": "Starting strength",
           "status": "pass",
-          "summary": "Both starting shifts must leave at most 25 Elo-equivalent points.",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
           "values": [
             {
-              "label": "-200 points",
-              "value": "-1.12 points",
-              "limit": "25 points"
-            },
-            {
-              "label": "+200 points",
-              "value": "+1.42 points",
-              "limit": "25 points"
+              "label": "Largest shift in its final strength",
+              "value": "5.4 Elo",
+              "limit": "25 Elo"
             }
           ]
         },
@@ -2249,11 +2031,11 @@
           "id": "direct-links",
           "name": "Direct links",
           "status": "pass",
-          "summary": "At least one eligible match against another division is required.",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
           "values": [
             {
-              "label": "Direct matches",
-              "value": "203",
+              "label": "Matches left",
+              "value": "126",
               "limit": "At least 1"
             }
           ]
@@ -2262,67 +2044,12 @@
           "id": "link-removal",
           "name": "Link removal",
           "status": "pass",
-          "summary": "All 12 cuts are assessed for this division. Investigate defined shifts above 2 in absolute value.",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Bundesliga most linked clubs (131 matches dropped)",
-              "value": "+4.08 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Championship most linked clubs (12 matches dropped)",
-              "value": "-0.41 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Eredivisie most linked clubs (56 matches dropped)",
-              "value": "-1.00 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "La Liga most linked clubs (77 matches dropped)",
-              "value": "+2.42 points, +0.26 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Ligue 1 most linked clubs (70 matches dropped)",
-              "value": "-19.33 points, -1.42 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Premier League most linked clubs (80 matches dropped)",
-              "value": "-2.23 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Primeira Liga most linked clubs (62 matches dropped)",
-              "value": "+2.53 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Segunda most linked clubs (12 matches dropped)",
-              "value": "-0.57 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Serie A most linked clubs (58 matches dropped)",
-              "value": "-0.57 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Champions League (878 matches dropped)",
-              "value": "-33.66 points, -1.53 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Conference League (728 matches dropped)",
-              "value": "-3.81 points, -0.32 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Europa League (1003 matches dropped)",
-              "value": "+33.05 points, +1.51 standardized",
-              "limit": "3 standardized"
+              "label": "Largest shift, without the Champions League",
+              "value": "\u221231.6 Elo, 1.8 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
           ]
         }
@@ -2564,59 +2291,59 @@
           ]
         },
         "window": {
-          "from": "2020/21",
+          "from": "2021/22",
           "to": "2025/26"
         },
         "direct": {
-          "matches": 203,
-          "ownClubs": 12,
-          "latest": "2026-05-30"
+          "latest": "2026-05-30",
+          "matches": 179,
+          "ownClubs": 12
         },
         "opponents": [
           {
-            "name": "Bundesliga",
+            "cup": 0,
             "division": "bundesliga",
-            "uefa": 41,
-            "cup": 0
+            "name": "Bundesliga",
+            "uefa": 35
           },
           {
-            "name": "Eredivisie",
+            "cup": 0,
             "division": "eredivisie",
-            "uefa": 20,
-            "cup": 0
+            "name": "Eredivisie",
+            "uefa": 18
           },
           {
-            "name": "La Liga",
+            "cup": 0,
             "division": "la-liga",
-            "uefa": 39,
-            "cup": 0
+            "name": "La Liga",
+            "uefa": 35
           },
           {
-            "name": "Premier League",
+            "cup": 0,
             "division": "premier-league",
-            "uefa": 56,
-            "cup": 0
+            "name": "Premier League",
+            "uefa": 48
           },
           {
-            "name": "Primeira Liga",
+            "cup": 0,
             "division": "primeira-liga",
-            "uefa": 22,
-            "cup": 0
+            "name": "Primeira Liga",
+            "uefa": 20
           },
           {
-            "name": "Serie A",
+            "cup": 0,
             "division": "serie-a",
-            "uefa": 25,
-            "cup": 0
+            "name": "Serie A",
+            "uefa": 23
           }
         ],
-        "outside": 134,
+        "outside": 120,
         "largest": {
           "clubs": [
             "Paris Saint-Germain"
           ],
-          "matches": 63,
-          "share": 0.3103448275862069
+          "matches": 53,
+          "share": 0.29608938547486036
         }
       }
     },
@@ -2625,17 +2352,6 @@
       "name": "Premier League",
       "country": "England",
       "tier": 1,
-      "whole": {
-        "value": 0.7051560114982489,
-        "low": 0.6712517317910149,
-        "high": 0.7376611033665535
-      },
-      "rank": {
-        "best": 1,
-        "worst": 1,
-        "of": 9
-      },
-      "unresolved": false,
       "clubs": [
         {
           "id": "eng-arsenal",
@@ -2738,22 +2454,28 @@
           "newcomer": false
         }
       ],
+      "whole": {
+        "value": 0.6995762160150188,
+        "low": 0.6285574114574475,
+        "high": 0.7617741134828663
+      },
+      "rank": {
+        "best": 1,
+        "worst": 2,
+        "of": 9
+      },
+      "unresolved": false,
       "checks": [
         {
           "id": "starting-strength",
           "name": "Starting strength",
           "status": "pass",
-          "summary": "Both starting shifts must leave at most 25 Elo-equivalent points.",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
           "values": [
             {
-              "label": "-200 points",
-              "value": "-0.63 points",
-              "limit": "25 points"
-            },
-            {
-              "label": "+200 points",
-              "value": "+0.69 points",
-              "limit": "25 points"
+              "label": "Largest shift in its final strength",
+              "value": "4.0 Elo",
+              "limit": "25 Elo"
             }
           ]
         },
@@ -2761,11 +2483,11 @@
           "id": "direct-links",
           "name": "Direct links",
           "status": "pass",
-          "summary": "At least one eligible match against another division is required.",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
           "values": [
             {
-              "label": "Direct matches",
-              "value": "478",
+              "label": "Matches left",
+              "value": "350",
               "limit": "At least 1"
             }
           ]
@@ -2774,67 +2496,12 @@
           "id": "link-removal",
           "name": "Link removal",
           "status": "pass",
-          "summary": "All 12 cuts are assessed for this division. Investigate defined shifts above 2 in absolute value.",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Bundesliga most linked clubs (131 matches dropped)",
-              "value": "+0.03 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Championship most linked clubs (12 matches dropped)",
-              "value": "-0.61 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Eredivisie most linked clubs (56 matches dropped)",
-              "value": "+2.36 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "La Liga most linked clubs (77 matches dropped)",
-              "value": "+5.14 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Ligue 1 most linked clubs (70 matches dropped)",
-              "value": "+7.98 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Premier League most linked clubs (80 matches dropped)",
-              "value": "+7.93 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Primeira Liga most linked clubs (62 matches dropped)",
-              "value": "-3.13 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Segunda most linked clubs (12 matches dropped)",
-              "value": "-0.42 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Serie A most linked clubs (58 matches dropped)",
-              "value": "-3.32 points, -0.45 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Champions League (878 matches dropped)",
-              "value": "-4.94 points, -0.24 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Conference League (728 matches dropped)",
-              "value": "+5.24 points, +0.55 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Europa League (1003 matches dropped)",
-              "value": "-12.98 points, -1.04 standardized",
-              "limit": "3 standardized"
+              "label": "Largest shift, without Manchester City",
+              "value": "+13.4 Elo, 2.3 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
           ]
         }
@@ -3096,65 +2763,65 @@
           "notes": []
         },
         "window": {
-          "from": "2020/21",
+          "from": "2021/22",
           "to": "2025/26"
         },
         "direct": {
-          "matches": 478,
-          "ownClubs": 27,
-          "latest": "2026-05-30"
+          "latest": "2026-05-30",
+          "matches": 400,
+          "ownClubs": 25
         },
         "opponents": [
           {
-            "name": "Bundesliga",
+            "cup": 0,
             "division": "bundesliga",
-            "uefa": 55,
-            "cup": 0
+            "name": "Bundesliga",
+            "uefa": 47
           },
           {
-            "name": "Championship",
+            "cup": 135,
             "division": "championship",
-            "uefa": 0,
-            "cup": 166
+            "name": "Championship",
+            "uefa": 0
           },
           {
-            "name": "Eredivisie",
+            "cup": 0,
             "division": "eredivisie",
-            "uefa": 35,
-            "cup": 0
+            "name": "Eredivisie",
+            "uefa": 33
           },
           {
-            "name": "La Liga",
+            "cup": 0,
             "division": "la-liga",
-            "uefa": 84,
-            "cup": 0
+            "name": "La Liga",
+            "uefa": 69
           },
           {
-            "name": "Ligue 1",
+            "cup": 0,
             "division": "ligue-1",
-            "uefa": 56,
-            "cup": 0
+            "name": "Ligue 1",
+            "uefa": 48
           },
           {
-            "name": "Primeira Liga",
+            "cup": 0,
             "division": "primeira-liga",
-            "uefa": 31,
-            "cup": 0
+            "name": "Primeira Liga",
+            "uefa": 23
           },
           {
-            "name": "Serie A",
+            "cup": 0,
             "division": "serie-a",
-            "uefa": 51,
-            "cup": 0
+            "name": "Serie A",
+            "uefa": 45
           }
         ],
-        "outside": 185,
+        "outside": 151,
         "largest": {
           "clubs": [
             "Manchester City"
           ],
-          "matches": 63,
-          "share": 0.13179916317991633
+          "matches": 50,
+          "share": 0.125
         }
       }
     },
@@ -3163,17 +2830,6 @@
       "name": "Primeira Liga",
       "country": "Portugal",
       "tier": 1,
-      "whole": {
-        "value": 0.4001928564307067,
-        "low": 0.3501592888810927,
-        "high": 0.45218613329671714
-      },
-      "rank": {
-        "best": 6,
-        "worst": 9,
-        "of": 9
-      },
-      "unresolved": false,
       "clubs": [
         {
           "id": "por-alverca",
@@ -3266,22 +2922,28 @@
           "newcomer": false
         }
       ],
+      "whole": {
+        "value": 0.4410251939677768,
+        "low": 0.35175990068463675,
+        "high": 0.5385190915172475
+      },
+      "rank": {
+        "best": 4,
+        "worst": 9,
+        "of": 9
+      },
+      "unresolved": false,
       "checks": [
         {
           "id": "starting-strength",
           "name": "Starting strength",
           "status": "pass",
-          "summary": "Both starting shifts must leave at most 25 Elo-equivalent points.",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
           "values": [
             {
-              "label": "-200 points",
-              "value": "-2.49 points",
-              "limit": "25 points"
-            },
-            {
-              "label": "+200 points",
-              "value": "+1.69 points",
-              "limit": "25 points"
+              "label": "Largest shift in its final strength",
+              "value": "6.3 Elo",
+              "limit": "25 Elo"
             }
           ]
         },
@@ -3289,11 +2951,11 @@
           "id": "direct-links",
           "name": "Direct links",
           "status": "pass",
-          "summary": "At least one eligible match against another division is required.",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
           "values": [
             {
-              "label": "Direct matches",
-              "value": "150",
+              "label": "Matches left",
+              "value": "94",
               "limit": "At least 1"
             }
           ]
@@ -3302,67 +2964,12 @@
           "id": "link-removal",
           "name": "Link removal",
           "status": "pass",
-          "summary": "All 12 cuts are assessed for this division. Investigate defined shifts above 2 in absolute value.",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Bundesliga most linked clubs (131 matches dropped)",
-              "value": "+6.00 points, +0.44 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Championship most linked clubs (12 matches dropped)",
-              "value": "-0.28 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Eredivisie most linked clubs (56 matches dropped)",
-              "value": "-1.10 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "La Liga most linked clubs (77 matches dropped)",
-              "value": "+3.95 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Ligue 1 most linked clubs (70 matches dropped)",
-              "value": "-3.89 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Premier League most linked clubs (80 matches dropped)",
-              "value": "-4.17 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Primeira Liga most linked clubs (62 matches dropped)",
-              "value": "+10.00 points, +0.54 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Segunda most linked clubs (12 matches dropped)",
-              "value": "+0.84 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Serie A most linked clubs (58 matches dropped)",
-              "value": "+2.38 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Champions League (878 matches dropped)",
-              "value": "+1.30 points, +0.05 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Conference League (728 matches dropped)",
-              "value": "-9.16 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Europa League (1003 matches dropped)",
-              "value": "+2.07 points, +0.08 standardized",
-              "limit": "3 standardized"
+              "label": "Largest shift, without the Europa League",
+              "value": "+19.7 Elo, 1.0 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
           ]
         }
@@ -3600,59 +3207,59 @@
           "notes": []
         },
         "window": {
-          "from": "2020/21",
+          "from": "2021/22",
           "to": "2025/26"
         },
         "direct": {
-          "matches": 150,
-          "ownClubs": 5,
-          "latest": "2026-05-07"
+          "latest": "2026-05-07",
+          "matches": 136,
+          "ownClubs": 5
         },
         "opponents": [
           {
-            "name": "Bundesliga",
+            "cup": 0,
             "division": "bundesliga",
-            "uefa": 24,
-            "cup": 0
+            "name": "Bundesliga",
+            "uefa": 24
           },
           {
-            "name": "Eredivisie",
+            "cup": 0,
             "division": "eredivisie",
-            "uefa": 10,
-            "cup": 0
+            "name": "Eredivisie",
+            "uefa": 10
           },
           {
-            "name": "La Liga",
+            "cup": 0,
             "division": "la-liga",
-            "uefa": 24,
-            "cup": 0
+            "name": "La Liga",
+            "uefa": 24
           },
           {
-            "name": "Ligue 1",
+            "cup": 0,
             "division": "ligue-1",
-            "uefa": 22,
-            "cup": 0
+            "name": "Ligue 1",
+            "uefa": 20
           },
           {
-            "name": "Premier League",
+            "cup": 0,
             "division": "premier-league",
-            "uefa": 31,
-            "cup": 0
+            "name": "Premier League",
+            "uefa": 23
           },
           {
-            "name": "Serie A",
+            "cup": 0,
             "division": "serie-a",
-            "uefa": 39,
-            "cup": 0
+            "name": "Serie A",
+            "uefa": 35
           }
         ],
-        "outside": 88,
+        "outside": 76,
         "largest": {
           "clubs": [
             "Benfica"
           ],
-          "matches": 44,
-          "share": 0.29333333333333333
+          "matches": 42,
+          "share": 0.3088235294117647
         }
       }
     },
@@ -3661,17 +3268,6 @@
       "name": "Segunda",
       "country": "Spain",
       "tier": 2,
-      "whole": {
-        "value": 0.3673927217541261,
-        "low": 0.3166233195153359,
-        "high": 0.42050582034908063
-      },
-      "rank": {
-        "best": 6,
-        "worst": 9,
-        "of": 9
-      },
-      "unresolved": true,
       "clubs": [
         {
           "id": "esp-albacete",
@@ -3784,22 +3380,28 @@
           "newcomer": false
         }
       ],
+      "whole": {
+        "value": 0.3825943532135286,
+        "low": 0.3014607231681649,
+        "high": 0.4671285202574079
+      },
+      "rank": {
+        "best": 6,
+        "worst": 9,
+        "of": 9
+      },
+      "unresolved": false,
       "checks": [
         {
           "id": "starting-strength",
           "name": "Starting strength",
           "status": "pass",
-          "summary": "Both starting shifts must leave at most 25 Elo-equivalent points.",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
           "values": [
             {
-              "label": "-200 points",
-              "value": "-2.27 points",
-              "limit": "25 points"
-            },
-            {
-              "label": "+200 points",
-              "value": "+1.86 points",
-              "limit": "25 points"
+              "label": "Largest shift in its final strength",
+              "value": "5.4 Elo",
+              "limit": "25 Elo"
             }
           ]
         },
@@ -3807,11 +3409,11 @@
           "id": "direct-links",
           "name": "Direct links",
           "status": "pass",
-          "summary": "At least one eligible match against another division is required.",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
           "values": [
             {
-              "label": "Direct matches",
-              "value": "71",
+              "label": "Matches left",
+              "value": "52",
               "limit": "At least 1"
             }
           ]
@@ -3819,68 +3421,34 @@
         {
           "id": "link-removal",
           "name": "Link removal",
-          "status": "review",
-          "summary": "All 12 cuts are assessed for this division. Investigate defined shifts above 2 in absolute value.",
+          "status": "pass",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Bundesliga most linked clubs (131 matches dropped)",
-              "value": "+3.08 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
+              "label": "Largest shift, without the Champions League",
+              "value": "\u221221.4 Elo, 1.1 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
+            }
+          ]
+        },
+        {
+          "id": "calibration-cup",
+          "name": "Cup calibration",
+          "status": "pass",
+          "summary": "We forecast its cup matches against La Liga, one week at a time, and compare the points it won.",
+          "values": [
+            {
+              "label": "Matches",
+              "value": "57"
             },
             {
-              "label": "Championship most linked clubs (12 matches dropped)",
-              "value": "+0.10 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
+              "label": "Points won, with a draw as half",
+              "value": "17.5, against 19.4 forecast"
             },
             {
-              "label": "Eredivisie most linked clubs (56 matches dropped)",
-              "value": "-2.67 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "La Liga most linked clubs (77 matches dropped)",
-              "value": "-17.08 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Ligue 1 most linked clubs (70 matches dropped)",
-              "value": "+2.82 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Premier League most linked clubs (80 matches dropped)",
-              "value": "-2.23 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Primeira Liga most linked clubs (62 matches dropped)",
-              "value": "-2.93 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Segunda most linked clubs (12 matches dropped)",
-              "value": "+0.60 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Serie A most linked clubs (58 matches dropped)",
-              "value": "-4.77 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Champions League (878 matches dropped)",
-              "value": "+12.39 points, +0.63 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Conference League (728 matches dropped)",
-              "value": "+8.59 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Europa League (1003 matches dropped)",
-              "value": "-19.57 points, -1.32 standardized",
-              "limit": "3 standardized"
+              "label": "Distance from the forecast",
+              "value": "0.58 standard deviations",
+              "limit": "2.24 standard deviations"
             }
           ]
         }
@@ -4166,30 +3734,29 @@
           "notes": []
         },
         "window": {
-          "from": "2020/21",
+          "from": "2021/22",
           "to": "2025/26"
         },
         "direct": {
-          "matches": 71,
-          "ownClubs": 30,
-          "latest": "2026-02-03"
+          "latest": "2026-02-03",
+          "matches": 57,
+          "ownClubs": 27
         },
         "opponents": [
           {
-            "name": "La Liga",
+            "cup": 57,
             "division": "la-liga",
-            "uefa": 0,
-            "cup": 71
+            "name": "La Liga",
+            "uefa": 0
           }
         ],
         "outside": 0,
         "largest": {
           "clubs": [
-            "Almer\u00eda",
             "Sporting Gij\u00f3n"
           ],
-          "matches": 6,
-          "share": 0.08450704225352113
+          "matches": 5,
+          "share": 0.08771929824561403
         }
       }
     },
@@ -4198,17 +3765,6 @@
       "name": "Serie A",
       "country": "Italy",
       "tier": 1,
-      "whole": {
-        "value": 0.5574698231076063,
-        "low": 0.509546112284034,
-        "high": 0.6018728496325222
-      },
-      "rank": {
-        "best": 2,
-        "worst": 5,
-        "of": 9
-      },
-      "unresolved": false,
       "clubs": [
         {
           "id": "ita-milan",
@@ -4311,22 +3867,28 @@
           "newcomer": false
         }
       ],
+      "whole": {
+        "value": 0.5590508625886945,
+        "low": 0.4684562265585461,
+        "high": 0.6458379754165119
+      },
+      "rank": {
+        "best": 2,
+        "worst": 6,
+        "of": 9
+      },
+      "unresolved": false,
       "checks": [
         {
           "id": "starting-strength",
           "name": "Starting strength",
           "status": "pass",
-          "summary": "Both starting shifts must leave at most 25 Elo-equivalent points.",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
           "values": [
             {
-              "label": "-200 points",
-              "value": "-0.91 points",
-              "limit": "25 points"
-            },
-            {
-              "label": "+200 points",
-              "value": "+1.14 points",
-              "limit": "25 points"
+              "label": "Largest shift in its final strength",
+              "value": "5.4 Elo",
+              "limit": "25 Elo"
             }
           ]
         },
@@ -4334,11 +3896,11 @@
           "id": "direct-links",
           "name": "Direct links",
           "status": "pass",
-          "summary": "At least one eligible match against another division is required.",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
           "values": [
             {
-              "label": "Direct matches",
-              "value": "252",
+              "label": "Matches left",
+              "value": "182",
               "limit": "At least 1"
             }
           ]
@@ -4347,67 +3909,12 @@
           "id": "link-removal",
           "name": "Link removal",
           "status": "pass",
-          "summary": "All 12 cuts are assessed for this division. Investigate defined shifts above 2 in absolute value.",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Bundesliga most linked clubs (131 matches dropped)",
-              "value": "-1.60 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Championship most linked clubs (12 matches dropped)",
-              "value": "+0.09 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Eredivisie most linked clubs (56 matches dropped)",
-              "value": "+1.39 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "La Liga most linked clubs (77 matches dropped)",
-              "value": "+5.97 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Ligue 1 most linked clubs (70 matches dropped)",
-              "value": "+4.42 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Premier League most linked clubs (80 matches dropped)",
-              "value": "-0.55 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Primeira Liga most linked clubs (62 matches dropped)",
-              "value": "+2.15 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Segunda most linked clubs (12 matches dropped)",
-              "value": "+0.33 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Serie A most linked clubs (58 matches dropped)",
-              "value": "+6.19 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Champions League (878 matches dropped)",
-              "value": "+21.11 points, +0.87 standardized",
-              "limit": "3 standardized"
-            },
-            {
-              "label": "Conference League (728 matches dropped)",
-              "value": "+2.73 points, no measurable loss of precision",
-              "limit": "10 points including twice the simulation error"
-            },
-            {
-              "label": "Europa League (1003 matches dropped)",
-              "value": "-15.40 points, -1.03 standardized",
-              "limit": "3 standardized"
+              "label": "Largest shift, without the Champions League",
+              "value": "+30.7 Elo, 1.4 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
           ]
         }
@@ -4669,59 +4176,59 @@
           "notes": []
         },
         "window": {
-          "from": "2020/21",
+          "from": "2021/22",
           "to": "2025/26"
         },
         "direct": {
-          "matches": 252,
-          "ownClubs": 9,
-          "latest": "2026-04-16"
+          "latest": "2026-04-16",
+          "matches": 218,
+          "ownClubs": 9
         },
         "opponents": [
           {
-            "name": "Bundesliga",
+            "cup": 0,
             "division": "bundesliga",
-            "uefa": 48,
-            "cup": 0
+            "name": "Bundesliga",
+            "uefa": 42
           },
           {
-            "name": "Eredivisie",
+            "cup": 0,
             "division": "eredivisie",
-            "uefa": 33,
-            "cup": 0
+            "name": "Eredivisie",
+            "uefa": 27
           },
           {
-            "name": "La Liga",
+            "cup": 0,
             "division": "la-liga",
-            "uefa": 56,
-            "cup": 0
+            "name": "La Liga",
+            "uefa": 46
           },
           {
-            "name": "Ligue 1",
+            "cup": 0,
             "division": "ligue-1",
-            "uefa": 25,
-            "cup": 0
+            "name": "Ligue 1",
+            "uefa": 23
           },
           {
-            "name": "Premier League",
+            "cup": 0,
             "division": "premier-league",
-            "uefa": 51,
-            "cup": 0
+            "name": "Premier League",
+            "uefa": 45
           },
           {
-            "name": "Primeira Liga",
+            "cup": 0,
             "division": "primeira-liga",
-            "uefa": 39,
-            "cup": 0
+            "name": "Primeira Liga",
+            "uefa": 35
           }
         ],
-        "outside": 187,
+        "outside": 159,
         "largest": {
           "clubs": [
             "Inter Milan"
           ],
-          "matches": 40,
-          "share": 0.15873015873015872
+          "matches": 36,
+          "share": 0.1651376146788991
         }
       }
     }
@@ -4732,141 +4239,141 @@
       "b": "championship",
       "status": "a_stronger",
       "gap": {
-        "value": 0.15591277611076543,
-        "low": 0.07753572949329716,
-        "high": 0.22788281618015882
+        "value": 0.19020483585505465,
+        "low": 0.057895852427148634,
+        "high": 0.3167449271893194
       },
-      "aAhead": 0.9995,
-      "bAhead": 0.0005
+      "aAhead": 0.9892327724358975,
+      "bAhead": 0.006961137820512821
     },
     {
       "a": "bundesliga",
       "b": "eredivisie",
       "status": "a_stronger",
       "gap": {
-        "value": 0.19757628974865518,
-        "low": 0.12383609110020136,
-        "high": 0.26818712790902477
+        "value": 0.20095559976212676,
+        "low": 0.06027899511978819,
+        "high": 0.3225343707651074
       },
-      "aAhead": 1.0,
-      "bAhead": 0.0
+      "aAhead": 0.9899839743589743,
+      "bAhead": 0.00530849358974359
     },
     {
       "a": "bundesliga",
       "b": "la-liga",
       "status": "not_separated",
       "gap": {
-        "value": 0.007447667015284598,
-        "low": -0.05618008405336501,
-        "high": 0.07381547548121355
+        "value": -0.007619668980941015,
+        "low": -0.1396177190961818,
+        "high": 0.12252840185209796
       },
-      "aAhead": 0.581,
-      "bAhead": 0.419
+      "aAhead": 0.4561298076923077,
+      "bAhead": 0.5346053685897436
     },
     {
       "a": "bundesliga",
       "b": "ligue-1",
       "status": "not_separated",
       "gap": {
-        "value": 0.025861815242010144,
-        "low": -0.04281386859862314,
-        "high": 0.09548760702950002
+        "value": 0.027824582623897313,
+        "low": -0.1051457597259562,
+        "high": 0.1564711907093815
       },
-      "aAhead": 0.738,
-      "bAhead": 0.262
+      "aAhead": 0.6287560096153846,
+      "bAhead": 0.340244391025641
     },
     {
       "a": "bundesliga",
       "b": "premier-league",
       "status": "b_stronger",
       "gap": {
-        "value": -0.13358968676363642,
-        "low": -0.19367786065145434,
-        "high": -0.0741694074723784
+        "value": -0.13375247131999743,
+        "low": -0.2532968318476168,
+        "high": -0.012421674059836097
       },
-      "aAhead": 0.0,
-      "bAhead": 1.0
+      "aAhead": 0.020032051282051284,
+      "bAhead": 0.9651442307692307
     },
     {
       "a": "bundesliga",
       "b": "primeira-liga",
-      "status": "a_stronger",
+      "status": "not_separated",
       "gap": {
-        "value": 0.17060246458717912,
-        "low": 0.09999220057087077,
-        "high": 0.23767637450598517
+        "value": 0.12479855072724462,
+        "low": -0.01586302001279641,
+        "high": 0.25300190332779443
       },
-      "aAhead": 1.0,
-      "bAhead": 0.0
+      "aAhead": 0.9296374198717948,
+      "bAhead": 0.045072115384615384
     },
     {
       "a": "bundesliga",
       "b": "segunda",
       "status": "a_stronger",
       "gap": {
-        "value": 0.20330121653256905,
-        "low": 0.12817770126637773,
-        "high": 0.27750874103534706
+        "value": 0.1832293914814928,
+        "low": 0.04404569191268912,
+        "high": 0.31390410521411
       },
-      "aAhead": 1.0,
-      "bAhead": 0.0
+      "aAhead": 0.985526842948718,
+      "bAhead": 0.008864182692307692
     },
     {
       "a": "bundesliga",
       "b": "serie-a",
       "status": "not_separated",
       "gap": {
-        "value": 0.014088041958614073,
-        "low": -0.0496628805541261,
-        "high": 0.0816499645789212
+        "value": 0.006772882106326889,
+        "low": -0.12505359196011606,
+        "high": 0.13705860239029743
       },
-      "aAhead": 0.643,
-      "bAhead": 0.357
+      "aAhead": 0.5262419871794872,
+      "bAhead": 0.4590344551282051
     },
     {
       "a": "championship",
       "b": "eredivisie",
       "status": "not_separated",
       "gap": {
-        "value": 0.04377776835850283,
-        "low": -0.03887016799188528,
-        "high": 0.12317597554011783
+        "value": 0.010750763907072098,
+        "low": -0.12782096716998076,
+        "high": 0.1357114033367032
       },
-      "aAhead": 0.8025,
-      "bAhead": 0.1975
+      "aAhead": 0.5251903044871795,
+      "bAhead": 0.44060496794871795
     },
     {
       "a": "championship",
       "b": "la-liga",
       "status": "b_stronger",
       "gap": {
-        "value": -0.14748878901101642,
-        "low": -0.21472353019848434,
-        "high": -0.07147290814577627
+        "value": -0.19782450483599567,
+        "low": -0.3251977220645077,
+        "high": -0.06298938310649735
       },
-      "aAhead": 0.002,
-      "bAhead": 0.998
+      "aAhead": 0.005358573717948718,
+      "bAhead": 0.9919370993589743
     },
     {
       "a": "championship",
       "b": "ligue-1",
       "status": "b_stronger",
       "gap": {
-        "value": -0.12911322129883335,
-        "low": -0.20374044146640152,
-        "high": -0.050168716837210636
+        "value": -0.16238025323115735,
+        "low": -0.29217948847729014,
+        "high": -0.02886568050888506
       },
-      "aAhead": 0.003,
-      "bAhead": 0.997
+      "aAhead": 0.014923878205128206,
+      "bAhead": 0.9770633012820513
     },
     {
       "a": "championship",
       "b": "premier-league",
       "status": "b_stronger",
       "gap": {
-        "value": -0.2881965378661908,
-        "low": -0.3351139395302363,
-        "high": -0.24065614135078223
+        "value": -0.3239573071750521,
+        "low": -0.3671488120317033,
+        "high": -0.2778307571838191
       },
       "aAhead": 0.0,
       "bAhead": 1.0
@@ -4876,69 +4383,69 @@
       "b": "primeira-liga",
       "status": "not_separated",
       "gap": {
-        "value": 0.013887451910547438,
-        "low": -0.062374175129493295,
-        "high": 0.0970565643964415
+        "value": -0.06540628512781005,
+        "low": -0.20337424708477925,
+        "high": 0.06606619212297164
       },
-      "aAhead": 0.6195,
-      "bAhead": 0.3805
+      "aAhead": 0.1798377403846154,
+      "bAhead": 0.7992788461538461
     },
     {
       "a": "championship",
       "b": "segunda",
       "status": "not_separated",
       "gap": {
-        "value": 0.048680738074881796,
-        "low": -0.030681415345181852,
-        "high": 0.1267172115675529
+        "value": -0.006975444373561857,
+        "low": -0.13893390224646554,
+        "high": 0.12676975001819266
       },
-      "aAhead": 0.847,
-      "bAhead": 0.153
+      "aAhead": 0.4597355769230769,
+      "bAhead": 0.5350060096153846
     },
     {
       "a": "championship",
       "b": "serie-a",
       "status": "b_stronger",
       "gap": {
-        "value": -0.1426227455300936,
-        "low": -0.21520879318382644,
-        "high": -0.0626068040881251
+        "value": -0.18343195374872778,
+        "low": -0.3111035238536751,
+        "high": -0.05247357368688193
       },
-      "aAhead": 0.0025,
-      "bAhead": 0.9975
+      "aAhead": 0.010566907051282052,
+      "bAhead": 0.9876302083333334
     },
     {
       "a": "eredivisie",
       "b": "la-liga",
       "status": "b_stronger",
       "gap": {
-        "value": -0.18904336976564168,
-        "low": -0.2564145339022145,
-        "high": -0.1183476992229946
+        "value": -0.20857526874306778,
+        "low": -0.33018865288558436,
+        "high": -0.06819348451715476
       },
-      "aAhead": 0.0,
-      "bAhead": 1.0
+      "aAhead": 0.003705929487179487,
+      "bAhead": 0.9926883012820513
     },
     {
       "a": "eredivisie",
       "b": "ligue-1",
       "status": "b_stronger",
       "gap": {
-        "value": -0.17057380040332584,
-        "low": -0.24403873070514553,
-        "high": -0.09846049300278421
+        "value": -0.17313101713822945,
+        "low": -0.29655210888085115,
+        "high": -0.0357918880590654
       },
-      "aAhead": 0.0,
-      "bAhead": 1.0
+      "aAhead": 0.011368189102564102,
+      "bAhead": 0.9808193108974359
     },
     {
       "a": "eredivisie",
       "b": "premier-league",
       "status": "b_stronger",
       "gap": {
-        "value": -0.33154580661900834,
-        "low": -0.3948866380051551,
-        "high": -0.26655101900846
+        "value": -0.3347080710821242,
+        "low": -0.4434125908615673,
+        "high": -0.20555901156684228
       },
       "aAhead": 0.0,
       "bAhead": 1.0
@@ -4948,81 +4455,81 @@
       "b": "primeira-liga",
       "status": "not_separated",
       "gap": {
-        "value": -0.026962879542899137,
-        "low": -0.10287266251521984,
-        "high": 0.04771324182918368
+        "value": -0.07615704903488214,
+        "low": -0.20843290023524846,
+        "high": 0.06308162310116051
       },
-      "aAhead": 0.2865,
-      "bAhead": 0.7135
+      "aAhead": 0.14312900641025642,
+      "bAhead": 0.8123998397435898
     },
     {
       "a": "eredivisie",
       "b": "segunda",
       "status": "not_separated",
       "gap": {
-        "value": 0.0055868004320372144,
-        "low": -0.07960613993688469,
-        "high": 0.08563192923423321
+        "value": -0.017726208280633954,
+        "low": -0.14760536269476537,
+        "high": 0.12478514857934357
       },
-      "aAhead": 0.5445,
-      "bAhead": 0.4555
+      "aAhead": 0.4028946314102564,
+      "bAhead": 0.5610476762820513
     },
     {
       "a": "eredivisie",
       "b": "serie-a",
       "status": "b_stronger",
       "gap": {
-        "value": -0.18242030398778913,
-        "low": -0.25372043530515537,
-        "high": -0.11115253915437491
+        "value": -0.19418271765579986,
+        "low": -0.3168822778394675,
+        "high": -0.054549546452268685
       },
-      "aAhead": 0.0,
-      "bAhead": 1.0
+      "aAhead": 0.006009615384615385,
+      "bAhead": 0.9892828525641025
     },
     {
       "a": "la-liga",
       "b": "ligue-1",
       "status": "not_separated",
       "gap": {
-        "value": 0.01889736715150242,
-        "low": -0.052229414485688935,
-        "high": 0.08401611634435424
+        "value": 0.03544425160483833,
+        "low": -0.09563483213461943,
+        "high": 0.1647678857362793
       },
-      "aAhead": 0.683,
-      "bAhead": 0.317
+      "aAhead": 0.6595552884615384,
+      "bAhead": 0.2971754807692308
     },
     {
       "a": "la-liga",
       "b": "premier-league",
       "status": "b_stronger",
       "gap": {
-        "value": -0.14171317516033688,
-        "low": -0.19965178086205018,
-        "high": -0.08829822244280917
+        "value": -0.1261328023390564,
+        "low": -0.2445040950783662,
+        "high": -0.007052482475890714
       },
-      "aAhead": 0.0,
-      "bAhead": 1.0
+      "aAhead": 0.022736378205128204,
+      "bAhead": 0.9590344551282052
     },
     {
       "a": "la-liga",
       "b": "primeira-liga",
-      "status": "a_stronger",
+      "status": "not_separated",
       "gap": {
-        "value": 0.16283493996663168,
-        "low": 0.09093700638419944,
-        "high": 0.2285756231577387
+        "value": 0.13241821970818562,
+        "low": -0.00785242586140175,
+        "high": 0.26051267243608073
       },
-      "aAhead": 1.0,
-      "bAhead": 0.0
+      "aAhead": 0.9393028846153846,
+      "bAhead": 0.037459935897435896
     },
     {
       "a": "la-liga",
       "b": "segunda",
       "status": "a_stronger",
       "gap": {
-        "value": 0.19674543384227397,
-        "low": 0.1386714034810631,
-        "high": 0.24668748412885538
+        "value": 0.19084906046243383,
+        "low": 0.13751625813958965,
+        "high": 0.23860005322573344
       },
       "aAhead": 1.0,
       "bAhead": 0.0
@@ -5032,132 +4539,132 @@
       "b": "serie-a",
       "status": "not_separated",
       "gap": {
-        "value": 0.006173462584133316,
-        "low": -0.05817978171334431,
-        "high": 0.07077053549371799
+        "value": 0.014392551087267905,
+        "low": -0.11547369891073728,
+        "high": 0.14452634429557173
       },
-      "aAhead": 0.5585,
-      "bAhead": 0.4415
+      "aAhead": 0.5626001602564102,
+      "bAhead": 0.41521434294871795
     },
     {
       "a": "ligue-1",
       "b": "premier-league",
       "status": "b_stronger",
       "gap": {
-        "value": -0.15960682685120497,
-        "low": -0.22361301987113225,
-        "high": -0.0977680279206996
+        "value": -0.16157705394389474,
+        "low": -0.2810248222747107,
+        "high": -0.039431538633008564
       },
-      "aAhead": 0.0,
-      "bAhead": 1.0
+      "aAhead": 0.006961137820512821,
+      "bAhead": 0.9852764423076923
     },
     {
       "a": "ligue-1",
       "b": "primeira-liga",
-      "status": "a_stronger",
+      "status": "not_separated",
       "gap": {
-        "value": 0.14507096264387673,
-        "low": 0.06875841977587127,
-        "high": 0.2166286097167757
+        "value": 0.0969739681033473,
+        "low": -0.04256106832303485,
+        "high": 0.22892022022887307
       },
-      "aAhead": 0.998,
-      "bAhead": 0.002
+      "aAhead": 0.8743990384615384,
+      "bAhead": 0.09064503205128205
     },
     {
       "a": "ligue-1",
       "b": "segunda",
       "status": "a_stronger",
       "gap": {
-        "value": 0.1779616652279219,
-        "low": 0.09951601206091543,
-        "high": 0.2557665929083816
+        "value": 0.1554048088575955,
+        "low": 0.018775072469915062,
+        "high": 0.28603860844471013
       },
-      "aAhead": 1.0,
-      "bAhead": 0.0
+      "aAhead": 0.9695012019230769,
+      "bAhead": 0.021033653846153848
     },
     {
       "a": "ligue-1",
       "b": "serie-a",
       "status": "not_separated",
       "gap": {
-        "value": -0.01138776772661415,
-        "low": -0.0831737004157754,
-        "high": 0.057072301645557766
+        "value": -0.021051700517570424,
+        "low": -0.15147582248219235,
+        "high": 0.11132048766486619
       },
-      "aAhead": 0.394,
-      "bAhead": 0.606
+      "aAhead": 0.37905649038461536,
+      "bAhead": 0.6021634615384616
     },
     {
       "a": "premier-league",
       "b": "primeira-liga",
       "status": "a_stronger",
       "gap": {
-        "value": 0.3033107848439405,
-        "low": 0.23947075484309466,
-        "high": 0.36886177185847313
+        "value": 0.25855102204724206,
+        "low": 0.1288777562738898,
+        "high": 0.3753283802915545
       },
-      "aAhead": 1.0,
-      "bAhead": 0.0
+      "aAhead": 0.9994491185897436,
+      "bAhead": 0.00035056089743589744
     },
     {
       "a": "premier-league",
       "b": "segunda",
       "status": "a_stronger",
       "gap": {
-        "value": 0.33695161359505577,
-        "low": 0.26889575031954166,
-        "high": 0.4022404677028063
+        "value": 0.3169818628014902,
+        "low": 0.19199980491250826,
+        "high": 0.43412342577580254
       },
-      "aAhead": 1.0,
-      "bAhead": 0.0
+      "aAhead": 0.9999499198717948,
+      "bAhead": 5.0080128205128203e-05
     },
     {
       "a": "premier-league",
       "b": "serie-a",
       "status": "a_stronger",
       "gap": {
-        "value": 0.14672830124476416,
-        "low": 0.0899991119659231,
-        "high": 0.2113790737249767
+        "value": 0.14052535342632433,
+        "low": 0.01846228016654479,
+        "high": 0.25877119712889685
       },
-      "aAhead": 1.0,
-      "bAhead": 0.0
+      "aAhead": 0.9710036057692307,
+      "bAhead": 0.01672676282051282
     },
     {
       "a": "primeira-liga",
       "b": "segunda",
       "status": "not_separated",
       "gap": {
-        "value": 0.031783630423793535,
-        "low": -0.043912262124650416,
-        "high": 0.11316548156157569
+        "value": 0.058430840754248196,
+        "low": -0.07681607259768056,
+        "high": 0.1996207553190449
       },
-      "aAhead": 0.76,
-      "bAhead": 0.24
+      "aAhead": 0.7704827724358975,
+      "bAhead": 0.21183894230769232
     },
     {
       "a": "primeira-liga",
       "b": "serie-a",
-      "status": "b_stronger",
+      "status": "not_separated",
       "gap": {
-        "value": -0.15616708236220758,
-        "low": -0.2294135936331647,
-        "high": -0.08367217138551547
+        "value": -0.11802566862091773,
+        "low": -0.24616646539981893,
+        "high": 0.022616743390540924
       },
-      "aAhead": 0.001,
-      "bAhead": 0.999
+      "aAhead": 0.05759214743589743,
+      "bAhead": 0.9151141826923077
     },
     {
       "a": "segunda",
       "b": "serie-a",
       "status": "b_stronger",
       "gap": {
-        "value": -0.1893009348004433,
-        "low": -0.26084991430802934,
-        "high": -0.11233123221167046
+        "value": -0.1764565093751659,
+        "low": -0.3061909807076135,
+        "high": -0.04097962294182473
       },
-      "aAhead": 0.0005,
-      "bAhead": 0.9995
+      "aAhead": 0.012720352564102564,
+      "bAhead": 0.9828225160256411
     }
   ]
 }
