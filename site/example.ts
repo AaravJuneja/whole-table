@@ -108,7 +108,7 @@ export function exampleClubs(current: Season) {
       const n = clubs.length;
       const scores = clubs.map((_, i) => (i * 7) % n);
       const values = scores.map(s => .67 - .34 * s / (n - 1));
-      return {id, clubs: clubs.map(({id}, i) => ({id, strength: estimate(values[i], .065 + .01 * (i % 3)),
+      return {id, asOf: current.cutoff, clubs: clubs.map(({id}, i) => ({id, strength: estimate(values[i], .065 + .01 * (i % 3)),
         rank: {best: Math.max(1, scores[i] - 3), worst: Math.min(n, scores[i] + 5), of: n}})),
         chances: values.map((home, i) => values.map((away, j) => {
           if (i === j) return null;

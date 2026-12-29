@@ -35,11 +35,11 @@ const current = history[0].row;
     <p>We estimate that {name} would take <strong>{share(strength.value)}</strong> of the points across all their home and away games in this division. A win counts as one point and a draw as half.</p>
     <p>The middle 90% of model runs put {name} <strong>{position(rank)}</strong> by strength. That’s different from predicting where they’ll finish.</p>
   </div>
-  <Ranges column="Club" domestic={false} caption="Closest clubs by strength" rows={nearby.map(c => ({name:c.name, estimate:c.strength, href:c.id === id ? undefined : `/clubs/${c.id}/`}))} />
+  <Ranges column="Club" domestic={false} caption="Closest clubs by strength" rows={nearby.map(c => ({name:c.name, estimate:c.strength, href:c.id === id ? undefined : `/clubs/${c.id}/`, own:c.id === id}))} />
 </section>
 <section class="block" id="opponents">
   <h2>Home and away</h2>
-  <p>Chances after 90 minutes for {name}. Pick an opponent to see the two clubs side by side.</p>
+  <p>{name}’s chances after 90 minutes, if they played each club today. Pick an opponent to see the two clubs side by side.</p>
   <table class="opponents">
     <thead><tr><th scope="col">Opponent</th><th scope="col">Ground</th><th scope="col">Win</th><th scope="col">Draw</th><th scope="col">Loss</th></tr></thead>
     {others.map(c => {
@@ -63,4 +63,4 @@ const current = history[0].row;
   </table>
   {history.map(({year,row}) => row?.adjustment ? <p>{year.season} points adjustment: {row.adjustment}.</p> : null)}
 </section>
-<a class="back" href={`/clubs/#${league.division.id}`}>All clubs in {league.division.name}</a>
+<a class="back" href={`/clubs/#${league.division.id}`}>All {league.division.name} clubs</a>

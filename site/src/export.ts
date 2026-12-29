@@ -99,7 +99,7 @@ const later = object({
 const day = z.iso.datetime({precision: -1});
 const chances = (tolerance: number) => z.tuple([share, share, share]).refine(p => Math.abs(p[0] + p[1] + p[2] - 1) < tolerance, 'Chances must add up to 1');
 const clubRatings = object({version: z.literal(1), season, asOf: date, inputs: z.string().regex(/^[a-f0-9]{64}$/).optional(), leagues: z.array(object({
-  id, clubs: z.array(object({id, strength: absolute, rank: object({best: positive, worst: positive, of: positive})})),
+  id, asOf: date, clubs: z.array(object({id, strength: absolute, rank: object({best: positive, worst: positive, of: positive})})),
   // Each of the three probabilities is rounded to four decimal places.
   chances: z.array(z.array(chances(.00015).nullable())), ahead: z.array(z.array(share.nullable())),
 }))});
@@ -243,9 +243,10 @@ export function loadClubs(value: unknown, current: Season): ClubRatings {
   requireValid(result.season === current.season, 'Club estimates for the wrong season');
   unique(result.leagues.map(d => d.id), 'club league');
   requireValid(result.leagues.length === current.divisions.length, 'Incomplete club leagues');
-  for (const {id, clubs, chances, ahead} of result.leagues) {
+  for (const {id, asOf, clubs, chances, ahead} of result.leagues) {
     const division = current.divisions.find(d => d.id === id);
     const n = clubs.length;
+    requireValid(asOf <= result.asOf, `${id}: later than the whole file`);
     unique(clubs.map(c => c.id), 'rated club');
     requireValid(division && n === division.clubs.length && clubs.every(c => division.clubs.some(d => d.id === c.id)), `${id}: wrong club roster`);
     for (const matrix of [chances, ahead]) {

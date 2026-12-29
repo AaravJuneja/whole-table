@@ -22,6 +22,7 @@ test('club matrices use their own order and allow four-place rounding', () => {
 
 for (const [reason, change] of Object.entries({
   'wrong season': data => data.season = '2025/26',
+  'late league': (_,l) => l.asOf = '2099-01-01',
   'invalid checksum': data => data.inputs = '123',
   'missing division': data => data.leagues.pop(),
   'duplicate division': data => data.leagues[1] = data.leagues[0],

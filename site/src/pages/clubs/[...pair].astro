@@ -20,7 +20,8 @@ export function getStaticPaths() {
 const props = Astro.props;
 const division = props.league?.division;
 const title = !props.league ? 'Compare clubs' : props.b ? `${props.a.name} versus ${props.b.name}` : props.a.name;
-const {season, asOf} = ratings!;
+const {season} = ratings!;
+const asOf = props.league?.matrix.asOf ?? ratings!.asOf;
 ---
 <Layout cover="clubs" title={`${title} · ${season}`}>
   <div class="club-page">
@@ -45,6 +46,6 @@ const {season, asOf} = ratings!;
         <a class="back" href={`${seasons[0].base}/leagues/${d.id}/#final`}>See the {d.name} table</a>
       </section>)}
     </>}
-    {!isExample && <p class="note">These estimates are experimental. Our weekly model passed a one-time test on past matches. Its <a href="/predictions/#test">live test</a> starts on 1 January 2027. <a href="/method/#clubs">How we checked the club estimates</a>.</p>}
+    {!isExample && <p class="note">These estimates are experimental. Our weekly model passed a one-time test on past matches. Its <a href="/predictions/#test">live test</a> counts matches from 1 January 2027. <a href="/method/#clubs">How we checked the club estimates</a>.</p>}
   </div>
 </Layout>

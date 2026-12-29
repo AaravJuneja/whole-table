@@ -18,7 +18,7 @@ const gap = Math.abs(a.strength.value - b.strength.value) * 100;
 </h1>
 <div class="pitch" aria-hidden="true"><i></i><i></i></div>
 <table class="grounds">
-  <caption>Chances after 90 minutes</caption>
+  <caption>If they played today, after 90 minutes</caption>
   <thead><tr><th scope="col">At home</th><th scope="col">{a.name} win</th><th scope="col">Draw</th><th scope="col">{b.name} win</th></tr></thead>
   <tbody>{meetings(league,a,b).map((values,i) => <tr>
     <th scope="row">{clubs[i].name}<span class="mobile"> at home</span></th>
@@ -35,4 +35,4 @@ const gap = Math.abs(a.strength.value - b.strength.value) * 100;
   <p>The gap between their estimates is <strong>{gap > 0 && gap < .05 ? 'less than 0.1' : gap.toFixed(1)} percentage points</strong>. We measure strength by the share of points each club would take against the rest of the division, home and away. A win counts as one point and a draw as half.</p>
   <Ranges column="Club" caption="Strength in this division" domestic={false} rows={clubs.map(c => ({name:c.name, href:`/clubs/${c.id}/`, estimate:c.strength}))} />
 </section>
-<a class="back" href={`/clubs/#${league.division.id}`}>All clubs in {league.division.name}</a>
+<a class="back" href={`/clubs/#${league.division.id}`}>All {league.division.name} clubs</a>

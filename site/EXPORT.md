@@ -111,7 +111,7 @@ The findings build stops if the season isn't later than the findings, if the div
 
 Pass `clubs.json` as the optional fourth file to `bun run findings`. Without it the site omits the club pages and links. `bun run build` uses invented data from `example.ts`.
 
-The file contains `version: 1`, `season`, `asOf` (last match counted), an optional `inputs` checksum and `leagues`. Each league has its `id`, `clubs`, `chances` and `ahead`. The divisions and clubs must match the newest season by ID. Names and records come from the season files. The table cutoff can differ from `asOf`.
+The file contains `version: 1`, `season`, `asOf` (last match counted), an optional `inputs` checksum and `leagues`. Each league has its `id`, its own `asOf`, `clubs`, `chances` and `ahead`. The divisions and clubs must match the newest season by ID. Names and records come from the season files. The table cutoff can differ from `asOf`.
 
 Each club has `id`, `strength` (an estimate of points share against every other club in its division, home and away) and `rank` (`best`, `worst`, `of` for the central 90% of positions by strength). The pair page reports the distance between the two estimates. There is no range for that difference in this file.
 
