@@ -128,7 +128,7 @@ class KnownTests(unittest.TestCase):
 
     def test_settings_come_from_our_leagues_and_the_comparison_uses_what_was_learned(self):
         ours, seen = ('A1', 'B1'), {}
-        def settings(net, start, curvature):
+        def settings(net, start, curvature, *, fast):
             seen.update(rows=net.count, divisions=set(net.membership.values()))
             return self.x
         with mock.patch.object(known, 'settings', settings), mock.patch.object(known, 'learn_spreads', return_value={'A1': .5}), mock.patch.object(known, 'compare', wraps=known.compare) as compare:

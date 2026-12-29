@@ -4,7 +4,8 @@
   python -m research.worlds run <seed> <scenario> <first world> <last world>
   python -m research.worlds judge <seed>
 
-`plan` prints the hash of the commit, input, seed and numbers of worlds. `run` and `judge` refuse until EXPERIMENTS.md holds it.
+`plan` prints a plan and its hash, binding the code, input, solver versions, seed and numbers of worlds.
+`run` and `judge` refuse until EXPERIMENTS.md holds that hash.
 Worlds are saved in a folder named after that hash. `judge` closes a counted run: it needs every world, or `--missing` if some can never finish,
 and afterwards no world can be added or changed.
 With `--pilot`, before the seed, nothing needs publishing, the numbers of worlds are 20, 20 and 4, and the seed must be a pilot's.
@@ -13,8 +14,11 @@ The input holds the 2020/21 to 2024/25 schedule without its results, and the set
 """
 
 import fcntl
+from ctypes import CDLL, c_int
 from hashlib import sha256
+from importlib.metadata import version
 import json
+from platform import python_version
 import subprocess
 import sys
 import time
@@ -24,6 +28,7 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
+import scipy
 
 from model.inputs import CONTINENTAL, Fixture
 from model.strength import PRIOR_LOCATION, PRIOR_SCALE
@@ -40,12 +45,22 @@ PILOT_SEEDS = (2026122804,)
 PAIRS = [(i, j) for i in range(len(OURS)) for j in range(i)]
 
 
+def versions():
+    from sksparse import cholmod
+
+    suitesparse = (c_int * 3)()
+    CDLL(cholmod.__file__).SuiteSparse_version(suitesparse)
+    return dict(python=python_version(), numpy=np.__version__, scipy=scipy.__version__,
+                scikit_sparse=version('scikit-sparse'), suitesparse='.'.join(map(str, suitesparse)),
+                gcc=subprocess.check_output(['gcc', '--version'], text=True).strip())
+
+
 def plan(seed, planned):
     """What a run is bound to."""
     git = lambda *a: subprocess.run(['git', *a], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
     if git('status', '--porcelain'):
         raise ValueError('Commit the code first')
-    return dict(commit=git('rev-parse', 'HEAD'), input=sha256(INPUT.read_bytes()).hexdigest(), seed=seed, worlds=list(planned))
+    return dict(commit=git('rev-parse', 'HEAD'), input=sha256(INPUT.read_bytes()).hexdigest(), seed=seed, worlds=list(planned), versions=versions())
 
 
 def token(made):
@@ -90,17 +105,27 @@ def trouble(scenario, rows, rng):
     return spreads, several
 
 
-def world(held, scenario, number, seed):
+def world(held, scenario, number, seed, *, fast=True):
+    if fast:
+        try:
+            return _world(held, scenario, number, seed, fast=True)
+        except Exception as error:
+            print(scenario, number, f'CHOLMOD failed: {error}; retrying with SciPy', file=sys.stderr, flush=True)
+    return _world(held, scenario, number, seed, fast=False)
+
+
+def _world(held, scenario, number, seed, *, fast):
     rows, tiers, real, curvature, cover, centers = held
     rng, fitting = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, scenario, number]).spawn(2))
     x = real + np.linalg.cholesky(cover) @ rng.standard_normal(len(real))
     spreads, change = trouble(scenario, rows, rng)
     results, share, means = known.invent(rows, OURS, tiers, x, spreads, rng, change, centers, LEVEL)
-    one, strength, fitted, learned = known.figures(results, OURS, tiers, fitting, start=real, curvature=curvature, cover=cover)
-    two = known.compare(results, OURS, tiers, fitted, fitting, spreads=learned, effect=EFFECT / known.ELO, cover=cover)[0]
+    one, strength, fitted, learned = known.figures(results, OURS, tiers, fitting, start=real, curvature=curvature, cover=cover, fast=fast)
+    two = known.compare(results, OURS, tiers, fitted, fitting, spreads=learned, effect=EFFECT / known.ELO, cover=cover, fast=fast)[0]
     strength = strength - strength.mean(1, keepdims=True)
     found, alone = known.verdict(one, two), known.verdict(one)
-    return dict(share=share.tolist(), means=(means - means.mean()).tolist(), estimate=strength.mean(0).tolist(), sd=strength.std(0).tolist(),
+    return dict(solver='cholmod' if fast else 'scipy', spreads=learned,
+                share=share.tolist(), means=(means - means.mean()).tolist(), estimate=strength.mean(0).tolist(), sd=strength.std(0).tolist(),
                 draw=float(np.mean([r[1] == 0 for r in results])), settings=(fitted - x).tolist(), effect=float(known.ELO * np.exp(PRIOR_LOCATION[4] + PRIOR_SCALE[4] * fitted[4])),
                 share_range=found['share'].tolist(), gap=found['gap'].tolist(), ahead=found['ahead'].tolist(), alone=alone['share'].tolist())
 
@@ -122,6 +147,8 @@ def save(folder, path, row):
 
 
 def run(folder, made, scenario, first, last):
+    if made['versions'] != versions():
+        raise ValueError('Solver versions changed since planning this run')
     given = read(made['input'])
     for number in range(first, last + 1):
         if (folder / 'closed.json').exists():
@@ -132,8 +159,8 @@ def run(folder, made, scenario, first, last):
         row, began = dict(scenario=scenario, world=number, made=made), time.time()
         try:
             row |= world(given, scenario, number, made['seed'])
-        except (ArithmeticError, np.linalg.LinAlgError, RuntimeError, ValueError) as error:
-            row['error'] = str(error)
+        except Exception as error:
+            row.update(solver='scipy', error=str(error))
         save(folder, path, row)
         print(scenario, number, row.get('error', ''), f'{time.time() - began:.0f} s', flush=True)
 
@@ -164,8 +191,9 @@ def judge(found, made, scenario):
     if any((r['scenario'], r['world'], r['made']) != (scenario, n, made) for n, r in enumerate(rows) if r.get('error') != 'missing'):
         raise ValueError('A world is not the planned one')
     good = [r for r in rows if 'error' not in r]
+    scipy_worlds = sum(r.get('solver') == 'scipy' for r in rows)
     if not good:
-        return dict(worlds=planned, lost=planned, passed=False)
+        return dict(worlds=planned, lost=planned, scipy_worlds=scipy_worlds, passed=False)
     a = {k: np.array([r[k] for r in good]) for k in ('share', 'means', 'share_range', 'gap', 'ahead', 'alone', 'estimate', 'sd', 'draw')}
     lost = planned - len(good)
     held = lambda ends, true: np.concatenate([(ends[:, 0] <= true) & (true <= ends[:, 1]), np.zeros((lost, true.shape[1]), bool)])
@@ -177,7 +205,7 @@ def judge(found, made, scenario):
     wrong, near = up & (gaps(a['share']) <= 0) | down & (gaps(a['share']) >= 0), abs(gaps(a['means'])) < CLOSE
     rate, top = ratio((wrong & near).sum(1), near.sum(1))
     passed = dict(coverage=coverage >= .85, floor=min(inside.mean(0).min(), pairs.mean(0).min()) >= .8, claims=top <= .05, failures=lost <= planned // 100)
-    return dict(worlds=planned, lost=lost, coverage=each.mean(), coverage_bound=coverage, divisions=dict(zip(OURS, inside.mean(0).round(3).tolist())),
+    return dict(worlds=planned, lost=lost, scipy_worlds=scipy_worlds, coverage=each.mean(), coverage_bound=coverage, divisions=dict(zip(OURS, inside.mean(0).round(3).tolist())),
                 lowest_pair=pairs.mean(0).min(), close_pairs=int(near.sum()), close_claims=int(((up | down) & near).sum()), close_wrong=int((wrong & near).sum()), wrong_rate=rate,
                 wrong_bound=top, claims=int((up | down).sum()), wrong=int(wrong.sum()), fitted_effect_only=held(a['alone'], a['share']).mean(),
                 error_over_sd=np.sqrt((((a['estimate'] - a['means']) / a['sd'])**2).mean()), draws=[a['draw'].min(), a['draw'].max()],

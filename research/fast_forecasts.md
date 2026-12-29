@@ -4,8 +4,8 @@ This is a faster way to calculate the weekly league forecasts. On the 2008/09 se
 
 ## Limits
 
-- **Memory:** in a test on a made-up set of leagues (`worlds.py`), peak memory rose from 321 to 719 MiB. The peak comes when the comparison between leagues factors the matrix again with SciPy. Reusing the accelerator's own factor cut it to 288 MiB in a private test, but that change isn't in this code. Run each world in its own process, with one accelerator thread.
-- **Extreme settings:** the two methods agree less closely as the settings move far from zero, their starting point. The accelerator can also stop with an `ArithmeticError` where SciPy returns a number, though that number may be inaccurate. One such error ends the whole fit, so live use would need to retry it with SciPy.
+- **Memory:** `worlds.py` now reuses the final Newton factor for the covariance. On a made-up set of leagues, fitting with CHOLMOD and then factoring again with SciPy peaked at 719 MiB. A separate profile that reused the factor peaked at 288 MiB. Run worlds in separate processes, with one accelerator thread per process.
+- **Extreme settings:** agreement can degrade as the precision becomes ill-conditioned. CHOLMOD can stop with an `ArithmeticError` where SciPy returns a number, though that number may be inaccurate. `worlds.py` retries the entire world with SciPy from the same seed. Live use would also need a retry.
 
 ## Licence
 
