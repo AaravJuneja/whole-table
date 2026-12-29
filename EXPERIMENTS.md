@@ -2797,3 +2797,30 @@ If any trial fails, there's no quick update, and the table changes only after fu
 - **Leaving the table alone isn't good enough either.** Over a week with UEFA matches, an estimate moved by up to 1.18 points.
 
 **What we'll do instead.** Refit the main ranking in full. The 21 fits took 15 minutes 28 seconds, about 44 seconds each, so there's little reason to approximate. After new scores are accepted, the main fit runs again on every match and must meet the same convergence rules as before, or the old table stays. The other 44 fits, which check starting strength and removed links, run overnight. Until they have, each check keeps the date it was last run. This is the registered calculation on more matches, so it needs no accuracy trial. The ranking stays provisional.
+
+## Clubs inside their own division
+
+*Plan, 29 December 2026. Written before the counted run.*
+
+New club pages will show how strong each club is inside its own division, and which of two clubs is stronger. They use the weekly model and settings behind our live forecasts, with every result so far. They never compare clubs from different divisions. The weekly model has passed a test of its match chances, but nobody has checked its ranges for club strength, so we do that first.
+
+**The check.** We invent 40 sets of results for the real schedule of 2022/23 to 2026/27 so far, where we know the true strength of all 178 clubs. Then the method estimates them from the invented results.
+
+- **20 with the right settings:** the seasons come from the same settings as the method uses.
+- **20 with other settings:** each setting first moves by a random amount, one third of its prior's standard deviation on average. The method isn't told.
+
+**Limits, for each group of 20.**
+
+| | Limit |
+| --- | ---: |
+| True strengths inside our 90% ranges | At least 85% |
+| True places inside our 90% ranges of places | At least 85% |
+| Wrong "stronger" claims, made when a club leads in at least 95.5% of model runs | At most 5% of claims |
+
+If a group misses a limit on ranges, the pages won't show those ranges. If it misses the limit on claims, they won't say which club is stronger. We run it once, and publish the result either way.
+
+**What we'd already seen.** Two trial seasons with another random seed, to check that the code runs. They put 89% and 91% of strengths inside the ranges, with 2.1% and 0.5% of the claims wrong.
+
+**What it can't show.** Both groups assume the model describes football correctly. Real matches can differ in ways the invented ones don't.
+
+Code: [`research/club_check.py`](https://github.com/AaravJuneja/whole-table/blob/71108e64b5e428711c0da9d55c8e52312fb0a02d/research/club_check.py) at commit `71108e6`, with its random seed in the file.
