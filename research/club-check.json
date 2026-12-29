@@ -1,0 +1,362 @@
+[
+ {
+  "number": 0,
+  "moved": false,
+  "clubs": 178,
+  "covered": 159,
+  "placed": 166,
+  "claims": 1173,
+  "wrong": 5
+ },
+ {
+  "number": 1,
+  "moved": true,
+  "clubs": 178,
+  "covered": 158,
+  "placed": 166,
+  "claims": 990,
+  "wrong": 16
+ },
+ {
+  "number": 2,
+  "moved": false,
+  "clubs": 178,
+  "covered": 161,
+  "placed": 173,
+  "claims": 1393,
+  "wrong": 3
+ },
+ {
+  "number": 3,
+  "moved": true,
+  "clubs": 178,
+  "covered": 157,
+  "placed": 169,
+  "claims": 1030,
+  "wrong": 7
+ },
+ {
+  "number": 4,
+  "moved": false,
+  "clubs": 178,
+  "covered": 162,
+  "placed": 174,
+  "claims": 649,
+  "wrong": 2
+ },
+ {
+  "number": 5,
+  "moved": true,
+  "clubs": 178,
+  "covered": 163,
+  "placed": 172,
+  "claims": 985,
+  "wrong": 5
+ },
+ {
+  "number": 6,
+  "moved": false,
+  "clubs": 178,
+  "covered": 162,
+  "placed": 170,
+  "claims": 964,
+  "wrong": 9
+ },
+ {
+  "number": 7,
+  "moved": true,
+  "clubs": 178,
+  "covered": 154,
+  "placed": 173,
+  "claims": 1312,
+  "wrong": 5
+ },
+ {
+  "number": 8,
+  "moved": false,
+  "clubs": 178,
+  "covered": 164,
+  "placed": 174,
+  "claims": 883,
+  "wrong": 2
+ },
+ {
+  "number": 9,
+  "moved": true,
+  "clubs": 178,
+  "covered": 158,
+  "placed": 167,
+  "claims": 1210,
+  "wrong": 4
+ },
+ {
+  "number": 10,
+  "moved": false,
+  "clubs": 178,
+  "covered": 160,
+  "placed": 176,
+  "claims": 1400,
+  "wrong": 1
+ },
+ {
+  "number": 11,
+  "moved": true,
+  "clubs": 178,
+  "covered": 160,
+  "placed": 170,
+  "claims": 1144,
+  "wrong": 4
+ },
+ {
+  "number": 12,
+  "moved": false,
+  "clubs": 178,
+  "covered": 156,
+  "placed": 165,
+  "claims": 972,
+  "wrong": 8
+ },
+ {
+  "number": 13,
+  "moved": true,
+  "clubs": 178,
+  "covered": 146,
+  "placed": 165,
+  "claims": 1308,
+  "wrong": 10
+ },
+ {
+  "number": 14,
+  "moved": false,
+  "clubs": 178,
+  "covered": 155,
+  "placed": 169,
+  "claims": 812,
+  "wrong": 8
+ },
+ {
+  "number": 15,
+  "moved": true,
+  "clubs": 178,
+  "covered": 160,
+  "placed": 167,
+  "claims": 724,
+  "wrong": 5
+ },
+ {
+  "number": 16,
+  "moved": false,
+  "clubs": 178,
+  "covered": 160,
+  "placed": 172,
+  "claims": 1180,
+  "wrong": 5
+ },
+ {
+  "number": 17,
+  "moved": true,
+  "clubs": 178,
+  "covered": 115,
+  "placed": 158,
+  "claims": 1403,
+  "wrong": 13
+ },
+ {
+  "number": 18,
+  "moved": false,
+  "clubs": 178,
+  "covered": 160,
+  "placed": 175,
+  "claims": 1247,
+  "wrong": 1
+ },
+ {
+  "number": 19,
+  "moved": true,
+  "clubs": 178,
+  "covered": 160,
+  "placed": 171,
+  "claims": 1343,
+  "wrong": 3
+ },
+ {
+  "number": 20,
+  "moved": false,
+  "clubs": 178,
+  "covered": 155,
+  "placed": 166,
+  "claims": 728,
+  "wrong": 12
+ },
+ {
+  "number": 21,
+  "moved": true,
+  "clubs": 178,
+  "covered": 172,
+  "placed": 176,
+  "claims": 1272,
+  "wrong": 1
+ },
+ {
+  "number": 22,
+  "moved": false,
+  "clubs": 178,
+  "covered": 164,
+  "placed": 169,
+  "claims": 735,
+  "wrong": 3
+ },
+ {
+  "number": 23,
+  "moved": true,
+  "clubs": 178,
+  "covered": 160,
+  "placed": 167,
+  "claims": 683,
+  "wrong": 9
+ },
+ {
+  "number": 24,
+  "moved": false,
+  "clubs": 178,
+  "covered": 163,
+  "placed": 168,
+  "claims": 1049,
+  "wrong": 6
+ },
+ {
+  "number": 25,
+  "moved": true,
+  "clubs": 178,
+  "covered": 164,
+  "placed": 168,
+  "claims": 1095,
+  "wrong": 7
+ },
+ {
+  "number": 26,
+  "moved": false,
+  "clubs": 178,
+  "covered": 156,
+  "placed": 169,
+  "claims": 1230,
+  "wrong": 10
+ },
+ {
+  "number": 27,
+  "moved": true,
+  "clubs": 178,
+  "covered": 152,
+  "placed": 164,
+  "claims": 1168,
+  "wrong": 10
+ },
+ {
+  "number": 28,
+  "moved": false,
+  "clubs": 178,
+  "covered": 163,
+  "placed": 172,
+  "claims": 1053,
+  "wrong": 2
+ },
+ {
+  "number": 29,
+  "moved": true,
+  "clubs": 178,
+  "covered": 145,
+  "placed": 176,
+  "claims": 1332,
+  "wrong": 0
+ },
+ {
+  "number": 30,
+  "moved": false,
+  "clubs": 178,
+  "covered": 153,
+  "placed": 166,
+  "claims": 1272,
+  "wrong": 7
+ },
+ {
+  "number": 31,
+  "moved": true,
+  "clubs": 178,
+  "covered": 159,
+  "placed": 171,
+  "claims": 1201,
+  "wrong": 3
+ },
+ {
+  "number": 32,
+  "moved": false,
+  "clubs": 178,
+  "covered": 164,
+  "placed": 172,
+  "claims": 943,
+  "wrong": 5
+ },
+ {
+  "number": 33,
+  "moved": true,
+  "clubs": 178,
+  "covered": 165,
+  "placed": 171,
+  "claims": 797,
+  "wrong": 9
+ },
+ {
+  "number": 34,
+  "moved": false,
+  "clubs": 178,
+  "covered": 159,
+  "placed": 173,
+  "claims": 1194,
+  "wrong": 2
+ },
+ {
+  "number": 35,
+  "moved": true,
+  "clubs": 178,
+  "covered": 153,
+  "placed": 165,
+  "claims": 995,
+  "wrong": 11
+ },
+ {
+  "number": 36,
+  "moved": false,
+  "clubs": 178,
+  "covered": 155,
+  "placed": 168,
+  "claims": 1185,
+  "wrong": 6
+ },
+ {
+  "number": 37,
+  "moved": true,
+  "clubs": 178,
+  "covered": 160,
+  "placed": 171,
+  "claims": 1226,
+  "wrong": 7
+ },
+ {
+  "number": 38,
+  "moved": false,
+  "clubs": 178,
+  "covered": 164,
+  "placed": 171,
+  "claims": 1312,
+  "wrong": 3
+ },
+ {
+  "number": 39,
+  "moved": true,
+  "clubs": 178,
+  "covered": 155,
+  "placed": 173,
+  "claims": 762,
+  "wrong": 4
+ }
+]
