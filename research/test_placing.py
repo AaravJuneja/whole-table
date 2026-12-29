@@ -1,5 +1,10 @@
-from datetime import date
+import contextlib
+from datetime import date, timedelta
+from hashlib import sha256
+import io
 import json
+from pathlib import Path
+import tempfile
 import unittest
 from unittest import mock
 
@@ -13,6 +18,7 @@ from research.domestic import likelihood
 from research.europe import Europe
 from research.known import ELO, compare, members
 from research.test_europe import TIERS, season
+from research.weekly import probabilities
 
 
 OURS = 'A1', 'A2', 'B1'
@@ -107,17 +113,17 @@ class PlacingTests(unittest.TestCase):
         small = lambda *args, **options: exact(*args, **options, points=8, draws=5)
         exact = placing.exact
         with mock.patch.object(placing, 'OURS', OURS), mock.patch.object(placing, 'PAIRS', {'A2': 'A1'}), mock.patch.object(placing, 'exact', small):
-            found = placing.run(self.rows, TIERS, self.x, .1 * np.eye(12), .01 * np.eye(12), 7, 2003)
+            found = placing.run(self.rows, TIERS, .01 * np.eye(12), 7, 2003)
         saved = json.loads(json.dumps(placing.plain(found), allow_nan=False))
         self.assertEqual(saved['limits'].keys(), set(OURS))
-        self.assertEqual(saved['passed'], all(all(v.values()) for v in saved['limits'].values()))
+        self.assertEqual(saved['checks_passed'], all(all(v.values()) for v in saved['limits'].values()))
         self.assertAlmostEqual(sum(saved['usual']['share']), 150)
         self.assertEqual(saved['starting'].keys(), {f'{d}|{s}' for d in OURS for s in (1, -1)})
 
     def result(self, **changes):
         n = len(OURS)
         cuts = {f'cut:club:{d}': dict(label=f'{d} most linked clubs', direct_after_cut={o: dict(matches=3) for o in OURS}) for d in OURS}
-        return dict(ledger=dict(divisions={d: dict(direct=dict(matches=5)) for d in OURS}, cuts=cuts), removed=dict(cut=(np.zeros(n), np.ones(n))),
+        return dict(ledger=dict(divisions={d: {} for d in OURS}, cuts=cuts), removed=dict(cut=(np.zeros(n), np.ones(n))),
                     differences=dict(share=np.zeros(n), ends=np.zeros(n), places=np.zeros(n), claims=np.zeros(n, bool)),
                     second_tiers=dict(A2=dict(matches=4, z=2.24)), starting={(d, s): 25. * s for d in OURS for s in (1, -1)}) | changes
 
@@ -156,6 +162,90 @@ class PlacingTests(unittest.TestCase):
             usual['ahead'], exact['ahead'] = np.zeros((3, 3)), np.zeros((3, 3))
             exact['ahead'][2, 0] = true
             np.testing.assert_array_equal(placing.differences(usual, exact)['claims'], [False, False, differs])
+
+    def test_a_second_tier_forecast_is_the_weekly_forecast_with_its_own_luck(self):
+        cups = [r for r in self.rows if r[0].competition == 'FA Cup']
+        last = cups[-1]
+        rows = [r for r in self.rows if r[0].competition != 'FA Cup'] + [last]
+        found = placing.second_tiers(rows, {'A2': 'A1'}, TIERS, self.x, {}, np.random.default_rng(1), draws=200000)['A2']
+        start = last[0].day.replace(month=7, day=1)
+        update = start + (last[0].day - start) // timedelta(7) * timedelta(7)
+        net = Europe([r for r in rows if r[0].day < update], [last[0]], self.members, 2003, TIERS, {})
+        home, draw, away = probabilities(net, self.x)[0]
+        mean = away + draw / 2   # the second tier is away
+        self.assertAlmostEqual(found['forecast'], mean, delta=.003)
+        self.assertAlmostEqual(found['variance'], away + draw / 4 - mean**2, delta=.003)
+
+    def test_a_run_uses_both_effects_in_order(self):
+        rng = np.random.default_rng(1)
+        one, two = (rng.normal(m, .01, (640, 3)) for m in ([.6, .5, .4], [.4, .5, .6]))
+        seen = []
+        def exact(*args, effect):
+            seen.append(effect)
+            return (one if effect is None else two).reshape(64, 10, 3), 1.
+        with (mock.patch.object(placing, 'OURS', OURS), mock.patch.object(placing, 'PAIRS', {'A2': 'A1'}), mock.patch.object(placing, 'exact', exact),
+              mock.patch.object(placing, 'figures', return_value=(one, None, self.x, {})) as figures, mock.patch.object(placing, 'compare', return_value=(two,)) as compare):
+            found = placing.run(self.rows, TIERS, np.eye(12), 7, 2003)
+        self.assertIsNone(seen[0])
+        self.assertAlmostEqual(seen[1] * ELO, 50)
+        self.assertAlmostEqual(compare.call_args.kwargs['effect'] * ELO, 50)
+        self.assertEqual({c.call_args.kwargs[k] for c in (figures, compare) for k in ('points', 'draws')}, {64, 20000})
+        for side in ('usual', 'exact'):
+            np.testing.assert_allclose(found[side]['share'], 100 * one.mean(0))
+            np.testing.assert_array_equal(found[side]['places'], [[1, 2, 1], [3, 2, 3]])
+        self.assertFalse(found['checks_passed'] and not all(all(v.values()) for v in found['limits'].values()))
+
+    def test_one_failing_division_stops_the_season(self):
+        row = dict(start=True)
+        with (mock.patch.object(placing, 'OURS', OURS), mock.patch.object(placing, 'PAIRS', {}), mock.patch.object(placing, 'exact', return_value=(np.random.default_rng(1).random((8, 5, 3)), 1.)),
+              mock.patch.object(placing, 'figures', return_value=(np.random.default_rng(1).random((40, 3)), None, self.x, {})), mock.patch.object(placing, 'compare', return_value=(np.random.default_rng(1).random((40, 3)),)),
+              mock.patch.object(placing, 'limits', return_value={'A1': row, 'A2': row, 'B1': dict(start=False)})):
+            self.assertFalse(placing.run(self.rows, TIERS, np.eye(12), 7, 2003)['checks_passed'])
+
+    def test_a_window_is_five_seasons_ending_with_the_one_ranked(self):
+        body = json.dumps(dict(matches=[[y, f'{y}-09-01', 'E0', '', 'ENG:a', 'ENG:b', 'E0', 'E0', 'nominal', 'main', 1, None] for y in range(2019, 2027)],
+                               tiers={}, settings=[], curvature=[], cover=[], centers={})).encode()
+        with tempfile.NamedTemporaryFile() as file, mock.patch.object(placing, 'INPUT', Path(file.name)):
+            Path(file.name).write_bytes(body)
+            rows = placing.read(sha256(body).hexdigest(), 2025)[0]
+        self.assertEqual([r[0].season for r in rows], [2021, 2022, 2023, 2024, 2025])
+
+    def test_a_season_needs_the_published_plan_and_runs_once(self):
+        def command(*words):
+            with mock.patch('sys.argv', ['placing', *words]), contextlib.redirect_stdout(io.StringIO()):
+                placing.main()
+        with (tempfile.TemporaryDirectory() as home, mock.patch.object(placing, 'HOME', Path(home)), mock.patch.object(placing, 'INPUT', Path(__file__)),
+              mock.patch.object(placing, 'commit', return_value='abc'), mock.patch.object(placing, 'versions', return_value={}), mock.patch.object(placing, 'read', return_value=(None,) * 6),
+              mock.patch.object(placing, 'published', side_effect=ValueError('Publish')) as published,
+              mock.patch.object(placing, 'run', return_value=dict(season=2024, limits={}, checks_passed=True)) as run):
+            command('plan', '7')
+            with self.assertRaisesRegex(ValueError, 'Publish'):
+                command('run', '7', '2024')
+            run.assert_not_called()
+            published.side_effect = None
+            with self.assertRaisesRegex(ValueError, 'Not a season'):
+                command('run', '7', '2023')
+            command('run', '7', '2024')
+            with self.assertRaisesRegex(ValueError, 'already'):
+                command('run', '7', '2024')
+            run.assert_called_once()
+
+    def test_places_count_from_the_strongest(self):
+        draws = np.random.default_rng(9).normal([.6, .5, .4], .001, (100, 3))
+        np.testing.assert_array_equal(placing.summary(draws, draws)['places'], [[1, 2, 3], [1, 2, 3]])
+
+    def test_a_sampler_that_never_moves_stops(self):
+        with mock.patch.object(placing.np, 'pi', 1e6), self.assertRaisesRegex(ArithmeticError, 'never moved'):
+            placing.sample(self.net, self.x, sparse.identity(len(self.net.index), format='csr'), np.random.default_rng(3), 1, warmup=0)
+
+    def test_an_invented_season_hides_every_real_result(self):
+        seen = []
+        with mock.patch.object(placing, 'world', lambda held, *args, **options: seen.append((held[0], args, options)) or {}):
+            placing.attempt(self.rows, TIERS, *(None,) * 4, 7, 2003, 5)
+        (blank, args, options), = seen
+        self.assertEqual(({g for _, g, _ in blank}, {s for *_, s in blank}), ({0}, {None, 0.}))
+        self.assertEqual([f for f, *_ in blank], [f for f, *_ in self.rows])
+        self.assertEqual((args, options), ((1, 5, 2010), dict(fast=True, points=64)))
 
 
 if __name__ == '__main__':
