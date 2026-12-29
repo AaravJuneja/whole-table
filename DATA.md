@@ -82,6 +82,12 @@ We publish the estimates, the tables and match counts with credit. The match lis
 
 The match list stays private for the same reason.
 
+**From 29 December 2026** the table updates itself after matches, with [`research/latest.py`](research/latest.py). The 1,839 matches above stay as they were unless Football-Data.co.uk corrects one.
+
+- **League results:** Football-Data.co.uk decides every score it has. Until it has a match, we use the score on Wikipedia once a second source agrees: OpenLigaDB for the Premier League, Bundesliga and Eredivisie, or the league table on the same page where editors keep it by hand. If neither has confirmed it yet, the score must stand unchanged for six hours. If OpenLigaDB has a different score, we wait. The match must also be on Football-Data's fixture list and have ended.
+- **UEFA and domestic cup results:** from Wikipedia, once the day is over in the UK. A UEFA score needs OpenLigaDB to agree or six unchanged hours, and a cup score needs the six hours. Matches with extra time, finals and new grounds wait until someone has checked them.
+- **League tables:** calculated from the scores with each league's own rules. This gives the same order as 17 of the 18 tables we had checked for 2025/26 and 2026/27. In the other, Werder Bremen and Hoffenheim were level on every rule that applied, and we list level clubs alphabetically. Points deductions come from Wikipedia, and a change to one waits until someone has checked it.
+
 ### UEFA coefficients
 
 **28 December 2026.** UEFA publishes [country](https://www.uefa.com/nationalassociations/uefarankings/country/) and [club](https://www.uefa.com/nationalassociations/uefarankings/club/) coefficients. We use them in two ways and credit UEFA for both. The model uses neither.

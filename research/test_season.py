@@ -34,7 +34,7 @@ class SavedFits(unittest.TestCase):
         engine = mock.patch.object(season, 'engine', side_effect=lambda commit: 'other' if commit == 'changed' else 'model')
         engine.start()
         self.addCleanup(engine.stop)
-        season.check_identity(2025, identity, self.fit, self.matches, self.results, self.membership, self.network, self.chosen)
+        season.check_identity(2025, season.SEASONS[2025].manifest, identity, self.fit, self.matches, self.results, self.membership, self.network, self.chosen)
 
     def test_the_planned_fit_is_accepted(self):
         self.check(self.identity)
@@ -45,6 +45,11 @@ class SavedFits(unittest.TestCase):
                 self.check({**self.identity, key: {'commit': 'changed', 'working_tree_clean': True} if key == 'source' else 'other'})
         with self.assertRaisesRegex(ValueError, 'source'):
             self.check({**self.identity, 'source': {'commit': 'same', 'working_tree_clean': False}})
+
+    def test_direct_matches_are_counted_again(self):
+        old = {'id': 'direct-links', 'status': 'pass', 'values': [{'label': 'Direct matches', 'value': '5', 'limit': 'At least 1'}]}
+        self.assertEqual(season.direct_links(old, {'direct': {'matches': 7}})['values'][0]['value'], '7')
+        self.assertEqual((season.direct_links(old, {'direct': {'matches': 0}})['status'], old['values'][0]['value']), ('fail', '5'))
 
 
 if __name__ == '__main__':

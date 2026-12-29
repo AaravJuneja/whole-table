@@ -88,6 +88,10 @@ const placing = {whole: absolute, rank: object({best: positive, worst: positive,
 const later = object({
   version: z.literal(1), kind: z.literal('provisional'), season: z.enum(['2025/26', '2026/27']),
   inputsFrom: date, cutoff: date, computedOn: date,
+  // The season's own matches. League scores are unconfirmed until Football-Data.co.uk has them.
+  counted: object({leagues: positive, uefa: count, cups: count, unconfirmed: positive.optional()}).optional(),
+  // The matches the checks cover, when only the ranking has been updated since.
+  checkedTo: date.optional(),
   model: object({commit: text, inputManifest: text, draws: positive}),
   divisions: z.array(object({...common, ...placing, clubs: z.array(object(club))})), pairs: z.array(pair),
 });
@@ -102,7 +106,7 @@ export type Predictions = z.infer<typeof predictions>;
 export type Export = z.infer<typeof schema>;
 export type Provisional = z.infer<typeof provisional>;
 // What a season's pages need. `order` is the provisional ranking, or null when the divisions carry their own estimates.
-export interface Season extends Pick<Export, 'inputsFrom' | 'cutoff' | 'computedOn' | 'model' | 'divisions' | 'pairs'> {
+export interface Season extends Pick<Export, 'inputsFrom' | 'cutoff' | 'computedOn' | 'model' | 'divisions' | 'pairs'>, Pick<z.infer<typeof later>, 'counted' | 'checkedTo'> {
   season: string;
   base: string;
   // Some league matches were still to come at the cutoff.
@@ -272,6 +276,8 @@ export function loadSeason(raw: unknown, findings: Export, base = ''): Season {
   const divisions = rows.map(({whole, rank, unresolved, ...division}): Division => ({...division, state: 'not_rated', reason: findings.divisions[0]!.reason!}));
   const order = rows.map(({id, whole, rank, unresolved}) => ({id, whole, rank, unresolved}));
   requireValid(data.inputsFrom <= data.cutoff && data.cutoff <= data.computedOn && findings.season < data.season, 'Invalid season order');
+  requireValid(!data.counted || data.counted.leagues === rows.reduce((sum, d) => sum + d.evidence.domestic.used, 0) &&
+    (data.counted.unconfirmed ?? 0) <= data.counted.leagues, 'The match counts disagree');
   requireValid(data.model.draws === findings.model.draws, 'The seasons use different numbers of model runs');
   requireValid(rows.map(d => d.id).join() === findings.divisions.map(d => d.id).join(), 'The seasons cover different divisions');
   validateOrder({divisions: order, pairs: data.pairs}, divisions, findings.pairs);

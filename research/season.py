@@ -43,9 +43,11 @@ def label(season):
     return f'{season}/{(season + 1) % 100:02d}'
 
 
-def load(season):
-    """Every main-phase match from 2020/21 on in the model's order, with its 90-minute result."""
-    given = SEASONS[season]
+def load(season, given=None):
+    """Every main-phase match from 2020/21 on in the model's order, with its 90-minute result.
+
+    `given` replaces the season's fixed match list with a later one."""
+    given = given or SEASONS[season]
     data = inputs.ROOT / given.folder
     inputs.verify_manifest(data, given.manifest, 'outputs', ('fixtures.csv', 'rosters.csv'))
     membership = inputs.roster_lookup(data / 'rosters.csv')
@@ -70,17 +72,18 @@ def settings(fit, masks, output):
             'shifts': {fit.division: fit.sign * placement.STARTING_SHIFT / ELO_UNIT} if fit.division else None}
 
 
-def run(season, output):
+def run(season, output, given=None, *, only_ranking=False):
     """Save the full fit first, then every check. An interrupted run continues where it stopped."""
-    matches, results, membership = load(season)
+    given = given or SEASONS[season]
+    matches, results, membership = load(season, given)
     divisions = tuple(sorted(set(membership.values())))
     ledger, masks = placement.cut_ledger(matches, divisions)
     output.mkdir(parents=True, exist_ok=True)
     placement.json_file(output / 'ledger.json', ledger)
-    for fit in plan(divisions, ledger['cuts']):
+    for fit in plan(divisions, ledger['cuts'])[:1 if only_ranking else None]:
         try:
             saved = fits.run_fit(matches, results, membership, season, output=output / f'{fit.key}.npz',
-                                 input_manifest=SEASONS[season].manifest, purpose=fit.purpose, stream=fit.stream,
+                                 input_manifest=given.manifest, purpose=fit.purpose, stream=fit.stream,
                                  **settings(fit, masks, output))
             print(fit.key, round(saved['seconds']), 'seconds', flush=True)
         except fits.sampler.SamplerFitError as error:
@@ -94,12 +97,12 @@ def engine(commit):
     return subprocess.run(['git', 'rev-parse', f'{commit}:model', f'{commit}:requirements-nuts.txt'], cwd=FACTS.parent, check=True, capture_output=True, text=True).stdout
 
 
-def check_identity(season, identity, fit, matches, results, membership, network, chosen):
+def check_identity(season, manifest, identity, fit, matches, results, membership, network, chosen):
     """Refuse a saved fit of other matches, another check or another season, even if its figures have the right shape."""
     keep, fixed = chosen['keep'], chosen['fixed_coordinates']
     rows = results if keep is None else results[keep]
     expected = {
-        'input_manifest': SEASONS[season].manifest, 'final_season': season, 'stream': fit.stream, 'synthetic': False,
+        'input_manifest': manifest, 'final_season': season, 'stream': fit.stream, 'synthetic': False,
         'seed': fits.seed_words(fit.purpose, season, fit.stream),
         'fixture_count': len(rows), 'outcomes_sha256': sha256(rows.astype('<i4').tobytes()).hexdigest(),
         'keep_sha256': None if keep is None else sha256(keep.tobytes()).hexdigest(),
@@ -119,23 +122,36 @@ def alphabetical(name):
     return unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode().casefold()
 
 
-def export(season, output):
-    """The figures the site shows, in the same shape as the 2024/25 ranking."""
-    matches, results, membership = load(season)
+def direct_links(check, evidence):
+    matches = evidence['direct']['matches']
+    return check | {'status': 'pass' if matches else 'fail', 'values': [check['values'][0] | {'value': str(matches)}]}
+
+
+def export(season, output, given=None, *, tables=None, checked=None):
+    """The figures the site shows, in the same shape as the 2024/25 ranking.
+
+    A later match list brings its own `tables`. Give `checked`, the last export with every check, to update only the ranking."""
+    given = given or SEASONS[season]
+    matches, results, membership = load(season, given)
     divisions = tuple(sorted(set(membership.values())))
     network = Network(matches, membership, season)
     ledger, masks = placement.cut_ledger(matches, divisions)
-    chosen = plan(divisions, ledger['cuts'])
+    chosen = plan(divisions, ledger['cuts'])[:1 if checked else None]
     for fit in chosen:
         identity = fits.read_metadata(output / f'{fit.key}.npz')['identity']
-        check_identity(season, identity, fit, matches, results, membership, network, settings(fit, masks, output))
-    decisions = placement.division_decisions(ledger, chosen, placement.read_results(output, chosen, divisions), synthetic=False)
+        check_identity(season, given.manifest, identity, fit, matches, results, membership, network, settings(fit, masks, output))
+    if checked:  # counting direct matches needs no fit, so that check is always current
+        checks = {row['id']: [direct_links(check, ledger['divisions'][row['name']]) if check['id'] == 'direct-links' else check for check in row['checks']]
+                  for row in checked['divisions']}
+    else:
+        decisions = placement.division_decisions(ledger, chosen, placement.read_results(output, chosen, divisions), synthetic=False)
+        checks = {placement.slug(name): row['checks'] for name, row in decisions.items()}
     metadata, arrays = fits.load_fit(output / '1-full.npz')
     states = arrays['chain_states'][:, ::KEEP_EVERY].reshape(-1, len(network.index))
     figures = placement.release_arrays(network, states)
     whole = {placement.slug(name): figures[f'shared__{placement.slug(name)}__whole'] for name in divisions}
     compared = placement.joint_comparisons(whole, whole)
-    labels = {(int(row['season']), row['club']): row['label'] for row in inputs.read_csv(inputs.ROOT / SEASONS[season].folder / 'rosters.csv')}
+    labels = {(int(row['season']), row['club']): row['label'] for row in inputs.read_csv(inputs.ROOT / given.folder / 'rosters.csv')}
     known = placement.read_json(FACTS)
     facts, names = known['seasons'][str(season)], {club: text for (_, club), text in sorted(labels.items())} | known['clubs']
     if unnamed := {club for clubs in network.rosters.values() for club in clubs} - known['clubs'].keys():
@@ -145,19 +161,19 @@ def export(season, output):
     for name in sorted(divisions, key=alphabetical):
         key, row = placement.slug(name), ledger['divisions'][name]
         clubs, size = network.rosters[name], len(network.rosters[name])
-        checks, notes = decisions[name]['checks'], facts['domesticNotes'].get(key, [])
+        notes = facts['domesticNotes'].get(key, [])
         remaining = size * (size - 1) - played[name] - len(notes)
-        if remaining < 0 or remaining and SEASONS[season].finished:
+        if remaining < 0 or remaining and given.finished:
             raise ValueError(f'The matches and notes of {name} do not add up')
         country, = {club.split(':')[0] for club in clubs}
         listed.append({
             'id': key, 'name': name, 'country': placement.COUNTRIES[country],
             'tier': 2 if name in {'Championship', 'Segunda'} else 1, 'whole': placement.estimate(whole[key]), 'rank': compared['rank'][key],
-            'unresolved': any(check['status'] != 'pass' for check in checks),
+            'unresolved': any(check['status'] != 'pass' for check in checks[key]),
             'clubs': sorted(({'id': placement.slug(club), 'name': names[club],
                               'newcomer': (season - 1, club) not in membership} for club in clubs),
                             key=lambda club: alphabetical(club['name'])),
-            'checks': checks, 'finalTable': facts['tables'][key],
+            'checks': checks[key], 'finalTable': (tables or facts['tables'])[key],
             'evidence': {
                 'domestic': {'expected': size * (size - 1), 'used': played[name], 'notes': notes} | ({'remaining': remaining} if remaining else {}),
                 'window': {'from': '2020/21', 'to': label(season)},
@@ -167,12 +183,14 @@ def export(season, output):
             },
         })
     days = [match.day for match in matches]
+    uefa, cups = (sum(played[name] for name in names) for names in (inputs.CONTINENTAL, inputs.CROSS_TIER))
     return {
         'version': 1, 'kind': 'provisional', 'season': label(season),
         'inputsFrom': min(days).isoformat(), 'cutoff': max(days).isoformat(), 'computedOn': metadata['computed_on'],
-        'model': {'commit': metadata['identity']['source']['commit'], 'inputManifest': SEASONS[season].manifest, 'draws': len(states)},
+        'counted': {'leagues': sum(played[name] for name in divisions), 'uefa': uefa, 'cups': cups},
+        'model': {'commit': metadata['identity']['source']['commit'], 'inputManifest': given.manifest, 'draws': len(states)},
         'divisions': listed, 'pairs': compared['pairs'],
-    }
+    } | ({'checkedTo': checked['cutoff']} if checked and checked['model']['inputManifest'] != given.manifest else {})
 
 
 def main():

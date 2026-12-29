@@ -3,6 +3,9 @@ import Layout from '../Layout.astro';
 import { data, isExample, isFindings, latest, seasons } from '../data';
 import { date } from '../format';
 import { logos } from '../logos';
+const playing = seasons.find(s => s.partial);
+const counted = playing?.counted ?? {leagues: 1502, uefa: 324, cups: 13, unconfirmed: undefined}; // the fixed list of 22 December
+const number = (n: number) => n.toLocaleString('en-GB');
 const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
 ---
 <Layout title="Data & sources" cover="ultra">
@@ -14,12 +17,13 @@ const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
   {isFindings && <section class="block first">
     <h2>Newer results</h2>
     <p>These add to the sources further down, which cover {data.season} and earlier.</p>
-    <article class="entry">
-      <h3>2026/27 so far</h3>
-      <p>We added 1,839 matches played up to 22 December 2026: 1,502 in the leagues, 324 in UEFA competitions and 13 in domestic cups. League results come from <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a>. We compared them with Wikipedia and looked up every difference elsewhere. Football-Data was right each time.</p>
-      <p>UEFA results come from Wikipedia’s pages on the <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Champions_League">Champions League</a>, <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Europa_League">Europa League</a> and <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Conference_League">Conference League</a>. They add up to the league tables of all 108 clubs.</p>
-      <p>We worked out every club’s record from the scores. The order and points deductions come from Wikipedia. Its tables covered different matches for the Premier League, Championship, Primeira Liga and Eredivisie, so there we followed each league’s own rules.</p>
-    </article>
+    {playing && <article class="entry">
+      <h3>{playing.label}</h3>
+      <p>We’ve added {number(counted.leagues + counted.uefa + counted.cups)} matches played up to {date(playing.cutoff)}: {number(counted.leagues)} in the leagues, {number(counted.uefa)} in UEFA competitions and {number(counted.cups)} in domestic cups. League results come from <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a>. We compared the ones up to 22 December 2026 with Wikipedia and looked up every difference elsewhere. Football-Data was right each time.</p>
+      <p>Football-Data can take a few days to add a match. Until then we use the score on Wikipedia, but only once <a href="https://www.openligadb.de/">OpenLigaDB</a> or a table kept by hand agrees, or it has stood unchanged for six hours. {counted.unconfirmed ? `${number(counted.unconfirmed)} ${counted.unconfirmed === 1 ? 'score is' : 'scores are'} still waiting for Football-Data.` : 'Football-Data has confirmed every league score in this table.'}</p>
+      <p>UEFA results come from Wikipedia’s pages on the <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Champions_League">Champions League</a>, <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Europa_League">Europa League</a> and <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Conference_League">Conference League</a>. Up to 22 December 2026, they add up to the league tables of all 108 clubs. Domestic cup results come from Wikipedia too.</p>
+      <p>We worked out every league table from the scores, using each league’s own rules. Points deductions come from Wikipedia.</p>
+    </article>}
     <article class="entry">
       <h3>2025/26</h3>
       <p>We took UEFA results from Wikipedia’s pages on the <a href="https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Champions_League">Champions League</a>, <a href="https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Europa_League">Europa League</a> and <a href="https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Conference_League">Conference League</a>. All 189 Champions League results agree with <a href="https://github.com/openfootball/champions-league">OpenFootball</a>. The 379 matches with a club from our nine divisions agree with a list we made earlier.</p>
@@ -35,7 +39,7 @@ const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
     <h2>Calculation record</h2>
     {seasons.map(s => <article class="entry">
       <h3><a href={`${s.base}/#reading`}>{s.label}</a></h3>
-      <p>Matches from {date(s.inputsFrom)} to {date(s.cutoff)}. Calculated on {date(s.computedOn)}.</p>
+      <p>Matches from {date(s.inputsFrom)} to {date(s.cutoff)}. Calculated on {date(s.computedOn)}.{s.checkedTo && ` The starting strength and link removal checks cover matches up to ${date(s.checkedTo)}.`}</p>
       <p>Model runs: {s.model.draws.toLocaleString('en-GB')}<br />Model revision: <code>{s.model.commit}</code><br />Input manifest: <code>{s.model.inputManifest}</code></p>
     </article>)}
     <p><a href="/method/">How the model works</a> · <a href="https://github.com/AaravJuneja/whole-table/issues/new?template=report-a-problem.yml">Report an error on GitHub</a></p>

@@ -21,6 +21,9 @@ export function divisionChecks(cleared: string[], total: number) {
   return `${subject}: ${new Intl.ListFormat('en-GB').format(cleared)}.`;
 }
 
+export const olderChecks = (to: string) =>
+  `The starting strength and link removal checks don’t include the newest results or corrections yet. They last ran on matches up to ${date(to)}.`;
+
 // Neighbours in the ranking belong together unless every league above the line is separated from every league below it.
 export function groups(ranked: {id: string}[], pairs: Export['pairs']) {
   const separated = (a: string, b: string) => pairs.some(p => [p.a, p.b].includes(a) && [p.a, p.b].includes(b) && /stronger/.test(p.status));
