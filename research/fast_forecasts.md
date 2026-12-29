@@ -57,7 +57,7 @@ If the RPM's unversioned linker symlinks point to files outside the extracted SD
 
 This needs our private match file, which isn't in the repository. The tests above don't need it. Run the first three commands under [Run the tests](#run-the-tests) first, because they create the requirements file used here.
 
-On Fedora, building from `requirements-fast-forecasts.txt` requires the matching SuiteSparse development headers. With a saved wheel, replace that `--with-requirements` argument with `--with /absolute/path/to/the.whl`; the installed SuiteSparse runtime is still required.
+On Fedora, building from `requirements-fast-forecasts.txt` requires the matching SuiteSparse development headers. With a saved wheel, add `--with /absolute/path/to/the.whl`; the installed SuiteSparse runtime is still required.
 
 ```sh
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 FLEXIBLAS_NUM_THREADS=1 \

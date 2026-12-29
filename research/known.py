@@ -122,13 +122,13 @@ def own(f, ours):
 
 def settings(net, start=None, curvature=None, *, fast=False):
     """The July settings in standard units. A known starting point and curvature shorten the search, not the stopping rule."""
-    if start is None and not fast:
+    if start is None:
         return fit(net)[2]
     solve = conditional
     if fast:
         from . import fast_forecasts
         solve = partial(fast_forecasts.conditional, ordering=fast_forecasts.Ordering())
-    state, x = None, np.zeros(len(net.location)) if start is None else np.array(start)
+    state, x = None, np.array(start)
 
     def cost(x):
         nonlocal state
@@ -140,8 +140,6 @@ def settings(net, start=None, curvature=None, *, fast=False):
         found = minimize(cost, x, jac=lambda v: centered_gradient(cost, v, step=.05), method='BFGS', options=options)
         x = found.x
         if np.isfinite(found.fun) and abs(found.jac).max() <= .5:
-            if start is None:
-                solve(net, x, state)
             return x
     raise ArithmeticError('Fit failed the gradient check')
 
