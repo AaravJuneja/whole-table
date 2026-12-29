@@ -126,6 +126,54 @@ class KnownTests(unittest.TestCase):
         shifted = known.verdict(near, near + [1, 0])['share'][:, 0]
         self.assertTrue(shifted[0] < 0 and shifted[1] > 1)
 
+    def test_a_stalled_search_still_reaches_the_same_settings(self):
+        net = known.Domestic([(known.own(f, OURS), g, s) for f, g, s in self.rows if f.competition in OURS], [], known.members(self.rows), 2003, TIERS, 'clue')
+        found = known.settings(net, self.x)
+        stalled = mock.Mock(fun=1., x=found + .1, jac=np.full(12, .6))
+        with mock.patch.object(known, 'minimize', return_value=stalled) as search:
+            finished = known.settings(net, self.x)
+        self.assertEqual(search.call_count, 4)
+        np.testing.assert_allclose(finished, found, atol=.2)
+        self.assertGreater(abs(finished - stalled.x).max(), .02)
+
+    def newton(self, cost, slope, start=0.):
+        """The finishing steps alone, on a function of the first setting. The others already sit at their minimum."""
+        stalled = mock.Mock(fun=1., x=np.array([start] + [0.] * 11), jac=np.full(12, .6))
+        solve = lambda net, x, state: (None, None, .5 * x @ x - cost(x[0]) - .5 * x[1:] @ x[1:])
+        gradient = lambda _, x, step: np.concatenate([[slope(x[0])], x[1:]])
+        with mock.patch.multiple(known, minimize=mock.Mock(return_value=stalled), conditional=solve, centered_gradient=gradient):
+            return known.settings(None, np.zeros(12))[0]
+
+    def test_finishing_steps_only_accept_a_minimum(self):
+        self.assertAlmostEqual(self.newton(lambda x: 5 * (x - .125)**2, lambda x: 10 * (x - .125)), .125)
+        with self.assertRaises(np.linalg.LinAlgError):  # curves downwards where the search stalled
+            self.newton(lambda x: -(x - .125)**2, lambda x: -2 * (x - .125))
+        with self.assertRaises(np.linalg.LinAlgError):  # a step from a valley to the top of a hill
+            self.newton(lambda x: 0 if x < .0625 else -1 - (x - .125)**2,
+                        lambda x: x - .125 if x < .0625 else -2 * (x - .125))
+        with self.assertRaises(ArithmeticError):  # a step to another valley with a worse fit
+            self.newton(lambda x: 0 if x < .0625 else 3, lambda x: x - .125)
+        self.assertAlmostEqual(self.newton(lambda x: 0 if x < .0625 else .009, lambda x: x - .125), .125)
+        with self.assertRaises(ArithmeticError):
+            self.newton(lambda x: 0 if x < .0625 else .011, lambda x: x - .125)
+        with self.assertRaises(ArithmeticError):  # nothing to compare the new point with
+            self.newton(lambda x: np.nan if x < .0625 else 0, lambda x: x - .125)
+        with mock.patch.object(np.linalg, 'cholesky', return_value=np.full((12, 12), np.nan)), self.assertRaises(ArithmeticError):
+            self.newton(lambda x: 5 * (x - .125)**2, lambda x: 10 * (x - .125))
+
+    def test_finishing_steps_cannot_move_far_even_when_the_cost_allows_it(self):
+        with self.assertRaises(ArithmeticError):
+            self.newton(lambda x: 0 if x < .5 else .009, lambda x: x - 1)
+
+    def test_the_search_can_need_several_finishing_steps(self):
+        def steep(scale):
+            return (lambda x: scale * ((x / scale)**2 / 2 + .075 * (x / scale)**4),
+                    lambda x: x / scale + .3 * (x / scale)**3)
+        cost, slope = steep(.05)
+        self.assertLessEqual(slope(self.newton(cost, slope, .15)), .5)
+        with self.assertRaises(ArithmeticError):  # four steps aren't enough
+            self.newton(*steep(.005), .15)
+
     def test_settings_come_from_our_leagues_and_the_comparison_uses_what_was_learned(self):
         ours, seen = ('A1', 'B1'), {}
         def settings(net, start, curvature, *, fast):

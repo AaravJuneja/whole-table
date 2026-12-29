@@ -135,11 +135,36 @@ def settings(net, start=None, curvature=None, *, fast=False):
         state, _, value = solve(net, x, state)
         return .5 * x @ x - value
 
+    def slope(x):
+        return centered_gradient(cost, x, step=.05)
+
     for _ in range(4):
         options = {'gtol': .2, 'maxiter': 18} | ({} if curvature is None else {'hess_inv0': curvature})
-        found = minimize(cost, x, jac=lambda v: centered_gradient(cost, v, step=.05), method='BFGS', options=options)
+        found = minimize(cost, x, jac=slope, method='BFGS', options=options)
         x = found.x
         if np.isfinite(found.fun) and abs(found.jac).max() <= .5:
+            return x
+    # Where one setting is far more sensitive than the rest, the line search can stall just short of the rule.
+    # Newton steps polish the stalled fit. A small rise in cost is possible because the slope is measured
+    # with a finite step. Limit the total move as well as the cost rise so this remains a local correction.
+    def curvature_root(x):
+        bend = np.array([slope(x + d) - slope(x - d) for d in .01 * np.eye(len(x))]) / .02
+        root = np.linalg.cholesky((bend + bend.T) / 2)  # checks estimated curvature at the stencil's scale
+        if not np.isfinite(root).all():
+            raise ArithmeticError('Fit failed the curvature check')
+        return root
+
+    stalled = x
+    root, cost_at_stall = curvature_root(x), cost(x)
+    for _ in range(4):
+        x = x - np.linalg.solve(root.T, np.linalg.solve(root, slope(x)))
+        if not abs(x - stalled).max() <= .25:  # a quarter of a prior standard deviation per setting
+            break
+        value = cost(x)
+        if not (np.isfinite([value, cost_at_stall]).all() and value <= cost_at_stall + .01):
+            break
+        root = curvature_root(x)
+        if abs(slope(x)).max() <= .5:
             return x
     raise ArithmeticError('Fit failed the gradient check')
 
