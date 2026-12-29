@@ -145,21 +145,23 @@ def settings(net, start=None, curvature=None, *, fast=False):
         if np.isfinite(found.fun) and abs(found.jac).max() <= .5:
             return x
     # Where one setting is far more sensitive than the rest, the line search can stall just short of the rule.
-    # Newton steps on the same slope finish the job, under the same rule. The point they reach must be a minimum too.
-    # The slope is measured across .05, so its zero lies slightly off the lowest cost. A rise of .01 allows for that,
-    # and is well inside what a slope of .5 can leave.
+    # Newton steps polish the stalled fit. A small rise in cost is possible because the slope is measured
+    # with a finite step. Limit the total move as well as the cost rise so this remains a local correction.
     def curvature_root(x):
         bend = np.array([slope(x + d) - slope(x - d) for d in .01 * np.eye(len(x))]) / .02
-        root = np.linalg.cholesky((bend + bend.T) / 2)  # fails unless every direction curves upwards
+        root = np.linalg.cholesky((bend + bend.T) / 2)  # checks estimated curvature at the stencil's scale
         if not np.isfinite(root).all():
             raise ArithmeticError('Fit failed the curvature check')
         return root
 
-    root, stalled = curvature_root(x), cost(x)
+    stalled = x
+    root, cost_at_stall = curvature_root(x), cost(x)
     for _ in range(4):
         x = x - np.linalg.solve(root.T, np.linalg.solve(root, slope(x)))
+        if not abs(x - stalled).max() <= .25:  # a quarter of a prior standard deviation per setting
+            break
         value = cost(x)
-        if not (np.isfinite([value, stalled]).all() and value <= stalled + .01):
+        if not (np.isfinite([value, cost_at_stall]).all() and value <= cost_at_stall + .01):
             break
         root = curvature_root(x)
         if abs(slope(x)).max() <= .5:
