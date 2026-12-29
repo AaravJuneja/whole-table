@@ -11,6 +11,7 @@ This is the full record of our plans, tests and results, roughly in date order. 
 | [Newer model: simulations](#known-answer-simulations) | Pilot runs only. The counted run hasn't started |
 | [Newer model: checks on each league's place](#before-a-league-is-placed) | Limits not published yet |
 | [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
+| [Shortcut for updating 2026/27 after matches](#quick-update-result-29-december-2026) | Failed, so we refit in full instead |
 
 The [post-hoc review](#post-hoc-review-22-december-2026) reinterprets the league-effects comparison without changing its frozen rules or verdict.
 
@@ -2779,3 +2780,20 @@ The 2026/27 table is refitted by hand, which takes about 40 minutes for its 45 f
 If any trial fails, there's no quick update, and the table changes only after full fits. We also report how far off the old table would have been if left alone, which decides nothing.
 
 **What we'd already seen.** On the finished 2026/27 fit, we took out and added back the last 26, 60, 100 and 200 matches to see how the weights behave. Shapes were 0.05 to 0.28 with 26, 0.25 to 0.46 with 60, and 0.54 to 0.78 with 100. A full refit moved estimates by at most 0.25 points for 26 matches. The two rules come from that. We haven't run any of the 21 fits. This tests a calculation, not the model's forecasts.
+
+### Quick update result, 29 December 2026
+
+**It didn't pass, so we won't use it.** The two rules let through only 19 of the 63 trials, and we had asked for at least 20. The rule stands, although the 19 that got through all met the limits.
+
+| | Largest difference in the 19 | Limit |
+| --- | ---: | ---: |
+| Any league's estimate | 0.56 points | 0.75 |
+| Either end of any 90% range | 0.91 points | 1.5 |
+| Either end of any range of places | 1 place | 1 place |
+| Changed "clearly stronger" verdicts outside the allowed margin | 0 | 0 |
+
+- **It often made things worse.** After league matches only, the old table was closer to the full fit in 9 of 10 trials. Those matches say little about how the leagues compare, so the update mostly added random error. When UEFA matches were included, the update was closer in 8 of 9.
+- **It stopped where it mattered.** Every trial that added a Thursday of UEFA matches was refused, because too few draws still counted.
+- **Leaving the table alone isn't good enough either.** Over a week with UEFA matches, an estimate moved by up to 1.18 points.
+
+**What we'll do instead.** Refit the main ranking in full. The 21 fits took 15 minutes 28 seconds, about 44 seconds each, so there's little reason to approximate. After new scores are accepted, the main fit runs again on every match and must meet the same convergence rules as before, or the old table stays. The other 44 fits, which check starting strength and removed links, run overnight. Until they have, each check keeps the date it was last run. This is the registered calculation on more matches, so it needs no accuracy trial. The ranking stays provisional.
