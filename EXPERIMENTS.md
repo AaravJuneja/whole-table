@@ -2892,3 +2892,17 @@ Every season's counts are in [`research/club-check-2.json`](https://github.com/A
 - **Stronger clubs in Europe:** scenario 2 picks them by how many UEFA matches each club plays over the whole schedule, with some randomness. That can include seasons before or after the one in question.
 
 **Fourth pilot.** 20, 20 and 4 worlds with seed 2026122804, from commit `f647743`. Its plan has the hash `41df71f60ed4c2920275f61df3f4d503a524cfc351d7d62691add2cd09000b62`. Pilot worlds never count. Seven of its worlds have already run while we built and reviewed the program, two or three for each scenario, and nobody changed the method after seeing them.
+
+**Result of the fourth pilot.** All 44 worlds finished, and none needed SciPy.
+
+| | Leagues as they are (20) | Several things wrong (20) | English clubs 50 Elo better in UEFA (4) |
+| --- | ---: | ---: | ---: |
+| True share inside the 90% range | 95.6% | 94.4% | 100% |
+| Lower bound (at least 85%) | 93.5% | 92.0% | 100% |
+| Lowest pair of leagues (at least 80%) | 80% | **75%** | 75% |
+| Wrong claims among pairs within 50 Elo | 1 of 214 | 1 of 186 | 0 of 44 |
+| Failed worlds | 0 | 0 | 0 |
+
+One pair in the second column held the true gap in 15 of 20 worlds, below the floor of 80%. Four pilot worlds in the third are too few to judge. With 20 worlds and 36 pairs, a dip like that turns up in about one pilot in seven even if every pair is really covered 94% of the time. We change nothing because of it. The same limit applies to the counted run, where each pair has 200 worlds.
+
+**Counted run.** 200, 200 and 100 worlds with seed 2026122905, from the same commit `f647743`. Its plan has the hash `2db81b354a108f46500a310402902670ae42f6f5019100c89c400ca57ebb6321`. None of its worlds has been run yet. We run it once and publish the result either way.
