@@ -3,7 +3,10 @@
 `invent` draws a world season by season, because `clue` reads the results so far. `figures` is the comparison itself.
 """
 
+from functools import partial
+
 import numpy as np
+from scipy import sparse
 from scipy.optimize import minimize
 from scipy.sparse.linalg import splu, spsolve
 from scipy.special import expit
@@ -57,32 +60,43 @@ def places(net, divisions):
     return a, [sum(d == e for e, _ in clubs) for d in divisions]
 
 
-def figures(rows, ours, tiers, rng, start=None, curvature=None, countries=True, draws=2000, cover=None):
+def figures(rows, ours, tiers, rng, start=None, curvature=None, countries=True, draws=2000, cover=None, *, fast=False):
     """Fit everything and return draws of each division's share and mean strength in Elo points, then the settings and spreads."""
     year = max(f.season for f, *_ in rows)
     inside = [r for r in rows if r[0].competition in ours or not (r[0].home_division and r[0].competition == r[0].home_division == r[0].away_division)]
     narrow = [(own(f, ours), g, s) for f, g, s in inside]
-    x = settings(Domestic(narrow, [], members(narrow), year, tiers, 'clue'), start, curvature)
-    share, means, spreads = compare(rows, ours, tiers, x, rng, countries, draws, cover=cover)
+    x = settings(Domestic(narrow, [], members(narrow), year, tiers, 'clue'), start, curvature, fast=fast)
+    share, means, spreads = compare(rows, ours, tiers, x, rng, countries, draws, cover=cover, fast=fast)
     return share, means, x, spreads
 
 
-def compare(rows, ours, tiers, x, rng, countries=True, draws=2000, spreads=None, effect=None, cover=None):
+def compare(rows, ours, tiers, x, rng, countries=True, draws=2000, spreads=None, effect=None, cover=None, *, fast=False):
     """The same at given settings. Reported claims must also hold with a larger `effect`, and `spreads` saves learning them again.
 
     With `cover`, the covariance of the settings, the draws come from fits at MEMBERS settings around `x` in opposite pairs."""
     year = max(f.season for f, *_ in rows)
-    net = Europe(rows, [], members(rows), year, tiers, countries=countries, effect=effect)
-    net.spreads = learn_spreads(rows, members(rows), year, tiers, x, countries) if spreads is None else dict(spreads)
+    membership = members(rows)
+    net = Europe(rows, [], membership, year, tiers, countries=countries, effect=effect)
+    learn, solve = learn_spreads, conditional
+    if fast:
+        from . import fast_forecasts
+        learn = fast_forecasts.learn_spreads
+        solve = partial(fast_forecasts.factorized_conditional, ordering=fast_forecasts.Ordering())
+    net.spreads = learn(rows, membership, year, tiers, x, countries) if spreads is None else dict(spreads)
     a, sizes = places(net, ours)
+    design = sparse.csr_matrix(a) if fast else None
     points = [x]
     if cover is not None:
         half = rng.standard_normal((MEMBERS // 2, len(x))) @ np.linalg.cholesky(cover).T
         points = x + np.concatenate([half, -half])
-    state, parts = conditional(net, x)[0] if cover is not None else None, []
+    state, parts = solve(net, x)[0] if cover is not None else None, []
     for point in points:
-        found, precision, _ = conditional(net, point, state)
-        spread = a @ splu(precision.tocsc()).solve(a.T)
+        if fast:
+            found, _, _, factor = solve(net, point, state)
+            spread = factor.projected_covariance(design)
+        else:
+            found, precision, _ = solve(net, point, state)
+            spread = a @ splu(precision.tocsc()).solve(a.T)
         parts.append(rng.multivariate_normal(a @ found, (spread + spread.T) / 2, draws // len(points), method='cholesky'))
     sample = np.concatenate(parts)
     ends = np.cumsum([0, *sizes])
@@ -106,15 +120,19 @@ def own(f, ours):
     return type(f)(f.season, f.day, f.competition, f.stage, f.home, f.away, keep(f.home_division), keep(f.away_division), f.venue, f.phase)
 
 
-def settings(net, start=None, curvature=None):
+def settings(net, start=None, curvature=None, *, fast=False):
     """The July settings in standard units. A known starting point and curvature shorten the search, not the stopping rule."""
     if start is None:
         return fit(net)[2]
+    solve = conditional
+    if fast:
+        from . import fast_forecasts
+        solve = partial(fast_forecasts.conditional, ordering=fast_forecasts.Ordering())
     state, x = None, np.array(start)
 
     def cost(x):
         nonlocal state
-        state, _, value = conditional(net, x, state)
+        state, _, value = solve(net, x, state)
         return .5 * x @ x - value
 
     for _ in range(4):
