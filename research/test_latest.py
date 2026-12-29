@@ -292,7 +292,18 @@ class Publishing(unittest.TestCase):
 
     def test_the_published_matches_need_no_fit(self):
         same = self.table(manifest=latest.ranking.INPUT, unconfirmed=1)
-        self.assertEqual(self.rank(last=same, checked=same, rows=[], every_check=True)[0], 'Nothing new')
+        with mock.patch.object(latest, 'PUBLISHED', self.home / 'published.json'):
+            latest.PUBLISHED.write_text(latest.json.dumps(same))
+            self.assertEqual(self.rank(last=same, checked=same, rows=[], every_check=True)[0], 'Nothing new')
+
+    def test_going_back_to_the_published_matches_never_refits_them(self):
+        same = self.table(manifest=latest.ranking.INPUT, unconfirmed=1)
+        with mock.patch.object(latest, 'PUBLISHED', self.home / 'published.json'):
+            latest.PUBLISHED.write_text(latest.json.dumps(same))
+            _, made, found = self.rank(last=self.table(manifest='new'), checked=self.table(manifest='new'), rows=[], every_check=True)
+        self.assertFalse(made['compare'].called)
+        self.assertFalse(made['checks'].called)
+        self.assertEqual(found, same)
 
     def test_the_first_run_writes_the_published_ranking(self):
         same = self.table(manifest=latest.ranking.INPUT, unconfirmed=1)

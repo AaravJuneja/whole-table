@@ -32,8 +32,10 @@ import { date } from '../format';
     <p>We wrote down every limit first and gave each season one run. On matches up to 28 December 2026 it <a href="/checks/">passed them all</a>, the invented seasons on the second try. We had already seen these seasons, though, and only new matches can test it properly. So the ranking stays experimental.</p>
     </> : null}
     <h2>Read the range</h2>
-    <p>Each model run gives us one possible set of strengths. The dot shows {isFindings ? 'the average' : 'the middle estimate'}. The line covers the central 90% of runs. A long line means more uncertainty.</p>
-    {isFindings && <p>We make two sets of runs. One uses the European effect the model finds for each country, and the other assumes a larger one. We show the wider range of the two, and a league has to pass the 95.5% line below in both.</p>}
+    {isFindings ? <>
+      <p>Each model run gives us one possible set of strengths. We make two sets of runs. One uses the European effect the model finds for each country, and the other assumes a larger one.</p>
+      <p>The dot shows the average from the first set. The line covers the middle 90% of each set, from the lowest lower end to the highest upper end. A long line means more uncertainty. A league has to pass the 95.5% line below in both sets.</p>
+    </> : <p>Each model run gives us one possible set of strengths. The dot shows the middle estimate. The line covers the central 90% of runs. A long line means more uncertainty.</p>}
     <p>We compare two leagues within each run. One must come out ahead in at least 95.5% of runs for us to call it stronger. Otherwise we say “The results do not separate these leagues.” They could still differ. Overlap between the two lines alone cannot tell us.</p>
     {isFindings && ratings && <section id="clubs">
       <h2>Clubs in the same division</h2>

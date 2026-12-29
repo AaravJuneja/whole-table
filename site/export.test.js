@@ -347,6 +347,7 @@ const second = s => {
 // The order `research/season.py` would write for these runs, with one share per league in each.
 const summarise = (data, runs) => {
   const season = structuredClone(later(data)), n = runs.length;
+  season.model.draws = 2 * n;
   const estimate = values => {
     const v = values.toSorted((x, y) => x - y), at = q => { const i = q * (n - 1), k = Math.floor(i); return v[k] + (i - k) * ((v[k+1] ?? v[k]) - v[k]); };
     return {value: v.reduce((sum, x) => sum + x, 0) / n, low: at(.05), high: at(.95)};
@@ -402,6 +403,19 @@ const lead = (s, value) => {
   s.divisions[0].whole.value += value;
   for (const p of s.pairs) if (p.a === s.divisions[0].id) p.gap.value = value;
 };
+
+test('a gap range may start above zero with just under 95% of runs ahead', () => {
+  const data = findings(), season = structuredClone(later(data));
+  const runs = 19968, pair = season.pairs[0];
+  season.model.draws = 2 * runs;
+  lead(season, .05);
+  Object.assign(pair, {status: 'not_separated', aAhead: 1 - 999 / runs, bAhead: 999 / runs});
+  pair.gap.low = .001;
+  expect(() => loadSeason(season, data)).not.toThrow();
+  Object.assign(pair, {aAhead: 1 - 1000 / runs, bAhead: 1000 / runs});
+  expect(() => loadSeason(season, data)).toThrow('the gap contradicts the estimates');
+});
+
 for (const [name, change, message] of [
   ['an unknown season', s => s.season = '2023/24', ''],
   ['a fit from before its last match', s => s.computedOn = s.inputsFrom, 'Invalid season order'],

@@ -322,15 +322,18 @@ def rank(state, *, every_check, approved=None):
     first, tiers, _, cover, _ = placing.read(ranking.INPUT, YEAR)
     rows = ranking.replaced(first, YEAR, inputs.read_csv(folder / 'scores.csv'), shots_of(state))
     manifest = ranking.INPUT if rows == first else ranking.fingerprint(rows, YEAR)
-    last, checked = (read_json(HOME / f'{file}.json') or read_json(PUBLISHED) for file in ('ranking-2026', 'ranking-checked'))
-    commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=live.ROOT, check=True, capture_output=True, text=True).stdout.strip()
-    every_check = every_check and checked['model']['inputManifest'] != manifest
-    if not every_check and last['model']['inputManifest'] == manifest:
+    output = HOME / 'ranking-2026.json'
+    published = read_json(PUBLISHED)
+    last = read_json(output) or published
+    checked = read_json(HOME / 'ranking-checked.json') or published
+    reusable = next((table for table in (published, checked) if table['model']['inputManifest'] == manifest), None)
+    every_check = every_check and reusable is None
+    if reusable or (not every_check and last['model']['inputManifest'] == manifest):
         # Football-Data.co.uk may have confirmed a score, and a corrected score or deduction can change a table without changing the fit.
-        found = last | {'divisions': [row | {'finalTable': tables[row['id']]} for row in last['divisions']]}
-        if last['counted'].get('unconfirmed', 0) == unconfirmed and found == last and (HOME / 'ranking-2026.json').exists():
-            return 'Nothing new'
+        use = reusable or last
+        found = use | {'divisions': [row | {'finalTable': tables[row['id']]} for row in use['divisions']]}
     else:
+        commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=live.ROOT, check=True, capture_output=True, text=True).stdout.strip()
         saved = HOME / 'comparisons' / f'{manifest[:12]}-{commit[:12]}.json'  # a saved comparison only counts for the code that made it
         result = read_json(saved)
         if not result:
@@ -339,13 +342,15 @@ def rank(state, *, every_check, approved=None):
             placement.json_file(saved, result)
         if every_check:
             result |= placing.plain(ranking.checks(rows, tiers, YEAR, result))
-        found = ranking.document(read_json(PUBLISHED), result, rows, manifest=manifest, commit=commit, computed=result['computed'],
-                                 tables=tables, checked=None if every_check else checked)
-        moves = {new['name']: new['whole']['value'] - old['whole']['value'] for new, old in zip(found['divisions'], last['divisions'], strict=True)}
-        if max(map(abs, moves.values())) > JUMP and approved != name:
-            raise ValueError(f'A league moved too far to publish {name} without a look: { {league: round(100 * move, 1) for league, move in moves.items()} }')
+        found = ranking.document(published, result, rows, manifest=manifest, commit=commit, computed=result['computed'],
+                                  tables=tables, checked=None if every_check else checked)
     found['counted'] = {key: value for key, value in found['counted'].items() if key != 'unconfirmed'} | ({'unconfirmed': unconfirmed} if unconfirmed else {})
-    placement.json_file(HOME / 'ranking-2026.json', found)
+    if not every_check and found == last and output.exists():
+        return 'Nothing new'
+    moves = {new['name']: new['whole']['value'] - old['whole']['value'] for new, old in zip(found['divisions'], last['divisions'], strict=True)}
+    if max(map(abs, moves.values())) > JUMP and approved != name:
+        raise ValueError(f'A league moved too far to publish {name} without a look: { {league: round(100 * move, 1) for league, move in moves.items()} }')
+    placement.json_file(output, found)
     if every_check:
         placement.json_file(HOME / 'ranking-checked.json', found)
         for old in saved.parent.iterdir():

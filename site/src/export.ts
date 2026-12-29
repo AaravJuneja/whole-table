@@ -272,9 +272,13 @@ export function loadPredictions(value: unknown, data: Export): Predictions {
   return result;
 }
 
-function validateOrder(data: {divisions: Place[]; pairs: Export['pairs']}, divisions: Division[], pairs: Export['pairs']) {
+function validateOrder(data: {divisions: Place[]; pairs: Export['pairs']; model: Export['model']}, divisions: Division[], pairs: Export['pairs']) {
   const names = (list: Export['pairs']) => list.map(p => `${p.a}/${p.b}`).sort().join();
   requireValid(names(data.pairs) === names(pairs), 'The seasons compare different pairs');
+  const runs = data.model.draws / 2;
+  requireValid(Number.isInteger(runs), 'The two sets of runs must be the same size');
+  // A positive 5th percentile can interpolate between a nonpositive gap and a positive one.
+  const minimumAhead = (runs - Math.ceil((runs - 1) / 20)) / runs;
   for (const [i, {id, rank, unresolved}] of data.divisions.entries()) {
     requireValid(rank.best <= rank.worst && rank.worst <= rank.of && rank.of === divisions.length, `${id}: invalid rank`);
     requireValid(unresolved === divisions[i]!.checks.some(c => c.status !== 'pass'), `${id}: wrong check status`);
@@ -283,9 +287,11 @@ function validateOrder(data: {divisions: Place[]; pairs: Export['pairs']}, divis
     validatePair(p);
     requireValid(p.status !== 'withheld', `${p.a}/${p.b}: missing comparison`);
     const [a, b] = [p.a, p.b].map(name => data.divisions.find(d => d.id === name)!);
-    // Ranges are the widest and shares the lowest of two sets of runs. These rules hold for any runs, with .9499 for a range end that falls between two runs. A league ahead more often can still have the lower average.
+    // Ranges are the widest and shares the lowest of two sets of runs. A league ahead more often can still have the lower average.
     const {value, low, high} = p.gap, {whole: x} = a!, {whole: y} = b!;
-    requireValid(Math.abs(value - (x.value - y.value)) < 1e-9 && (p.aAhead >= .9499 || low <= 0) && (p.bAhead >= .9499 || high >= 0) && (p.status !== 'a_stronger' || low >= 0) && (p.status !== 'b_stronger' || high <= 0), `${p.a}/${p.b}: the gap contradicts the estimates`);
+    requireValid(Math.abs(value - (x.value - y.value)) < 1e-9 && (p.aAhead >= minimumAhead || low <= 0) &&
+      (p.bAhead >= minimumAhead || high >= 0) && (p.status !== 'a_stronger' || low >= 0) &&
+      (p.status !== 'b_stronger' || high <= 0), `${p.a}/${p.b}: the gap contradicts the estimates`);
     if (p.status === 'not_separated') continue;
     const [ahead, behind] = p.status === 'a_stronger' ? [a, b] : [b, a];
     requireValid(ahead!.rank.best <= behind!.rank.worst,
@@ -302,7 +308,7 @@ export function loadSeason(raw: unknown, findings: Export, base = ''): Season {
   requireValid(!data.counted || data.counted.leagues === rows.reduce((sum, d) => sum + d.evidence.domestic.used, 0) &&
     (data.counted.unconfirmed ?? 0) <= data.counted.leagues, 'The match counts disagree');
   requireValid(rows.map(d => d.id).join() === findings.divisions.map(d => d.id).join(), 'The seasons cover different divisions');
-  validateOrder({divisions: order, pairs: data.pairs}, divisions, findings.pairs);
+  validateOrder({...data, divisions: order}, divisions, findings.pairs);
   unique(divisions.flatMap(d => d.clubs.map(c => c.id)), 'club');
   for (const d of divisions) {
     const earlier = findings.divisions.find(f => f.id === d.id)!;

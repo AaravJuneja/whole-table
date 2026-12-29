@@ -10,7 +10,7 @@ const runs = (v: number, digits: number) => v.toLocaleString('en-GB', {style: 'p
 // The fewest decimals that keep a share on its own side of 0%, 95.5% and 100%.
 const decimals = (v: number) => !fine(v) ? 0 : [1, 2, 3].find(d => {
   const shown = parseFloat(runs(v, d));
-  return shown >= 95.5 === v >= .955 && shown > 0 === v > 0 && shown < 100 === v < 1;
+  return (shown >= 95.5) === (v >= .955) && (shown > 0) === (v > 0) && (shown < 100) === (v < 1);
 }) ?? 3;
 export const runShare = (v: number) => runs(v, decimals(v));
 // Both shares of one comparison, equally precise, so they add up to 100% as shown.
@@ -47,7 +47,7 @@ export function divisionChecks(cleared: string[], total: number) {
 }
 
 export const olderChecks = (to: string) =>
-  `Only the direct links check includes the newest results. The others last ran on matches up to ${date(to)}.`;
+  `The direct links check uses the current results. The others last ran on matches up to ${date(to)}.`;
 
 // A league can be too close to two others even when we can separate those two.
 export function closeCalls(ranked: {id: string; name: string}[], pairs: Export['pairs']) {
