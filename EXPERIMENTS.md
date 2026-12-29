@@ -2824,3 +2824,20 @@ If a group misses a limit on ranges, the pages won't show those ranges. If it mi
 **What it can't show.** Both groups assume the model describes football correctly. Real matches can differ in ways the invented ones don't.
 
 Code: [`research/club_check.py`](https://github.com/AaravJuneja/whole-table/blob/71108e64b5e428711c0da9d55c8e52312fb0a02d/research/club_check.py) at commit `71108e6`, with its random seed in the file.
+
+### Club check result, 29 December 2026
+
+**It passed every limit, in both groups.** The run used the code and seed published in the plan.
+
+| | Limit | 20 with the right settings | 20 with other settings |
+| --- | ---: | ---: | ---: |
+| True strengths inside our 90% ranges | At least 85% | 89.7% | 87.5% |
+| True places inside our 90% ranges of places | At least 85% | 95.7% | 94.9% |
+| Wrong "stronger" claims | At most 5% | 0.5% | 0.6% |
+| Claims per season, out of 1,689 pairs | | 1,069 | 1,099 |
+
+- **The ranges are slightly too narrow when the settings are off,** because the method treats its settings as exact. At 87.5% instead of 90%, we accept that and say so on the site's method page.
+- **The claims are careful.** We only make one when a club leads in 95.5% of model runs, and most claims are about clubs much further apart than that.
+- **It doesn't show that the model describes real football correctly.** The [live test of its match chances](#forecasts-before-kickoff-rule-of-28-december-2026) starts on 1 January 2027.
+
+So the club pages can show ranges, places and which of two clubs is stronger. Every season's counts are in [`research/club-check.json`](https://github.com/AaravJuneja/whole-table/blob/7894eb5fc2d15c480be5b3b9749e6b22a3298b59/research/club-check.json).
