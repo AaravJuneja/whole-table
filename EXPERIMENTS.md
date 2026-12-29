@@ -9,7 +9,7 @@ This is the full record of our plans, tests and results, roughly in date order. 
 | [Newer model: league forecasts updated weekly](#result-passed-28-december-2026) | Passed |
 | [Newer model: UEFA matches](#sealed-test-result-29-december-2026) | Passed |
 | [Newer model: simulations](#known-answer-simulations-counted-result-29-december-2026) | Passed on invented seasons |
-| [Newer model: extra simulations for 2025/26 and 2026/27](#extra-invented-seasons-first-result-29-december-2026) | Failed. Three of 120 fits stopped with a numerical error |
+| [Newer model: extra simulations for 2025/26 and 2026/27](#extra-invented-seasons-second-result-29-december-2026) | Passed on the second set, after a fix. In the [first](#extra-invented-seasons-first-result-29-december-2026), three of 120 fits stopped with a numerical error |
 | [Newer model: checks on each league's place](#placing-leagues-with-the-new-model-rule-of-29-december-2026) | Limits published. No real season has been fitted yet |
 | [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
 | [Clubs inside their own division: ranges and claims](#second-club-check-result-29-december-2026) | Passed on invented seasons |
@@ -2996,3 +2996,17 @@ We replayed the three failed searches. Each had practically found its settings, 
 **What changed:** if the four existing attempts all fail, up to four Newton steps now finish the search. The stopping rule is the same, and a point that isn't at a minimum still fails. All three searches now finish, after moving no setting by more than 0.02 prior standard deviations. A search that finished before gives exactly the same settings, so the counted simulations, where none failed, aren't affected. Nothing else in the method changed, and neither did any limit.
 
 **Next:** both schedules run again in full, 60 new invented seasons each, with seed 2026122909, commit `7653580` and plan `08714d5d7791b0f6f072245c45c5caccd92695e2a52d1d31b4c15cebb82b78af`. They're judged once, and only when all 120 are done. If both pass, the three real seasons run under this same plan.
+
+### Extra invented seasons, second result, 29 December 2026
+
+**Passed on both schedules.** None of the 120 fits failed, and the other two limits were met. The seasons were judged once, with seed 2026122909 and plan `08714d5d7791b0f6f072245c45c5caccd92695e2a52d1d31b4c15cebb82b78af`.
+
+| Schedule | Seasons | Failed fits (limit 0) | 90% ranges that held the true value | Lower bound (limit 85%) | Lowest pair (reported) | Wrong claims within 50 Elo | Upper bound (limit 5%) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2025/26 | 60 | 0 | 95.0% | 93.2% | 88.3% | 0.0% | 5.0% |
+| 2026/27 | 60 | 0 | 93.1% | 90.8% | 88.3% | 1.1% | 2.5% |
+
+- **This is the second set.** The [first](#extra-invented-seasons-first-result-29-december-2026) failed, and the [change since then](#change-before-the-second-set-of-extra-invented-seasons-29-december-2026) only affects searches that would have stopped without an answer.
+- **The 5.0% for 2025/26** is as low as 60 seasons can go. With no wrong claim at all, the upper bound is 3 in 60.
+
+**The plan for the real seasons is `08714d5d7791b0f6f072245c45c5caccd92695e2a52d1d31b4c15cebb82b78af`.** 2024/25, 2025/26 and 2026/27 so far now run once each, and we publish what comes out, whether or not they pass.
