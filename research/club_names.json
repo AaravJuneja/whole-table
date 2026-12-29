@@ -1,0 +1,1058 @@
+{
+ "ENG:arsenal": {
+  "footballData": "ENG:Arsenal",
+  "wikipedia": "Arsenal F.C.",
+  "openLigaDB": "FC Arsenal",
+  "uefa": "FC Arsenal"
+ },
+ "ENG:astonvilla": {
+  "footballData": "ENG:Aston Villa",
+  "wikipedia": "Aston Villa F.C.",
+  "openLigaDB": "Aston Villa",
+  "uefa": "Aston Villa"
+ },
+ "ENG:birminghamcity": {
+  "footballData": "ENG:Birmingham",
+  "wikipedia": "Birmingham City F.C."
+ },
+ "ENG:blackburnrovers": {
+  "footballData": "ENG:Blackburn",
+  "wikipedia": "Blackburn Rovers F.C."
+ },
+ "ENG:boltonwanderers": {
+  "footballData": "ENG:Bolton",
+  "wikipedia": "Bolton Wanderers F.C."
+ },
+ "ENG:bournemouth": {
+  "footballData": "ENG:Bournemouth",
+  "wikipedia": "AFC Bournemouth",
+  "openLigaDB": "AFC Bournemouth",
+  "uefa": "AFC Bournemouth"
+ },
+ "ENG:brentford": {
+  "footballData": "ENG:Brentford",
+  "wikipedia": "Brentford F.C.",
+  "openLigaDB": "Brentford F.C."
+ },
+ "ENG:brightonhovealbion": {
+  "footballData": "ENG:Brighton",
+  "wikipedia": "Brighton & Hove Albion F.C.",
+  "openLigaDB": "Brighton & Hove Albion",
+  "uefa": "Brighton & Hove Albion F.C."
+ },
+ "ENG:bristolcity": {
+  "footballData": "ENG:Bristol City",
+  "wikipedia": "Bristol City F.C."
+ },
+ "ENG:burnley": {
+  "footballData": "ENG:Burnley",
+  "wikipedia": "Burnley F.C."
+ },
+ "ENG:cardiffcity": {
+  "footballData": "ENG:Cardiff",
+  "wikipedia": "Cardiff City F.C."
+ },
+ "ENG:charltonathletic": {
+  "footballData": "ENG:Charlton",
+  "wikipedia": "Charlton Athletic F.C."
+ },
+ "ENG:chelsea": {
+  "footballData": "ENG:Chelsea",
+  "wikipedia": "Chelsea F.C.",
+  "openLigaDB": "Chelsea FC"
+ },
+ "ENG:coventrycity": {
+  "footballData": "ENG:Coventry",
+  "wikipedia": "Coventry City F.C.",
+  "openLigaDB": "Coventry City"
+ },
+ "ENG:crystalpalace": {
+  "footballData": "ENG:Crystal Palace",
+  "wikipedia": "Crystal Palace F.C.",
+  "openLigaDB": "Crystal Palace FC",
+  "uefa": "Crystal Palace FC"
+ },
+ "ENG:derbycounty": {
+  "footballData": "ENG:Derby",
+  "wikipedia": "Derby County F.C."
+ },
+ "ENG:everton": {
+  "footballData": "ENG:Everton",
+  "wikipedia": "Everton F.C.",
+  "openLigaDB": "Everton FC"
+ },
+ "ENG:fulham": {
+  "footballData": "ENG:Fulham",
+  "wikipedia": "Fulham F.C.",
+  "openLigaDB": "Fulham FC"
+ },
+ "ENG:hullcity": {
+  "footballData": "ENG:Hull",
+  "wikipedia": "Hull City A.F.C.",
+  "openLigaDB": "Hull City"
+ },
+ "ENG:ipswichtown": {
+  "footballData": "ENG:Ipswich",
+  "wikipedia": "Ipswich Town F.C.",
+  "openLigaDB": "Ipswich Town"
+ },
+ "ENG:leedsunited": {
+  "footballData": "ENG:Leeds",
+  "wikipedia": "Leeds United F.C.",
+  "openLigaDB": "Leeds United"
+ },
+ "ENG:lincolncity": {
+  "footballData": "ENG:Lincoln",
+  "wikipedia": "Lincoln City F.C."
+ },
+ "ENG:liverpool": {
+  "footballData": "ENG:Liverpool",
+  "wikipedia": "Liverpool F.C.",
+  "openLigaDB": "FC Liverpool",
+  "uefa": "FC Liverpool"
+ },
+ "ENG:manchestercity": {
+  "footballData": "ENG:Man City",
+  "wikipedia": "Manchester City F.C.",
+  "openLigaDB": "Manchester City",
+  "uefa": "Manchester City"
+ },
+ "ENG:manchesterunited": {
+  "footballData": "ENG:Man United",
+  "wikipedia": "Manchester United F.C.",
+  "openLigaDB": "Manchester United FC",
+  "uefa": "Manchester United FC"
+ },
+ "ENG:middlesbrough": {
+  "footballData": "ENG:Middlesbrough",
+  "wikipedia": "Middlesbrough F.C."
+ },
+ "ENG:millwall": {
+  "footballData": "ENG:Millwall",
+  "wikipedia": "Millwall F.C."
+ },
+ "ENG:newcastleunited": {
+  "footballData": "ENG:Newcastle",
+  "wikipedia": "Newcastle United F.C.",
+  "openLigaDB": "Newcastle United FC"
+ },
+ "ENG:norwichcity": {
+  "footballData": "ENG:Norwich",
+  "wikipedia": "Norwich City F.C."
+ },
+ "ENG:nottinghamforest": {
+  "footballData": "ENG:Nott'm Forest",
+  "wikipedia": "Nottingham Forest F.C.",
+  "openLigaDB": "Nottingham Forest"
+ },
+ "ENG:portsmouth": {
+  "footballData": "ENG:Portsmouth",
+  "wikipedia": "Portsmouth F.C."
+ },
+ "ENG:prestonnorthend": {
+  "footballData": "ENG:Preston",
+  "wikipedia": "Preston North End F.C."
+ },
+ "ENG:queensparkrangers": {
+  "footballData": "ENG:QPR",
+  "wikipedia": "Queens Park Rangers F.C."
+ },
+ "ENG:sheffieldunited": {
+  "footballData": "ENG:Sheffield United",
+  "wikipedia": "Sheffield United F.C."
+ },
+ "ENG:southampton": {
+  "footballData": "ENG:Southampton",
+  "wikipedia": "Southampton F.C."
+ },
+ "ENG:stokecity": {
+  "footballData": "ENG:Stoke",
+  "wikipedia": "Stoke City F.C."
+ },
+ "ENG:sunderland": {
+  "footballData": "ENG:Sunderland",
+  "wikipedia": "Sunderland A.F.C.",
+  "openLigaDB": "Sunderland",
+  "uefa": "Sunderland AFC"
+ },
+ "ENG:swanseacity": {
+  "footballData": "ENG:Swansea",
+  "wikipedia": "Swansea City A.F.C."
+ },
+ "ENG:tottenhamhotspur": {
+  "footballData": "ENG:Tottenham",
+  "wikipedia": "Tottenham Hotspur F.C.",
+  "openLigaDB": "Tottenham Hotspur FC"
+ },
+ "ENG:watford": {
+  "footballData": "ENG:Watford",
+  "wikipedia": "Watford F.C."
+ },
+ "ENG:westbromwichalbion": {
+  "footballData": "ENG:West Brom",
+  "wikipedia": "West Bromwich Albion F.C."
+ },
+ "ENG:westhamunited": {
+  "footballData": "ENG:West Ham",
+  "wikipedia": "West Ham United F.C."
+ },
+ "ENG:wolverhamptonwanderers": {
+  "footballData": "ENG:Wolves",
+  "wikipedia": "Wolverhampton Wanderers F.C."
+ },
+ "ENG:wrexham": {
+  "footballData": "ENG:Wrexham",
+  "wikipedia": "Wrexham A.F.C."
+ },
+ "ESP:adceuta": {
+  "footballData": "ESP:Ceuta",
+  "wikipedia": "AD Ceuta FC"
+ },
+ "ESP:albacete": {
+  "footballData": "ESP:Albacete",
+  "wikipedia": "Albacete Balompié"
+ },
+ "ESP:almeria": {
+  "footballData": "ESP:Almeria",
+  "wikipedia": "UD Almería"
+ },
+ "ESP:andorra": {
+  "footballData": "ESP:Andorra",
+  "wikipedia": "FC Andorra"
+ },
+ "ESP:athleticbilbao": {
+  "footballData": "ESP:Ath Bilbao",
+  "wikipedia": "Athletic Bilbao"
+ },
+ "ESP:barcelona": {
+  "footballData": "ESP:Barcelona",
+  "wikipedia": "FC Barcelona",
+  "uefa": "FC Barcelona"
+ },
+ "ESP:burgos": {
+  "footballData": "ESP:Burgos",
+  "wikipedia": "Burgos CF"
+ },
+ "ESP:cadiz": {
+  "footballData": "ESP:Cadiz",
+  "wikipedia": "Cádiz CF"
+ },
+ "ESP:caosasuna": {
+  "footballData": "ESP:Osasuna",
+  "wikipedia": "CA Osasuna"
+ },
+ "ESP:castellon": {
+  "footballData": "ESP:Castellon",
+  "wikipedia": "CD Castellón"
+ },
+ "ESP:cesabadell": {
+  "footballData": "ESP:Sabadell",
+  "wikipedia": "CE Sabadell FC"
+ },
+ "ESP:clubatleticodemadrid": {
+  "footballData": "ESP:Ath Madrid",
+  "wikipedia": "Atlético Madrid",
+  "uefa": "Atletico Madrid"
+ },
+ "ESP:cordoba": {
+  "footballData": "ESP:Cordoba",
+  "wikipedia": "Córdoba CF"
+ },
+ "ESP:deportivoalaves": {
+  "footballData": "ESP:Alaves",
+  "wikipedia": "Deportivo Alavés"
+ },
+ "ESP:deportivolacoruna": {
+  "footballData": "ESP:La Coruna",
+  "wikipedia": "Deportivo de A Coruña"
+ },
+ "ESP:elche": {
+  "footballData": "ESP:Elche",
+  "wikipedia": "Elche CF"
+ },
+ "ESP:eldense": {
+  "footballData": "ESP:Eldense",
+  "wikipedia": "CD Eldense"
+ },
+ "ESP:getafe": {
+  "footballData": "ESP:Getafe",
+  "wikipedia": "Getafe CF",
+  "uefa": "FC Getafe"
+ },
+ "ESP:girona": {
+  "footballData": "ESP:Girona",
+  "wikipedia": "Girona FC"
+ },
+ "ESP:granada": {
+  "footballData": "ESP:Granada",
+  "wikipedia": "Granada CF"
+ },
+ "ESP:laspalmas": {
+  "footballData": "ESP:Las Palmas",
+  "wikipedia": "UD Las Palmas"
+ },
+ "ESP:leganes": {
+  "footballData": "ESP:Leganes",
+  "wikipedia": "CD Leganés"
+ },
+ "ESP:levante": {
+  "footballData": "ESP:Levante",
+  "wikipedia": "Levante UD"
+ },
+ "ESP:malaga": {
+  "footballData": "ESP:Malaga",
+  "wikipedia": "Málaga CF"
+ },
+ "ESP:racingsantander": {
+  "footballData": "ESP:Santander",
+  "wikipedia": "Racing de Santander"
+ },
+ "ESP:rayovallecano": {
+  "footballData": "ESP:Vallecano",
+  "wikipedia": "Rayo Vallecano"
+ },
+ "ESP:rccelta": {
+  "footballData": "ESP:Celta",
+  "wikipedia": "RC Celta de Vigo",
+  "uefa": "Celta Vigo"
+ },
+ "ESP:rcceltafortuna": {
+  "footballData": "ESP:Celta B",
+  "wikipedia": "RC Celta Fortuna"
+ },
+ "ESP:rcdespanyoldebarcelona": {
+  "footballData": "ESP:Espanol",
+  "wikipedia": "RCD Espanyol"
+ },
+ "ESP:rcdmallorca": {
+  "footballData": "ESP:Mallorca",
+  "wikipedia": "RCD Mallorca"
+ },
+ "ESP:realbetis": {
+  "footballData": "ESP:Betis",
+  "wikipedia": "Real Betis",
+  "uefa": "Real Betis"
+ },
+ "ESP:realmadrid": {
+  "footballData": "ESP:Real Madrid",
+  "wikipedia": "Real Madrid CF",
+  "uefa": "Real Madrid"
+ },
+ "ESP:realoviedo": {
+  "footballData": "ESP:Oviedo",
+  "wikipedia": "Real Oviedo"
+ },
+ "ESP:realsociedad": {
+  "footballData": "ESP:Sociedad",
+  "wikipedia": "Real Sociedad",
+  "uefa": "Real Sociedad"
+ },
+ "ESP:realsociedadb": {
+  "footballData": "ESP:Sociedad B",
+  "wikipedia": "Real Sociedad B"
+ },
+ "ESP:realvalladolid": {
+  "footballData": "ESP:Valladolid",
+  "wikipedia": "Real Valladolid"
+ },
+ "ESP:sdeibar": {
+  "footballData": "ESP:Eibar",
+  "wikipedia": "SD Eibar"
+ },
+ "ESP:sevilla": {
+  "footballData": "ESP:Sevilla",
+  "wikipedia": "Sevilla FC"
+ },
+ "ESP:sportinggijon": {
+  "footballData": "ESP:Sp Gijon",
+  "wikipedia": "Sporting de Gijón"
+ },
+ "ESP:tenerife": {
+  "footballData": "ESP:Tenerife",
+  "wikipedia": "CD Tenerife"
+ },
+ "ESP:valencia": {
+  "footballData": "ESP:Valencia",
+  "wikipedia": "Valencia CF"
+ },
+ "ESP:villarreal": {
+  "footballData": "ESP:Villarreal",
+  "wikipedia": "Villarreal CF",
+  "uefa": "Villarreal CF"
+ },
+ "FRA:ajauxerre": {
+  "footballData": "FRA:Auxerre",
+  "wikipedia": "AJ Auxerre"
+ },
+ "FRA:angerssco": {
+  "footballData": "FRA:Angers",
+  "wikipedia": "Angers SCO"
+ },
+ "FRA:estactroyes": {
+  "footballData": "FRA:Troyes",
+  "wikipedia": "ES Troyes AC"
+ },
+ "FRA:lehavre": {
+  "footballData": "FRA:Le Havre",
+  "wikipedia": "Le Havre AC"
+ },
+ "FRA:lemans": {
+  "footballData": "FRA:Le Mans",
+  "wikipedia": "Le Mans FC"
+ },
+ "FRA:lilleosc": {
+  "footballData": "FRA:Lille",
+  "wikipedia": "Lille OSC",
+  "uefa": "Lille OSC"
+ },
+ "FRA:lorient": {
+  "footballData": "FRA:Lorient",
+  "wikipedia": "FC Lorient"
+ },
+ "FRA:monaco": {
+  "footballData": "FRA:Monaco",
+  "wikipedia": "AS Monaco FC",
+  "uefa": "AS Monaco"
+ },
+ "FRA:ogcnice": {
+  "footballData": "FRA:Nice",
+  "wikipedia": "OGC Nice"
+ },
+ "FRA:olympiquelyonnais": {
+  "footballData": "FRA:Lyon",
+  "wikipedia": "Olympique Lyonnais",
+  "uefa": "Olympique Lyon"
+ },
+ "FRA:olympiquemarseille": {
+  "footballData": "FRA:Marseille",
+  "wikipedia": "Olympique de Marseille",
+  "uefa": "Olympique Marseille"
+ },
+ "FRA:paris": {
+  "footballData": "FRA:Paris FC",
+  "wikipedia": "Paris FC"
+ },
+ "FRA:parissaintgermain": {
+  "footballData": "FRA:Paris SG",
+  "wikipedia": "Paris Saint-Germain FC",
+  "uefa": "Paris St. Germain"
+ },
+ "FRA:rclens": {
+  "footballData": "FRA:Lens",
+  "wikipedia": "RC Lens",
+  "uefa": "RC Lens"
+ },
+ "FRA:rcstrasbourgalsace": {
+  "footballData": "FRA:Strasbourg",
+  "wikipedia": "RC Strasbourg Alsace"
+ },
+ "FRA:stadebrestois29": {
+  "footballData": "FRA:Brest",
+  "wikipedia": "Stade Brestois 29"
+ },
+ "FRA:staderennais": {
+  "footballData": "FRA:Rennes",
+  "wikipedia": "Stade Rennais FC",
+  "uefa": "Stade Rennes"
+ },
+ "FRA:toulouse": {
+  "footballData": "FRA:Toulouse",
+  "wikipedia": "Toulouse FC"
+ },
+ "GER:1899hoffenheim": {
+  "footballData": "GER:Hoffenheim",
+  "wikipedia": "TSG 1899 Hoffenheim",
+  "openLigaDB": "TSG Hoffenheim",
+  "uefa": "TSG Hoffenheim"
+ },
+ "GER:1fsvmainz05": {
+  "footballData": "GER:Mainz",
+  "wikipedia": "1. FSV Mainz 05",
+  "openLigaDB": "1. FSV Mainz 05"
+ },
+ "GER:1koln": {
+  "footballData": "GER:FC Koln",
+  "wikipedia": "1. FC Köln",
+  "openLigaDB": "1. FC Köln"
+ },
+ "GER:1unionberlin": {
+  "footballData": "GER:Union Berlin",
+  "wikipedia": "1. FC Union Berlin",
+  "openLigaDB": "1. FC Union Berlin"
+ },
+ "GER:augsburg": {
+  "footballData": "GER:Augsburg",
+  "wikipedia": "FC Augsburg",
+  "openLigaDB": "FC Augsburg"
+ },
+ "GER:bayerleverkusen": {
+  "footballData": "GER:Leverkusen",
+  "wikipedia": "Bayer 04 Leverkusen",
+  "openLigaDB": "Bayer 04 Leverkusen",
+  "uefa": "Bayer 04 Leverkusen"
+ },
+ "GER:bayernmunchen": {
+  "footballData": "GER:Bayern Munich",
+  "wikipedia": "FC Bayern Munich",
+  "openLigaDB": "FC Bayern München",
+  "uefa": "FC Bayern München"
+ },
+ "GER:bormonchengladbach": {
+  "footballData": "GER:M'gladbach",
+  "wikipedia": "Borussia Mönchengladbach",
+  "openLigaDB": "Borussia Mönchengladbach"
+ },
+ "GER:borussiadortmund": {
+  "footballData": "GER:Dortmund",
+  "wikipedia": "Borussia Dortmund",
+  "openLigaDB": "Borussia Dortmund",
+  "uefa": "Borussia Dortmund"
+ },
+ "GER:eintrachtfrankfurt": {
+  "footballData": "GER:Ein Frankfurt",
+  "wikipedia": "Eintracht Frankfurt",
+  "openLigaDB": "Eintracht Frankfurt"
+ },
+ "GER:freiburg": {
+  "footballData": "GER:Freiburg",
+  "wikipedia": "SC Freiburg",
+  "openLigaDB": "SC Freiburg",
+  "uefa": "SC Freiburg"
+ },
+ "GER:hamburger": {
+  "footballData": "GER:Hamburg",
+  "wikipedia": "Hamburger SV",
+  "openLigaDB": "Hamburger SV"
+ },
+ "GER:rbleipzig": {
+  "footballData": "GER:RB Leipzig",
+  "wikipedia": "RB Leipzig",
+  "openLigaDB": "RB Leipzig",
+  "uefa": "RB Leipzig"
+ },
+ "GER:schalke04": {
+  "footballData": "GER:Schalke 04",
+  "wikipedia": "FC Schalke 04",
+  "openLigaDB": "FC Schalke 04"
+ },
+ "GER:scpaderborn07": {
+  "footballData": "GER:Paderborn",
+  "wikipedia": "SC Paderborn 07",
+  "openLigaDB": "SC Paderborn 07"
+ },
+ "GER:svelversberg": {
+  "footballData": "GER:Elversberg",
+  "wikipedia": "SV Elversberg",
+  "openLigaDB": "SV 07 Elversberg"
+ },
+ "GER:vfbstuttgart": {
+  "footballData": "GER:Stuttgart",
+  "wikipedia": "VfB Stuttgart",
+  "openLigaDB": "VfB Stuttgart",
+  "uefa": "VfB Stuttgart"
+ },
+ "GER:werderbremen": {
+  "footballData": "GER:Werder Bremen",
+  "wikipedia": "SV Werder Bremen",
+  "openLigaDB": "SV Werder Bremen"
+ },
+ "ITA:acffiorentina": {
+  "footballData": "ITA:Fiorentina",
+  "wikipedia": "ACF Fiorentina"
+ },
+ "ITA:atalanta": {
+  "footballData": "ITA:Atalanta",
+  "wikipedia": "Atalanta BC",
+  "uefa": "Atalanta Bergamo"
+ },
+ "ITA:bologna1909": {
+  "footballData": "ITA:Bologna",
+  "wikipedia": "Bologna FC 1909"
+ },
+ "ITA:cagliaricalcio": {
+  "footballData": "ITA:Cagliari",
+  "wikipedia": "Cagliari Calcio"
+ },
+ "ITA:como1907": {
+  "footballData": "ITA:Como",
+  "wikipedia": "Como 1907",
+  "uefa": "Como 1907"
+ },
+ "ITA:frosinonecalcio": {
+  "footballData": "ITA:Frosinone",
+  "wikipedia": "Frosinone Calcio"
+ },
+ "ITA:genoacfc": {
+  "footballData": "ITA:Genoa",
+  "wikipedia": "Genoa CFC"
+ },
+ "ITA:inter": {
+  "footballData": "ITA:Inter",
+  "wikipedia": "Inter Milan",
+  "uefa": "Inter Mailand"
+ },
+ "ITA:juventus": {
+  "footballData": "ITA:Juventus",
+  "wikipedia": "Juventus FC",
+  "uefa": "Juventus Turin"
+ },
+ "ITA:lazio": {
+  "footballData": "ITA:Lazio",
+  "wikipedia": "SS Lazio"
+ },
+ "ITA:milan": {
+  "footballData": "ITA:Milan",
+  "wikipedia": "AC Milan",
+  "uefa": "AC Mailand"
+ },
+ "ITA:monza": {
+  "footballData": "ITA:Monza",
+  "wikipedia": "AC Monza"
+ },
+ "ITA:parmacalcio1913": {
+  "footballData": "ITA:Parma",
+  "wikipedia": "Parma Calcio 1913"
+ },
+ "ITA:roma": {
+  "footballData": "ITA:Roma",
+  "wikipedia": "AS Roma",
+  "uefa": "AS Rom"
+ },
+ "ITA:sscnapoli": {
+  "footballData": "ITA:Napoli",
+  "wikipedia": "SSC Napoli",
+  "uefa": "SSC Napoli "
+ },
+ "ITA:torino": {
+  "footballData": "ITA:Torino",
+  "wikipedia": "Torino FC"
+ },
+ "ITA:udinesecalcio": {
+  "footballData": "ITA:Udinese",
+  "wikipedia": "Udinese Calcio"
+ },
+ "ITA:uslecce": {
+  "footballData": "ITA:Lecce",
+  "wikipedia": "US Lecce"
+ },
+ "ITA:ussassuolocalcio": {
+  "footballData": "ITA:Sassuolo",
+  "wikipedia": "US Sassuolo Calcio"
+ },
+ "ITA:venezia": {
+  "footballData": "ITA:Venezia",
+  "wikipedia": "Venezia FC"
+ },
+ "NED:adodenhaag": {
+  "footballData": "NED:Den Haag",
+  "wikipedia": "ADO Den Haag",
+  "openLigaDB": "ADO Den Haag"
+ },
+ "NED:ajax": {
+  "footballData": "NED:Ajax",
+  "wikipedia": "AFC Ajax",
+  "openLigaDB": "AFC Ajax",
+  "uefa": "Ajax Amsterdam"
+ },
+ "NED:azalkmaar": {
+  "footballData": "NED:AZ Alkmaar",
+  "wikipedia": "AZ Alkmaar",
+  "openLigaDB": "AZ Alkmaar",
+  "uefa": "AZ Alkmaar"
+ },
+ "NED:cambuur": {
+  "footballData": "NED:Cambuur",
+  "wikipedia": "SC Cambuur",
+  "openLigaDB": "SC Cambuur"
+ },
+ "NED:feyenoord": {
+  "footballData": "NED:Feyenoord",
+  "wikipedia": "Feyenoord",
+  "openLigaDB": "Feyenoord Rotterdam",
+  "uefa": "Feyenoord Rotterdam"
+ },
+ "NED:fortunasittard": {
+  "footballData": "NED:For Sittard",
+  "wikipedia": "Fortuna Sittard",
+  "openLigaDB": "Fortuna Sittard"
+ },
+ "NED:goaheadeagles": {
+  "footballData": "NED:Go Ahead Eagles",
+  "wikipedia": "Go Ahead Eagles",
+  "openLigaDB": "Go Ahead Eagles"
+ },
+ "NED:groningen": {
+  "footballData": "NED:Groningen",
+  "wikipedia": "FC Groningen",
+  "openLigaDB": "FC Groningen"
+ },
+ "NED:heerenveen": {
+  "footballData": "NED:Heerenveen",
+  "wikipedia": "SC Heerenveen",
+  "openLigaDB": "SC Heerenveen"
+ },
+ "NED:necnijmegen": {
+  "footballData": "NED:Nijmegen",
+  "wikipedia": "NEC Nijmegen",
+  "openLigaDB": "NEC Nijmegen",
+  "uefa": "NEC Nijmegen"
+ },
+ "NED:peczwolle": {
+  "footballData": "NED:Zwolle",
+  "wikipedia": "PEC Zwolle",
+  "openLigaDB": "PEC Zwolle"
+ },
+ "NED:psv": {
+  "footballData": "NED:PSV Eindhoven",
+  "wikipedia": "PSV Eindhoven",
+  "openLigaDB": "PSV Eindhoven",
+  "uefa": "PSV Eindhoven"
+ },
+ "NED:sbvexcelsior": {
+  "footballData": "NED:Excelsior",
+  "wikipedia": "Excelsior Rotterdam",
+  "openLigaDB": "Excelsior Rotterdam"
+ },
+ "NED:spartarotterdam": {
+  "footballData": "NED:Sparta Rotterdam",
+  "wikipedia": "Sparta Rotterdam",
+  "openLigaDB": "Sparta Rotterdam"
+ },
+ "NED:telstar1963": {
+  "footballData": "NED:Telstar",
+  "wikipedia": "SC Telstar",
+  "openLigaDB": "SC Telstar"
+ },
+ "NED:twente": {
+  "footballData": "NED:Twente",
+  "wikipedia": "FC Twente",
+  "openLigaDB": "FC Twente Enschede",
+  "uefa": "FC Twente Enschede"
+ },
+ "NED:utrecht": {
+  "footballData": "NED:Utrecht",
+  "wikipedia": "FC Utrecht",
+  "openLigaDB": "FC Utrecht"
+ },
+ "NED:willemii": {
+  "footballData": "NED:Willem II",
+  "wikipedia": "Willem II Tilburg",
+  "openLigaDB": "Willem II"
+ },
+ "POR:academicoviseu": {
+  "footballData": "POR:Academico Viseu",
+  "wikipedia": "Académico de Viseu F.C."
+ },
+ "POR:alverca": {
+  "footballData": "POR:Alverca",
+  "wikipedia": "F.C. Alverca"
+ },
+ "POR:arouca": {
+  "footballData": "POR:Arouca",
+  "wikipedia": "F.C. Arouca"
+ },
+ "POR:casapia": {
+  "footballData": "POR:Casa Pia",
+  "wikipedia": "Casa Pia A.C."
+ },
+ "POR:estorilpraia": {
+  "footballData": "POR:Estoril",
+  "wikipedia": "G.D. Estoril Praia"
+ },
+ "POR:estreladaamadora": {
+  "footballData": "POR:Estrela",
+  "wikipedia": "C.F. Estrela da Amadora"
+ },
+ "POR:famalicao": {
+  "footballData": "POR:Famalicao",
+  "wikipedia": "F.C. Famalicão"
+ },
+ "POR:gilvicente": {
+  "footballData": "POR:Gil Vicente",
+  "wikipedia": "Gil Vicente F.C."
+ },
+ "POR:maritimo": {
+  "footballData": "POR:Maritimo",
+  "wikipedia": "C.S. Marítimo"
+ },
+ "POR:moreirense": {
+  "footballData": "POR:Moreirense",
+  "wikipedia": "Moreirense F.C."
+ },
+ "POR:nacional": {
+  "footballData": "POR:Nacional",
+  "wikipedia": "C.D. Nacional"
+ },
+ "POR:porto": {
+  "footballData": "POR:Porto",
+  "wikipedia": "FC Porto",
+  "uefa": "FC Porto"
+ },
+ "POR:rioave": {
+  "footballData": "POR:Rio Ave",
+  "wikipedia": "Rio Ave F.C."
+ },
+ "POR:santaclara": {
+  "footballData": "POR:Santa Clara",
+  "wikipedia": "C.D. Santa Clara"
+ },
+ "POR:slbenfica": {
+  "footballData": "POR:Benfica",
+  "wikipedia": "S.L. Benfica",
+  "uefa": "Benfica Lissabon"
+ },
+ "POR:sportingbraga": {
+  "footballData": "POR:Sp Braga",
+  "wikipedia": "S.C. Braga",
+  "uefa": "Sporting Braga"
+ },
+ "POR:sportingcp": {
+  "footballData": "POR:Sp Lisbon",
+  "wikipedia": "Sporting CP",
+  "uefa": "Sporting CP"
+ },
+ "POR:vitoriaguimaraes": {
+  "footballData": "POR:Guimaraes",
+  "wikipedia": "Vitória S.C."
+ },
+ "ALB:egnatiarrogozhine": {
+  "wikipedia": "KF Egnatia",
+  "uefa": "KF Egnatia"
+ },
+ "AND:interclubdescaldes": {
+  "wikipedia": "Inter Club d'Escaldes",
+  "uefa": "Inter Club d'Escaldes"
+ },
+ "ARM:araratarmenia": {
+  "wikipedia": "FC Ararat-Armenia",
+  "uefa": "FC Ararat-Armenia"
+ },
+ "AUT:lask": {
+  "wikipedia": "LASK",
+  "uefa": "LASK"
+ },
+ "AUT:salzburg": {
+  "wikipedia": "FC Red Bull Salzburg",
+  "uefa": "FC Red Bull Salzburg"
+ },
+ "AUT:sturmgraz": {
+  "wikipedia": "SK Sturm Graz",
+  "uefa": "SK Puntigamer Sturm Graz"
+ },
+ "AZE:sabahfk": {
+  "wikipedia": "Sabah FK (Azerbaijan)",
+  "uefa": "Sabah"
+ },
+ "BEL:clubbrugge": {
+  "wikipedia": "Club Brugge KV",
+  "uefa": "FC Brügge"
+ },
+ "BEL:kaagent": {
+  "wikipedia": "KAA Gent",
+  "uefa": "KAA Gent"
+ },
+ "BEL:rscanderlecht": {
+  "wikipedia": "RSC Anderlecht",
+  "uefa": "RSC Anderlecht"
+ },
+ "BEL:sinttruiden": {
+  "wikipedia": "Sint-Truidense VV",
+  "uefa": "VV Sint-Truiden"
+ },
+ "BEL:unionsaintgilloise": {
+  "wikipedia": "Royale Union Saint-Gilloise",
+  "uefa": "Union Saint-Gilloise"
+ },
+ "BIH:boracbanjaluka": {
+  "wikipedia": "FK Borac Banja Luka",
+  "uefa": "Borac Banja Luka"
+ },
+ "BUL:cskasofia": {
+  "wikipedia": "PFC CSKA Sofia",
+  "uefa": "ZSKA Sofia"
+ },
+ "BUL:levskisofia": {
+  "wikipedia": "PFC Levski Sofia",
+  "uefa": "Levski Sofia"
+ },
+ "CRO:dinamozagreb": {
+  "wikipedia": "GNK Dinamo Zagreb",
+  "uefa": "Dinamo Zagreb"
+ },
+ "CRO:hajduksplit": {
+  "wikipedia": "HNK Hajduk Split",
+  "uefa": "Hajduk Split"
+ },
+ "CYP:omonianikosia": {
+  "wikipedia": "AC Omonia",
+  "uefa": "Omonia Nikosia"
+ },
+ "CYP:paphos": {
+  "wikipedia": "Pafos FC",
+  "uefa": "Paphos FC"
+ },
+ "CZE:fkjablonec": {
+  "wikipedia": "FK Jablonec",
+  "uefa": "FK Jablonec"
+ },
+ "CZE:slaviapraha": {
+  "wikipedia": "SK Slavia Prague",
+  "uefa": "Slavia Prag"
+ },
+ "CZE:spartapraha": {
+  "wikipedia": "AC Sparta Prague",
+  "uefa": "Sparta Prag"
+ },
+ "CZE:viktoriaplzen": {
+  "wikipedia": "FC Viktoria Plzeň",
+  "uefa": "Viktoria Pilsen"
+ },
+ "DEN:agf": {
+  "wikipedia": "Aarhus Gymnastikforening",
+  "uefa": "AGF Aarhus"
+ },
+ "DEN:kbenhavn": {
+  "wikipedia": "F.C. Copenhagen",
+  "uefa": "FC Kopenhagen"
+ },
+ "DEN:midtjylland": {
+  "wikipedia": "FC Midtjylland",
+  "uefa": "FC Midtjylland"
+ },
+ "DEN:nordsjlland": {
+  "wikipedia": "FC Nordsjælland",
+  "uefa": "FC Nordsjaelland"
+ },
+ "FIN:kuopionps": {
+  "wikipedia": "Kuopion Palloseura",
+  "uefa": "KuPS Kuopio"
+ },
+ "GEO:iberia1999": {
+  "wikipedia": "FC Iberia 1999",
+  "uefa": "FC Iberia 1999 Tiflis"
+ },
+ "GIB:lincolnredimps": {
+  "wikipedia": "Lincoln Red Imps F.C.",
+  "uefa": "Lincoln Red Imps"
+ },
+ "GRE:aekathens": {
+  "wikipedia": "AEK Athens F.C.",
+  "uefa": "AEK Athen"
+ },
+ "GRE:ofi": {
+  "wikipedia": "OFI Crete F.C.",
+  "uefa": "OFI Kreta"
+ },
+ "GRE:olympiacos": {
+  "wikipedia": "Olympiacos F.C.",
+  "uefa": "Olympiakos Piräus"
+ },
+ "GRE:panathinaikos": {
+  "wikipedia": "Panathinaikos F.C.",
+  "uefa": "Panathinaikos FC"
+ },
+ "HUN:ferencvarositc": {
+  "wikipedia": "Ferencvárosi TC",
+  "uefa": "Ferencváros Budapest"
+ },
+ "ISR:hapoelbeersheva": {
+  "wikipedia": "Hapoel Be'er Sheva F.C.",
+  "uefa": "Hapoel Beer Scheva"
+ },
+ "KAZ:fkkairat": {
+  "wikipedia": "FC Kairat",
+  "uefa": "FK Kairat"
+ },
+ "LTU:kaunozalgiris": {
+  "wikipedia": "FK Kauno Žalgiris",
+  "uefa": "FK Kauno Žalgiris"
+ },
+ "LVA:riga": {
+  "wikipedia": "Riga FC",
+  "uefa": "Riga FC"
+ },
+ "NOR:fkbodglimt": {
+  "wikipedia": "FK Bodø/Glimt",
+  "uefa": "FK Bodö/Glimt"
+ },
+ "NOR:lillestrom": {
+  "wikipedia": "Lillestrøm SK",
+  "uefa": "Lillestrøm SK"
+ },
+ "NOR:skbrann": {
+  "wikipedia": "SK Brann",
+  "uefa": "Brann"
+ },
+ "NOR:viking": {
+  "wikipedia": "Viking FK",
+  "uefa": "Viking"
+ },
+ "POL:jagielloniabiaystok": {
+  "wikipedia": "Jagiellonia Białystok",
+  "uefa": "Jagiellonia Bialystok"
+ },
+ "POL:lechpoznan": {
+  "wikipedia": "Lech Poznań",
+  "uefa": "Lech Poznan"
+ },
+ "POR:torreense": {
+  "wikipedia": "S.C.U. Torreense",
+  "uefa": "SC União Torreense"
+ },
+ "ROU:csuniversitateacraiova": {
+  "wikipedia": "CS Universitatea Craiova",
+  "uefa": "Universitatea Craiova"
+ },
+ "SCO:celtic": {
+  "wikipedia": "Celtic F.C.",
+  "uefa": "Celtic Glasgow"
+ },
+ "SCO:heartofmidlothian": {
+  "wikipedia": "Heart of Midlothian F.C.",
+  "uefa": "Heart of Midlothian FC"
+ },
+ "SRB:crvenazvezda": {
+  "wikipedia": "Red Star Belgrade",
+  "uefa": "Roter Stern Belgrad"
+ },
+ "SUI:lugano": {
+  "wikipedia": "FC Lugano",
+  "uefa": "FC Lugano"
+ },
+ "SUI:thun": {
+  "wikipedia": "FC Thun",
+  "uefa": "FC Thun"
+ },
+ "SVK:slovanbratislava": {
+  "wikipedia": "ŠK Slovan Bratislava",
+  "uefa": "Slovan Bratislava"
+ },
+ "SVN:nkcelje": {
+  "wikipedia": "NK Celje",
+  "uefa": "NK Celje"
+ },
+ "SWE:mjallby": {
+  "wikipedia": "Mjällby AIF",
+  "uefa": "Mjällby AIF"
+ },
+ "TUR:besiktas": {
+  "wikipedia": "Beşiktaş J.K.",
+  "uefa": "Besiktas Istanbul"
+ },
+ "TUR:fenerbahce": {
+  "wikipedia": "Fenerbahçe S.K. (football)",
+  "uefa": "Fenerbahçe SK"
+ },
+ "TUR:galatasaray": {
+  "wikipedia": "Galatasaray S.K. (football)",
+  "uefa": "Galatasaray Istanbul"
+ },
+ "TUR:trabzonspor": {
+  "wikipedia": "Trabzonspor",
+  "uefa": "Trabzonspor"
+ },
+ "UKR:shakhtardonetsk": {
+  "wikipedia": "FC Shakhtar Donetsk",
+  "uefa": "Shakhtar Donetsk"
+ }
+}
