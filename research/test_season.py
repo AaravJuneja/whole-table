@@ -46,6 +46,11 @@ class SavedFits(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'source'):
             self.check({**self.identity, 'source': {'commit': 'same', 'working_tree_clean': False}})
 
+    def test_direct_matches_are_counted_again(self):
+        old = {'id': 'direct-links', 'status': 'pass', 'values': [{'label': 'Direct matches', 'value': '5', 'limit': 'At least 1'}]}
+        self.assertEqual(season.direct_links(old, {'direct': {'matches': 7}})['values'][0]['value'], '7')
+        self.assertEqual((season.direct_links(old, {'direct': {'matches': 0}})['status'], old['values'][0]['value']), ('fail', '5'))
+
 
 if __name__ == '__main__':
     unittest.main()

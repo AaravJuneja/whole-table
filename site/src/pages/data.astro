@@ -4,6 +4,7 @@ import { data, isExample, isFindings, latest, seasons } from '../data';
 import { date } from '../format';
 import { logos } from '../logos';
 const playing = seasons.find(s => s.partial);
+const counted = playing?.counted ?? {leagues: 1502, uefa: 324, cups: 13, unconfirmed: undefined}; // the fixed list of 22 December
 const number = (n: number) => n.toLocaleString('en-GB');
 const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
 ---
@@ -16,11 +17,11 @@ const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
   {isFindings && <section class="block first">
     <h2>Newer results</h2>
     <p>These add to the sources further down, which cover {data.season} and earlier.</p>
-    {playing?.counted && <article class="entry">
+    {playing && <article class="entry">
       <h3>{playing.label}</h3>
-      <p>We’ve added {number(playing.counted.leagues + playing.counted.uefa + playing.counted.cups)} matches played up to {date(playing.cutoff)}: {number(playing.counted.leagues)} in the leagues, {number(playing.counted.uefa)} in UEFA competitions and {number(playing.counted.cups)} in domestic cups. League results come from <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a>. We compared the ones up to 22 December 2026 with Wikipedia and looked up every difference elsewhere. Football-Data was right each time.</p>
-      <p>Football-Data can take a few days to add a match. Until then we use the score on Wikipedia, but only once <a href="https://www.openligadb.de/">OpenLigaDB</a> or a table kept by hand agrees, or it has stood unchanged for six hours. {playing.counted.unconfirmed ? `${number(playing.counted.unconfirmed)} ${playing.counted.unconfirmed === 1 ? 'score is' : 'scores are'} still waiting for Football-Data.` : 'Football-Data has confirmed every league score in this table.'}</p>
-      <p>UEFA results come from Wikipedia’s pages on the <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Champions_League">Champions League</a>, <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Europa_League">Europa League</a> and <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Conference_League">Conference League</a>. Up to 22 December 2026, they add up to the league tables of all 108 clubs.</p>
+      <p>We’ve added {number(counted.leagues + counted.uefa + counted.cups)} matches played up to {date(playing.cutoff)}: {number(counted.leagues)} in the leagues, {number(counted.uefa)} in UEFA competitions and {number(counted.cups)} in domestic cups. League results come from <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a>. We compared the ones up to 22 December 2026 with Wikipedia and looked up every difference elsewhere. Football-Data was right each time.</p>
+      <p>Football-Data can take a few days to add a match. Until then we use the score on Wikipedia, but only once <a href="https://www.openligadb.de/">OpenLigaDB</a> or a table kept by hand agrees, or it has stood unchanged for six hours. {counted.unconfirmed ? `${number(counted.unconfirmed)} ${counted.unconfirmed === 1 ? 'score is' : 'scores are'} still waiting for Football-Data.` : 'Football-Data has confirmed every league score in this table.'}</p>
+      <p>UEFA results come from Wikipedia’s pages on the <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Champions_League">Champions League</a>, <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Europa_League">Europa League</a> and <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Conference_League">Conference League</a>. Up to 22 December 2026, they add up to the league tables of all 108 clubs. Domestic cup results come from Wikipedia too.</p>
       <p>We worked out every league table from the scores, using each league’s own rules. Points deductions come from Wikipedia.</p>
     </article>}
     <article class="entry">

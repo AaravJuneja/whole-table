@@ -91,28 +91,40 @@ def second(name):
 
 
 def first_seen(seen, found, now):
-    """Remember when each score first appeared as it is now, and return those times."""
-    for (home, away), score in found.items():
-        key, old = f'{home} {away}', seen.get(f'{home} {away}')
-        if not old or tuple(old[0]) != score:
-            seen[key] = [list(score), now.isoformat()]
+    """When each score first appeared as it is now. A score that leaves the page starts again if it returns."""
+    kept = {}
+    for pair, score in found.items():
+        old = seen.get(' '.join(pair))
+        kept[' '.join(pair)] = old if old and tuple(old[0]) == score else [list(score), now.isoformat()]
+    seen.clear()
+    seen.update(kept)
     return {pair: datetime.fromisoformat(seen[' '.join(pair)][1]) for pair in found}
+
+
+def complete(known, found):
+    """Refuse a page that lost scores we know, because its layout may have changed. A few can be missing or wrong."""
+    if (lost := len(known.keys() - found.keys())) > 5:
+        raise ValueError(f'{lost} known scores are missing')
 
 
 def read_league(text, clubs, matches, times, other, seen, now):
     """New scores in one division as {pair: (date, score, venue, stage)}, those that wait and the points deductions."""
     found, table = scores.read_page(text, clubs)
+    complete(matches, found)
     fresh, differ, _ = scores.reconcile({pair: score for pair, (_, score) in matches.items()}, found, scores.over(times, now))
     since = first_seen(seen, fresh, now)
     accepted, waiting = scores.supported(found, table, other, since, now)
     new = {pair: (times[pair].astimezone(live.LONDON).date().isoformat(), score, 'nominal', '') for pair, score in fresh.items() if pair in accepted}
     notes = [f'{" v ".join(pair)}: {waiting[pair]}' for pair in fresh if pair not in accepted]
+    notes += [f'{" v ".join(pair)}: not on a fixture list' for pair in found if pair not in matches and pair not in times]
     notes += [f'{" v ".join(pair)}: Football-Data.co.uk has {ours}, Wikipedia {theirs}' for pair, (ours, theirs) in differ.items()]
     return new, notes, {club: row['adjust_points'] for club, row in table.items() if row.get('adjust_points')}
 
 
-def read_cup(kind, name, text, clubs, division, known, other, seen, now):
-    """New UEFA or cup results in the same form. In a cup, only matches between two of our divisions count."""
+def read_cup(kind, name, text, clubs, division, grounds, venues, other, seen, now):
+    """New UEFA or cup results in the same form. In a cup, only matches between two of our divisions count.
+
+    `venues` holds the matches already checked. Their grounds are added to `grounds`, which every UEFA page shares."""
     boxes = scores.read_boxes(text, clubs, outsiders=kind == 'cup')
     if kind == 'cup':
         boxes = {pair: box for pair, box in boxes.items() if division[pair[0]] != division[pair[1]]}
@@ -121,84 +133,106 @@ def read_cup(kind, name, text, clubs, division, known, other, seen, now):
             del usable[pair]  # both semi-finals are at Wembley
             look[pair] = 'neutral ground'
     else:
-        usable, look = scores.ready(boxes, scores.grounds(boxes, known), now)
+        grounds |= scores.grounds(boxes, venues)
+        usable, look = scores.ready(boxes, grounds, now)
+    complete(venues, usable)
     found = {pair: score for pair, (score, _) in usable.items()}
     accepted, waiting = scores.supported(found, {}, other, first_seen(seen, found, now), now)
-    new = {pair: (boxes[pair].day.isoformat(), found[pair], usable[pair][1], boxes[pair].stage) for pair in accepted}
-    return new, waiting, look
+    read = {pair: (boxes[pair].day.isoformat(), found[pair], usable[pair][1], boxes[pair].stage) for pair in found}
+    return read, accepted.keys(), waiting, look
 
 
 def collect(state, base, now):
-    """Update the accepted matches in `state` and return the league matches, points deductions and everything a person might check."""
+    """Set the matches in `state` to those supported right now, and return the league matches, notes, and what a person must look at.
+
+    Nothing else is remembered, so a score that is withdrawn, moved or contradicted drops out by itself."""
     division = {row['club']: row['division'] for row in base['rosters'] if row['season'] == str(YEAR)}
     names = scores.names('wikipedia')
     ours = {name: club for name, club in names.items() if club in division}
     texts, matches = pages(), confirmed(state)
     subprocess.run(['git', 'fetch', '-q', 'origin', 'live-results'], cwd=live.ROOT, check=True, timeout=120)
-    lists = [live.fixtures((live.STORE / f'{batch["sources"]["fixtures"]}.csv').read_bytes()) for batch in live.load_batches(live.BRANCH)[0]]
-    times = scores.kickoffs(lists, scores.names('footballData'))
-    deductions, notes, look = {}, [], []
-    for page, text in texts.items():
+    times = scores.kickoffs(fixture_lists(state), scores.names('footballData'))
+    grounds, notes, look = {}, [], []
+    for page in PAGES:  # league phases come before knockout rounds, so their grounds are known by then
+        if page not in texts:
+            continue
         kind, name, _ = PAGES[page]
-        kept, seen = state['accepted'].setdefault(page, {}), state['seen'].setdefault(page, {})
+        seen = state['seen'].setdefault(page, {})
         try:
             if kind == 'league':
                 here = {pair: time for pair, time in times.items() if division[pair[0]] == name}
                 other = scores.read_second(second(scores.SECOND[name]), scores.names('openLigaDB')) if name in scores.SECOND else {}
-                new, waiting, found = read_league(text, ours, matches[name], here, other, seen, now)
-                deductions |= found
+                new, waiting, found = read_league(texts[page], ours, matches[name], here, other, seen, now)
+                if (known := base['deductions'][name]) != found:  # one edit could change a table, so a person confirms it in by-hand.json
+                    look.append(f'{name}: points deductions are {found}, we use {known}')
                 notes += [f'{name}: {note}' for note in waiting]
             else:
-                old = {(row['home'], row['away']): row for row in base['scores'] if row['competition'] == name} if 'knockout' not in page else {}
-                settled = {(row['home'], row['away']) for row in base['byHand'] if row['competition'] == name and row['page'] == page}
-                known = {pair: row['venue'] for pair, row in old.items()} | {tuple(pair.split()): row[2] for pair, row in kept.items()}
-                other = scores.read_second(second(SECOND[name]), scores.names('uefa')) if kind == 'uefa' else {}
-                new, waiting, odd = read_cup(kind, name, text, names if kind == 'uefa' else ours, division, known, other, seen, now)
-                for pair in old.keys() & new.keys():
-                    if (day := new[pair][0], new[pair][1]) != (old[pair]['date'], (int(old[pair]['home_goals']), int(old[pair]['away_goals']))):
-                        look.append(f'{page}: {" v ".join(pair)} is now {day} {new[pair][1]}')
-                new = {pair: match for pair, match in new.items() if pair not in old and pair not in settled}
-                notes += [f'{page}: {" v ".join(pair)}: {reason}' for pair, reason in waiting.items() if pair not in old]
-                look += [f'{page}: {" v ".join(pair)}: {reason}' for pair, reason in odd.items() if pair not in old and pair not in settled]
-        except (ValueError, KeyError) as error:  # one broken page mustn't hold up the others
+                phase = 'league phase' in page
+                old = {} if 'knockout' in page else {(row['home'], row['away']): row for row in base['scores'] if row['competition'] == name}
+                typed = {(row['home'], row['away']): row for row in base['byHand'] if row['page'] == page}
+                venues = {pair: row['venue'] for pair, row in (old | typed).items()}
+                other = scores.read_second(second(SECOND[name]), scores.names('uefa')) if phase else {}
+                read, accepted, waiting, odd = read_cup(kind, name, texts[page], names if kind == 'uefa' else ours, division, grounds, venues, other, seen, now)
+                for pair in (old.keys() & read.keys()) - typed.keys():
+                    if read[pair][:2] != (old[pair]['date'], (int(old[pair]['home_goals']), int(old[pair]['away_goals']))):
+                        look.append(f'{page}: {" v ".join(pair)} is now {read[pair][0]} {read[pair][1]}')
+                settled = old.keys() | typed.keys()
+                new = {pair: read[pair] for pair in accepted if pair not in settled}
+                notes += [f'{page}: {" v ".join(pair)}: {reason}' for pair, reason in waiting.items() if pair not in settled]
+                look += [f'{page}: {" v ".join(pair)}: {reason}' for pair, reason in odd.items() if pair not in settled]
+        except (ValueError, KeyError) as error:  # one broken page mustn't hold up the others, and its last matches stay
             look.append(f'{page}: {error!r}')
             continue
-        kept |= {' '.join(pair): list(match) for pair, match in new.items()}
-        if kind == 'league':
-            state['deductions'][name] = {club: value for club, value in deductions.items() if division[club] == name}
+        state['accepted'][page] = {' '.join(pair): list(match) for pair, match in new.items()}
     for name, rows in matches.items():
         state['accepted'][name] = {pair: match for pair, match in state['accepted'].get(name, {}).items() if tuple(pair.split()) not in rows}
     return matches, notes, look
+
+
+def fixture_lists(state):
+    """Football-Data.co.uk's fixture lists, oldest first: those behind our forecasts, then every one we've seen here."""
+    with (live.STORE / 'running').open('a') as gate:
+        fcntl.flock(gate, fcntl.LOCK_SH)  # wait for live.py to finish writing
+        batches, _ = live.load_batches(live.BRANCH)
+    tag, kept = state['lists']
+    body, tag, _ = live.download('fixtures.csv', tag)
+    if body is not None and (name := live.keep(body)) not in kept[-1:]:
+        kept = [*kept, name]
+    state['lists'] = tag, kept
+    return [live.fixtures((live.STORE / f'{name}.csv').read_bytes()) for name in [batch['sources']['fixtures'] for batch in batches] + kept]
 
 
 def assemble(base, state, matches):
     """Every row of the new match list, and what changed in the fixed one."""
     division = {row['club']: row['division'] for row in base['rosters'] if row['season'] == str(YEAR)}
 
-    def row(competition, pair, day, score, venue, stage):
-        result = 'home win' if score[0] > score[1] else 'draw' if score[0] == score[1] else 'away win'
-        return dict(zip(FIELDS, map(str, (YEAR, day, competition, stage, *pair, division.get(pair[0], ''), division.get(pair[1], ''),
-                                          venue, 'main', result, *score)), strict=True))
+    def put(competition, pair, day, score, venue, stage):
+        # Two clubs can meet at the same ground twice in one competition only if one match is in UEFA's league phase.
+        key, result = (competition, *pair, stage == 'League phase'), 'home win' if score[0] > score[1] else 'draw' if score[0] == score[1] else 'away win'
+        new = dict(zip(FIELDS, map(str, (YEAR, day, competition, stage, *pair, division.get(pair[0], ''), division.get(pair[1], ''),
+                                         venue, 'main', result, *score)), strict=True))
+        if key in fixed and fixed[key] != new:
+            corrections.append({'before': fixed[key], 'after': new})
+        rows[key] = new
 
-    rows, corrections = {(old['competition'], old['home'], old['away'], old['stage']): old for old in base['scores']}, []
+    corrections = []
+    fixed = {(old['competition'], old['home'], old['away'], old['stage'] == 'League phase'): old for old in base['scores']}
+    rows = fixed.copy()
     for name, found in matches.items():
-        if missing := [key for key in rows if key[0] == name and key[1:3] not in found]:
-            raise ValueError(f'Football-Data.co.uk no longer has {missing}')
+        earlier = {tuple(pair.split()) for pair in state['confirmed'].get(name, ())} | {key[1:3] for key in fixed if key[0] == name}
+        if missing := earlier - found.keys():
+            raise ValueError(f'Football-Data.co.uk no longer has {sorted(missing)}')
         for pair, (day, score) in found.items():
-            new, old = row(name, pair, day, score, 'nominal', ''), rows.get((name, *pair, ''))
-            if old and old != new:
-                corrections.append({'before': old, 'after': new})
-            rows[name, *pair, ''] = new
+            put(name, pair, day, score, 'nominal', '')
     for page, kept in state['accepted'].items():
-        name = PAGES[page][1]
         for pair, (day, score, venue, stage) in kept.items():
-            stage = 'League phase' if page.endswith('league phase') else stage
-            rows[name, *pair.split(), stage] = row(name, pair.split(), day, score, venue, stage)
+            put(PAGES[page][1], pair.split(), day, score, venue, 'League phase' if 'league phase' in page else stage)
     for match in base['byHand']:
-        pair = match['home'], match['away']
-        rows[match['competition'], *pair, match['stage']] = row(match['competition'], pair, match['date'], match['score'], match['venue'], match['stage'])
-    rows = sorted(rows.values(), key=lambda r: (r['date'], r['competition'], r['home'], r['away']))
+        put(PAGES[match['page']][1], (match['home'], match['away']), match['date'], match['score'], match['venue'],
+            'League phase' if 'league phase' in match['page'] else match['stage'])
+    rows = sorted(rows.values(), key=lambda row: (row['date'], row['competition'], row['home'], row['away']))
     check(rows, division)
+    state['confirmed'] = {name: sorted(' '.join(pair) for pair in found) for name, found in matches.items()}
     return rows, corrections
 
 
@@ -219,7 +253,8 @@ def tables_of(rows, deductions):
     for name in scores.PAGES:
         played = {(row['home'], row['away']): (int(row['home_goals']), int(row['away_goals'])) for row in rows if row['competition'] == name}
         listed = standings.table(name, played, deductions.get(name, {}))
-        found[placement.slug(name)] = {'status': 'verified', 'source': facts[placement.slug(name)]['source'], 'notes': [],
+        found[placement.slug(name)] = {'status': 'verified', 'source': facts[placement.slug(name)]['source'],
+                                       'notes': ['We worked out this table from the scores, using the league’s own rules.'],
                                        'rows': [row | {'club': placement.slug(row['club'])} for row in listed]}
     return found
 
@@ -238,7 +273,7 @@ def save_list(base, rows, state, corrections):
     earlier = [row for row in base['fixtures'] if row['season'] != str(YEAR)]
     texts = {'fixtures.csv': csv_text(sorted(earlier + rows, key=order), FIELDS[:-2]), 'scores.csv': csv_text(rows, FIELDS),
              'rosters.csv': (base['folder'] / 'rosters.csv').read_text(encoding='utf-8'),
-             'tables.json': live.text(tables_of(rows, state['deductions']))}
+             'tables.json': live.text(tables_of(rows, base['deductions']))}
     outputs = {name: sha256(text.encode()).hexdigest() for name, text in texts.items()}
     if state['list'] and read_json(HOME / 'lists' / state['list'] / 'manifest.json')['outputs'] == outputs:
         return state['list']
@@ -246,7 +281,6 @@ def save_list(base, rows, state, corrections):
         return None
     manifest = live.text({'purpose': '2026/27 so far, updated after matches', 'extends': season.SEASONS[YEAR].manifest,
                           'matches': len(earlier) + len(rows), 'added': len(rows) - len(base['scores']), 'corrections': corrections,
-                          'unconfirmed': sum(len(state['accepted'][name]) for name in scores.PAGES),
                           'footballData': {code: kept for code, (_, kept) in state['files'].items()}, 'outputs': outputs})
     name = sha256(manifest.encode()).hexdigest()[:12]
     folder = HOME / 'lists' / name
@@ -256,61 +290,69 @@ def save_list(base, rows, state, corrections):
     return name
 
 
-def rank(name, *, every_check, approved=False):
-    """Fit one match list and publish the ranking. Without the checks, the ones from the last complete run stay, with their date."""
+def rank(state, *, every_check, approved=None):
+    """Fit the current match list and publish the ranking. Without the checks, the ones from the last complete run stay, with their date."""
+    name, unconfirmed = state['list'], sum(len(state['accepted'][league]) for league in scores.PAGES)
     folder = HOME / 'lists' / name
-    manifest = read_json(folder / 'manifest.json')
-    given = season.Inputs(str(folder.relative_to(inputs.ROOT)), inputs.digest(folder / 'manifest.json'), manifest['matches'], False)
+    given = season.Inputs(str(folder.relative_to(inputs.ROOT)), inputs.digest(folder / 'manifest.json'), read_json(folder / 'manifest.json')['matches'], False)
     last = read_json(HOME / 'season-2026.json') or read_json(PUBLISHED)
     checked = read_json(HOME / 'checked.json') or read_json(PUBLISHED)
-    if given.manifest == (checked if every_check else last)['model']['inputManifest']:
+    commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=live.ROOT, check=True, capture_output=True, text=True).stdout.strip()
+    if every_check and checked['model']['inputManifest'] == given.manifest:
         return 'Nothing new'
-    commit = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=live.ROOT, check=True, capture_output=True, text=True).stdout.strip()
-    fits = HOME / 'fits' / f'{name}-{commit}'  # a saved fit only counts for the code that made it
-    season.run(YEAR, fits, given, only_ranking=not every_check)
-    found = season.export(YEAR, fits, given, tables=read_json(folder / 'tables.json'), checked=None if every_check else checked)
-    if manifest['unconfirmed']:
-        found['counted']['unconfirmed'] = manifest['unconfirmed']
-    moves = {new['name']: new['whole']['value'] - old['whole']['value'] for new, old in zip(found['divisions'], last['divisions'], strict=True)}
-    if max(map(abs, moves.values())) > JUMP and not approved:
-        raise ValueError(f'A league moved too far to publish without a look: { {name: round(100 * move, 1) for name, move in moves.items()} }')
-    if every_check:
+    if not every_check and (last['model']['inputManifest'], last['model']['commit']) == (given.manifest, commit):
+        if last['counted'].get('unconfirmed', 0) == unconfirmed:
+            return 'Nothing new'
+        found = last  # Football-Data.co.uk confirmed a score, or it was dropped before it counted
+    else:
+        fits = HOME / 'fits' / f'{name}-{commit[:12]}'  # a saved fit only counts for the code that made it
+        season.run(YEAR, fits, given, only_ranking=not every_check)
+        found = season.export(YEAR, fits, given, tables=read_json(folder / 'tables.json'), checked=None if every_check else checked)
+        moves = {new['name']: new['whole']['value'] - old['whole']['value'] for new, old in zip(found['divisions'], last['divisions'], strict=True)}
+        if max(map(abs, moves.values())) > JUMP and approved != name:
+            raise ValueError(f'A league moved too far to publish {name} without a look: { {league: round(100 * move, 1) for league, move in moves.items()} }')
+    found['counted'] = {key: value for key, value in found['counted'].items() if key != 'unconfirmed'} | ({'unconfirmed': unconfirmed} if unconfirmed else {})
+    placement.json_file(HOME / 'season-2026.json', found)
+    if every_check:  # last, so an interrupted run starts again from its saved fits
         placement.json_file(HOME / 'checked.json', found)
         for old in (HOME / 'fits').iterdir():
             if old != fits:
                 shutil.rmtree(old)
-    placement.json_file(HOME / 'season-2026.json', found)
-    return f'Ranked {found["cutoff"]}, {manifest["added"]} matches added, {manifest["unconfirmed"]} not confirmed yet' + (', every check run' if every_check else '')
+    return f'Ranked matches up to {found["cutoff"]}, {unconfirmed} scores not confirmed yet' + (', every check run' if every_check else '')
 
 
 def load_base():
     given = season.SEASONS[YEAR]
     folder = inputs.ROOT / given.folder
     inputs.verify_manifest(folder, given.manifest, 'outputs', ('fixtures.csv', 'rosters.csv', 'scores.csv'))
+    typed = read_json(HOME / 'by-hand.json', {})  # what a person has looked up
+    names = {placement.slug(club): club for club in scores.names('wikipedia').values()}
+    tables = placement.read_json(season.FACTS)['seasons'][str(YEAR)]['tables']
+    deductions = {name: {names[row['club']]: row['adjustment'] for row in tables[placement.slug(name)]['rows'] if row['adjustment']} for name in scores.PAGES}
     return {'folder': folder, **{name: list(inputs.read_csv(folder / f'{name}.csv')) for name in ('fixtures', 'rosters', 'scores')},
-            'byHand': read_json(HOME / 'by-hand.json', [])}
+            'byHand': typed.get('matches', []), 'deductions': deductions | typed.get('deductions', {})}
 
 
-def update(approved=False):
+def update(approved=None):
     base = load_base()
-    state = read_json(HOME / 'state.json', {'files': {}, 'seen': {}, 'accepted': {}, 'deductions': {}, 'list': None})
+    state = read_json(HOME / 'state.json', {'files': {}, 'lists': (None, []), 'seen': {}, 'accepted': {}, 'confirmed': {}, 'list': None})
     matches, notes, look = collect(state, base, datetime.now(timezone.utc))
     rows, corrections = assemble(base, state, matches)
     state['list'] = save_list(base, rows, state, corrections)
     placement.write_atomically(HOME / 'state.json', live.text(state))
     print(*notes, *(f'LOOK {line}' for line in look), sep='\n')
-    return (rank(state['list'], every_check=False, approved=approved) if state['list'] else 'Nothing new') + (f'. {len(look)} to look at' if look else '')
+    return (rank(state, every_check=False, approved=approved) if state['list'] else 'Nothing new') + (f'. {len(look)} to look at' if look else '')
 
 
-def checks(approved=False):
+def checks(approved=None):
     state = read_json(HOME / 'state.json')
-    return rank(state['list'], every_check=True, approved=approved) if state and state['list'] else 'Nothing new'
+    return rank(state, every_check=True, approved=approved) if state and state['list'] else 'Nothing new'
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('step', choices=('update', 'checks'))
-    parser.add_argument('--approve', action='store_true', help='Publish even if a league moved unusually far, after someone has looked')
+    parser.add_argument('--approve', metavar='LIST', help='Publish this match list even if a league moved unusually far')
     args = parser.parse_args()
     HOME.mkdir(parents=True, exist_ok=True)
     with (HOME / 'lock').open('w') as lock:

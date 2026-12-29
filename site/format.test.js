@@ -1,5 +1,5 @@
 import {test, expect} from 'bun:test';
-import {divisionChecks, groups, runShare, rangeScale, ticket, verdict, versus} from './src/format.ts';
+import {divisionChecks, groups, olderChecks, runShare, rangeScale, ticket, verdict, versus} from './src/format.ts';
 
 test('division checks name only the divisions that cleared them', () => {
   expect(divisionChecks([], 9)).toBe('No division has cleared all its checks yet.');
@@ -8,6 +8,10 @@ test('division checks name only the divisions that cleared them', () => {
   const three = ['Championship', 'Ligue 1', 'Serie A'];
   expect(divisionChecks(three, 9)).toBe('3 divisions cleared all their checks: Championship, Ligue 1 and Serie A.');
   expect(divisionChecks(three, 3)).toBe('Every division cleared all its checks.');
+});
+
+test('older checks say what they cover', () => {
+  expect(olderChecks('2026-12-22')).toEndWith('They last ran on matches up to 22 December 2026.');
 });
 
 test('shares of runs round only where it cannot mislead', () => {

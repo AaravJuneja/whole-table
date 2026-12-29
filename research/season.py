@@ -122,6 +122,11 @@ def alphabetical(name):
     return unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode().casefold()
 
 
+def direct_links(check, evidence):
+    matches = evidence['direct']['matches']
+    return check | {'status': 'pass' if matches else 'fail', 'values': [check['values'][0] | {'value': str(matches)}]}
+
+
 def export(season, output, given=None, *, tables=None, checked=None):
     """The figures the site shows, in the same shape as the 2024/25 ranking.
 
@@ -135,11 +140,12 @@ def export(season, output, given=None, *, tables=None, checked=None):
     for fit in chosen:
         identity = fits.read_metadata(output / f'{fit.key}.npz')['identity']
         check_identity(season, given.manifest, identity, fit, matches, results, membership, network, settings(fit, masks, output))
-    decisions = placement.division_decisions(ledger, chosen, placement.read_results(output, chosen, divisions), synthetic=False)
-    checks = {placement.slug(name): row['checks'] for name, row in decisions.items()}
     if checked:  # counting direct matches needs no fit, so that check is always current
-        checks = {row['id']: [new if new['id'] == 'direct-links' else old for old, new in zip(row['checks'], checks[row['id']], strict=True)]
+        checks = {row['id']: [direct_links(check, ledger['divisions'][row['name']]) if check['id'] == 'direct-links' else check for check in row['checks']]
                   for row in checked['divisions']}
+    else:
+        decisions = placement.division_decisions(ledger, chosen, placement.read_results(output, chosen, divisions), synthetic=False)
+        checks = {placement.slug(name): row['checks'] for name, row in decisions.items()}
     metadata, arrays = fits.load_fit(output / '1-full.npz')
     states = arrays['chain_states'][:, ::KEEP_EVERY].reshape(-1, len(network.index))
     figures = placement.release_arrays(network, states)
@@ -184,7 +190,7 @@ def export(season, output, given=None, *, tables=None, checked=None):
         'counted': {'leagues': sum(played[name] for name in divisions), 'uefa': uefa, 'cups': cups},
         'model': {'commit': metadata['identity']['source']['commit'], 'inputManifest': given.manifest, 'draws': len(states)},
         'divisions': listed, 'pairs': compared['pairs'],
-    } | ({'checkedTo': checked['cutoff']} if checked else {})
+    } | ({'checkedTo': checked['cutoff']} if checked and checked['model']['inputManifest'] != given.manifest else {})
 
 
 def main():

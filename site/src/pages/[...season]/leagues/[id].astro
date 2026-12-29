@@ -5,7 +5,7 @@ import Ranges from '../../../Ranges.astro';
 import { data, seasons, isExample, isFindings } from '../../../data';
 import type { Division, Season } from '../../../export';
 import { logos } from '../../../logos';
-import { position, date, share, points, runShare, verdict, versus } from '../../../format';
+import { position, date, share, points, runShare, verdict, versus, olderChecks } from '../../../format';
 
 export function getStaticPaths() {
   // Strip colours follow the alphabetical roster, independent of the estimates.
@@ -78,7 +78,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   </section>}
   <section class:list={['block', {first: d.state === 'not_rated' && !pairs.length}]} id="evidence">
     <h2>Match evidence</h2>
-    <p>We used {e.domestic.used} of {e.domestic.expected} regular season matches in {Astro.props.season.season}. {e.domestic.remaining && `The other ${e.domestic.remaining} hadn’t been played or confirmed by ${date(cutoff)}.`} {e.domestic.notes.map(note => note.replace(/^\d{4}-\d\d-\d\d/, date)).join(' ')}</p>
+    <p>We used {e.domestic.used} of {e.domestic.expected} regular season matches in {Astro.props.season.season}. {e.domestic.remaining && `We haven’t counted the other ${e.domestic.remaining}, because they hadn’t been played or confirmed when we made this table.`} {e.domestic.notes.map(note => note.replace(/^\d{4}-\d\d-\d\d/, date)).join(' ')}</p>
     <p>From {e.window.from} to {e.window.to}, {e.direct.matches ? <>
       {e.direct.ownClubs} {e.direct.ownClubs === 1 ? 'club' : 'clubs'} played {e.direct.matches} {e.direct.matches === 1 ? 'match' : 'matches'}{' '}
       against clubs from {e.opponents.length} other {e.opponents.length === 1 ? 'division' : 'divisions'} in the comparison pool.
@@ -89,13 +89,13 @@ const short = ['P','W','D','L','GF','GA','Adj'];
     </table>}
     {e.largest && <p>Most matches against other divisions: {e.largest.clubs.join(', ')} ({e.largest.matches} of {e.direct.matches}, {share(e.largest.share)}{e.largest.clubs.length > 1 && ' each'}).</p>}
     <p>UEFA matches against clubs outside the nine divisions: {e.outside}. <a href={`${base}/versus/#meetings`}>See how all nine divisions connect</a>.</p>
-    {isFindings && <p>These checks ask whether the matches can support a shared comparison. Passing them does not override the <a href="/checks/">failed forecast check</a> on {years[0]} to {years.at(-1)}.{d.checks.some(c => c.id === 'link-removal' && c.status === 'review') && ' The link removal check is still open. When we remove some matches, at least one shift is over its limit or too uncertain to rule that out.'}{checkedTo && ` We last ran the starting strength and link removal checks on matches up to ${date(checkedTo)}.`}</p>}
+    {isFindings && <p>These checks ask whether the matches can support a shared comparison. Passing them does not override the <a href="/checks/">failed forecast check</a> on {years[0]} to {years.at(-1)}.{d.checks.some(c => c.id === 'link-removal' && c.status === 'review') && ' The link removal check is still open. When we remove some matches, at least one shift is over its limit or too uncertain to rule that out.'}{checkedTo && ` ${olderChecks(checkedTo)}`}</p>}
     <Checks list={d.checks} />
   </section>
   <section class="block" id="final">
     <h2>{partial ? 'Table so far' : 'Final table'}</h2>
     {table.status === 'withheld' ? <p>{table.reason}</p> : <>
-        <table class="standings"><caption>{prefix}{partial ? `Results to ${date(cutoff)}` : `${label} results`} · <a href={table.source.url}>{table.source.name}</a></caption>
+        <table class="standings"><caption>{prefix}{partial ? `Results counted up to ${date(cutoff)}` : `${label} results`} · <a href={table.source.url}>{table.source.name}</a></caption>
           <thead><tr>{['Pos','Club',...stats,'Points'].map(h => <th scope="col">{h}</th>)}</tr></thead>
           <tbody>{table.rows.map(r => <tr>
             <td>{r.position}</td><th scope="row">{d.clubs.find(c => c.id === r.club)!.name}</th>

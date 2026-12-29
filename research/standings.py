@@ -9,12 +9,13 @@ from research.scores import records
 
 
 # How each league splits clubs level on points, first rule first. "Both legs" is the head-to-head record,
-# used only once every match between the clubs has been played.
+# used only once every match between the clubs has been played. The Premier League looks at head-to-head only after the
+# season, for places that decide something.
 RULES = {
-    'Premier League': ('difference', 'scored', 'between'), 'Championship': ('difference', 'scored', 'between'),
+    'Premier League': ('difference', 'scored'), 'Championship': ('difference', 'scored', 'between', 'won'),
     'La Liga': ('both legs', 'difference', 'scored'), 'Segunda': ('both legs', 'difference', 'scored'),
     'Bundesliga': ('difference', 'scored', 'both legs'), 'Serie A': ('both legs', 'difference', 'scored'),
-    'Ligue 1': ('difference', 'both legs', 'scored'), 'Primeira Liga': ('between', 'difference', 'won', 'scored'),
+    'Ligue 1': ('difference', 'both legs', 'scored', 'won'), 'Primeira Liga': ('points between', 'both legs', 'difference', 'won', 'scored'),
     'Eredivisie': ('fewer played', 'difference', 'scored', 'between'),
 }
 
@@ -45,7 +46,7 @@ def table(division, scores, deductions):
         between = records(inside)[club]
         between = [points(between), difference(between)]
         values = {'difference': [difference(record)], 'scored': [record['gf']], 'won': [record['win']],
-                  'fewer played': [-played(record)], 'between': between,
+                  'fewer played': [-played(record)], 'between': between, 'points between': between[:1],
                   'both legs': between if len(inside) == len(group) * (len(group) - 1) else [0, 0]}
         return [totals[club], *(value for rule in RULES[division] for value in values[rule])]
 

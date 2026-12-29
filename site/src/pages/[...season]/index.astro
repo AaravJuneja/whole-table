@@ -2,7 +2,7 @@
 import Layout from '../../Layout.astro';
 import { data, isExample, isFindings, seasonPaths } from '../../data';
 import type { Season } from '../../export';
-import { date, divisionChecks, groups } from '../../format';
+import { date, divisionChecks, groups, olderChecks } from '../../format';
 import Findings from '../../Findings.astro';
 import Ranges from '../../Ranges.astro';
 
@@ -29,7 +29,7 @@ const played = divisions.map(({evidence: {domestic: d}}) => Math.round(100 * (d.
 <Layout title={isFindings ? 'Provisional ranking' : 'League strength'} cover="bend" season={season}>
   <Fragment slot="intro">
     <p>How would each league fare against the same opponents? We give every club equal weight, from champions to last place.</p>
-    {isFindings ? <p><strong>{season.partial ? `This is our estimate as of ${date(season.cutoff)}, not a forecast of the final table.` : 'Every ranking here is provisional.'}</strong> {season.partial ? `It uses results since 2020/21. Each division has played ${Math.min(...played)}% to ${Math.max(...played)}% of this season’s matches. Like our other rankings, this one is provisional: the model` : 'They all use the same model. It'} <a href="/checks/">failed one forecast check</a> on matches from {years[0]} to {years.at(-1)}.</p>
+    {isFindings ? <p><strong>{season.partial ? `This is our estimate as of ${date(season.cutoff)}, not a forecast of the final table.` : 'Every ranking here is provisional.'}</strong> {season.partial ? `It uses results since 2020/21. We’ve counted ${Math.min(...played)}% to ${Math.max(...played)}% of each division’s matches this season. Like our other rankings, this one is provisional: the model` : 'They all use the same model. It'} <a href="/checks/">failed one forecast check</a> on matches from {years[0]} to {years.at(-1)}.</p>
       : <p>These estimates are still being tested, and the ranges show how uncertain they are.</p>}
     <p><a href={`${base}/versus/`}>Compare two leagues</a> or <a href={`${base}/versus/#meetings`}>see how the divisions connect</a>.</p>
   </Fragment>
@@ -37,7 +37,7 @@ const played = divisions.map(({evidence: {domestic: d}}) => Math.round(100 * (d.
     <Ranges column="Division" rows={rows} caption={order ? `${season.label} · Provisional ranking` : `${isExample ? 'Example' : 'Europe'} · ${rows.length} of ${divisions.length} divisions compared`} />
     {order && <>
       <p class="note"><strong>{tiers.length > 1 ? `The results split the table into ${['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][tiers.length - 2]} groups.` : 'The results don’t split the table into clear groups.'}</strong> {tiers.map(sentence).join(' ')}</p>
-      <p class="note">We also check each division’s place in the table. {divisionChecks(cleared, divisions.length)} A better model could move any division.</p>
+      <p class="note">We also check each division’s place in the table. {divisionChecks(cleared, divisions.length)}{season.checkedTo && ` ${olderChecks(season.checkedTo)}`} A better model could move any division.</p>
     </>}
     <p class="note">A win counts as one point, a draw as half and a loss as zero. The middle line marks 50%, an even contest. Open a division to see which others the results can separate.</p>
     <details><summary>Why can two divisions have the same rank range?</summary>

@@ -31,6 +31,21 @@ class Leagues(unittest.TestCase):
         self.assertEqual(self.read(page('|match_FCP_GVF=2–2'), seen, later)[0], {})
         self.assertEqual(self.read(page('|match_FCP_GVF=2–2'), seen, later + timedelta(hours=6))[0], {PORTO_GIL: ('2026-12-28', (2, 2), 'nominal', '')})
 
+    def test_a_score_that_leaves_and_returns_starts_again(self):
+        seen = {}
+        for hours, text in ((0, '2–1'), (1, ''), (7, '2–1')):
+            found = self.read(page(f'|match_FCP_GVF={text}'), seen, NOW + timedelta(hours=hours))[0]
+        self.assertEqual(found, {})
+        self.assertIn(PORTO_GIL, self.read(page('|match_FCP_GVF=2–1'), seen, NOW + timedelta(hours=13))[0])
+
+    def test_a_page_that_lost_many_scores_is_refused(self):
+        known = {(f'POR:{i}', 'POR:porto'): ('2026-12-01', (0, 0)) for i in range(6)}
+        with self.assertRaisesRegex(ValueError, '6 known scores are missing'):
+            self.read(page('|match_FCP_GVF=2–1'), {}, matches=known)
+
+    def test_a_match_off_the_fixture_list_is_noted(self):
+        self.assertEqual(self.read(page('|match_GVF_FCP=2–1'), {})[1], ['POR:gil v POR:porto: not on a fixture list'])
+
     def test_a_second_source_counts_at_once(self):
         self.assertIn(PORTO_GIL, self.read(page('|match_FCP_GVF=2–1'), {}, other={PORTO_GIL: (2, 1)})[0])
 
@@ -47,8 +62,10 @@ class Leagues(unittest.TestCase):
 class Cups(unittest.TestCase):
     PAIR = 'ENG:a', 'ENG:b'
 
-    def read(self, kind, name, text, division, known=None, other=None, seen=None):
-        return latest.read_cup(kind, name, text, CLUBS | {'A': 'ENG:a', 'B': 'ENG:b'}, division, known or {}, other or {}, {} if seen is None else seen, NOW)
+    def read(self, kind, name, text, division, venues=None, other=None, seen=None, grounds=None):
+        read, accepted, waiting, look = latest.read_cup(kind, name, text, CLUBS | {'A': 'ENG:a', 'B': 'ENG:b'}, division, {} if grounds is None else grounds,
+                                                        venues or {}, other or {}, {} if seen is None else seen, NOW)
+        return {pair: read[pair] for pair in accepted}, waiting, look
 
     def cup(self, heading):
         return f'== {heading} ==\n' + box(home='[[A]]').replace('[[Ajax F.C.]]', '[[B]]')
@@ -60,6 +77,12 @@ class Cups(unittest.TestCase):
         self.assertEqual((new, look), ({}, {pair: 'new ground'}))
         new, _, look = self.read('uefa', 'Champions League', text, {}, {pair: 'nominal'}, {pair: (2, 1)})
         self.assertEqual((new, look), ({pair: ('2026-12-28', (2, 1), 'nominal', 'Matchday 6')}, {}))
+
+    def test_a_ground_from_the_league_phase_is_known_in_the_knockouts(self):
+        pair, grounds = ('POR:porto', 'NED:ajax'), {}
+        self.read('uefa', 'Champions League', box(), {}, {pair: 'nominal'}, grounds=grounds)
+        new, waiting, look = self.read('uefa', 'Champions League', '== Round of 16 ==\n' + box(), {}, grounds=grounds)
+        self.assertEqual((new, waiting, look), ({}, {pair: 'too new'}, {}))
 
     def test_only_cup_matches_between_our_divisions_count(self):
         seen = {'ENG:a ENG:b': [[2, 1], (NOW - timedelta(hours=7)).isoformat()]}
@@ -79,10 +102,10 @@ class List(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         (self.home / 'rosters.csv').write_text('the clubs\n')
-        self.base = {'folder': self.home, 'fixtures': [], 'scores': [row()], 'byHand': [],
+        self.base = {'folder': self.home, 'fixtures': [], 'scores': [row()], 'byHand': [], 'deductions': {name: {} for name in latest.scores.PAGES},
                      'rosters': [{'season': '2026', 'club': club, 'division': division} for club, division in DIVISION.items()]}
         self.confirmed = {'Primeira Liga': {PORTO_GIL: ('2026-12-20', (2, 1))}}
-        self.state = {'files': {}, 'accepted': {name: {} for name in latest.scores.PAGES}, 'deductions': {}, 'list': None}
+        self.state = {'files': {}, 'accepted': {name: {} for name in latest.scores.PAGES}, 'confirmed': {}, 'list': None}
 
     def build(self):
         return latest.assemble(self.base, self.state, self.confirmed)
@@ -106,6 +129,24 @@ class List(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'no longer has'):
             self.build()
 
+    def test_so_does_one_that_was_confirmed_later(self):
+        self.confirmed['Primeira Liga'][GIL_PORTO] = '2026-12-27', (0, 0)
+        self.build()
+        del self.confirmed['Primeira Liga'][GIL_PORTO]
+        with self.assertRaisesRegex(ValueError, 'no longer has.*POR:gil'):
+            self.build()
+
+    def test_a_result_typed_by_hand_replaces_the_one_we_had(self):
+        pair = 'POR:porto', 'NED:ajax'
+        old, new = (row('Champions League', pair, day, score, 'League phase') for day, score in (('2026-12-08', (1, 0)), ('2026-12-09', (1, 1))))
+        self.base['scores'].insert(0, old)
+        typed = dict(page='Champions League, league phase', home=pair[0], away=pair[1], date='2026-12-09', score=[1, 1], venue='nominal', stage='Matchday 6')
+        self.base['byHand'] = [typed]
+        rows, corrections = self.build()
+        self.assertEqual((rows, corrections), ([new, row()], [{'before': old, 'after': new}]))
+        self.base['byHand'] = [typed | {'page': 'Champions League, knockout phase', 'date': '2026-12-15'}]  # they met again
+        self.assertEqual(len(self.build()[0]), 3)
+
     def test_impossible_matches_stop_everything(self):
         for name, match in (('Primeira Liga', {'POR:gil ENG:a': ['2026-12-27', [0, 0], 'nominal', '']}),
                             ('Primeira Liga', {' '.join(GIL_PORTO): ['2026-12-20', [0, 0], 'nominal', '']}),
@@ -116,44 +157,63 @@ class List(unittest.TestCase):
 
 
 class Publishing(unittest.TestCase):
-    def rank(self, move, last='old', **options):
-        exported = {'cutoff': '2026-12-29', 'divisions': [{'name': 'One', 'whole': {'value': .5 + move}}], 'counted': {}, 'model': {}}
-        published = {'cutoff': '2026-12-22', 'divisions': [{'name': 'One', 'whole': {'value': .5}}], 'model': {'inputManifest': last}}
-        with tempfile.TemporaryDirectory() as folder:
-            home = Path(folder)
-            (home / 'lists' / 'new').mkdir(parents=True)
-            (home / 'lists' / 'new' / 'manifest.json').write_text('{"matches": 2, "added": 1, "unconfirmed": 1}')
-            (home / 'season-2026.json').write_text(latest.json.dumps(published))
-            (home / 'fits' / 'older').mkdir(parents=True)
-            with (mock.patch.object(latest, 'HOME', home), mock.patch.object(latest.inputs, 'ROOT', home), mock.patch.object(latest.season, 'run') as run,
-                  mock.patch.object(latest.season, 'export', return_value=exported) as export):
-                run.side_effect = lambda season, output, given, only_ranking: output.mkdir()
-                try:
-                    return latest.rank('new', **{'every_check': False} | options), run, export, latest.read_json(home / 'season-2026.json')
-                finally:
-                    self.left = sorted(path.name for path in home.glob('*.json')), len(list((home / 'fits').iterdir()))
+    LIST = b'{"matches": 2}'
+    MANIFEST = latest.sha256(LIST).hexdigest()
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        (self.home / 'lists' / 'new').mkdir(parents=True)
+        (self.home / 'lists' / 'new' / 'manifest.json').write_bytes(self.LIST)
+        (self.home / 'fits' / 'older').mkdir(parents=True)
+        self.commit = latest.subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=latest.live.ROOT, capture_output=True, text=True).stdout.strip()
+
+    def table(self, value=.5, manifest='old', cutoff='2026-12-22', **counted):
+        return {'cutoff': cutoff, 'divisions': [{'name': 'One', 'whole': {'value': value}}], 'counted': counted, 'model': {'inputManifest': manifest, 'commit': self.commit}}
+
+    def rank(self, move=.01, last=None, checked=None, unconfirmed=1, **options):
+        for name, value in (('season-2026', last or self.table()), ('checked', checked)):
+            if value:
+                (self.home / f'{name}.json').write_text(latest.json.dumps(value))
+        state = {'list': 'new', 'accepted': {name: {} for name in latest.scores.PAGES} | {'Serie A': dict.fromkeys(range(unconfirmed))}}
+        with (mock.patch.object(latest, 'HOME', self.home), mock.patch.object(latest.inputs, 'ROOT', self.home), mock.patch.object(latest.season, 'run') as run,
+              mock.patch.object(latest.season, 'export', return_value=self.table(.5 + move, self.MANIFEST, '2026-12-29')) as export):
+            run.side_effect = lambda season, output, given, only_ranking: output.mkdir(exist_ok=True)
+            said = latest.rank(state, **{'every_check': False} | options)
+        return said, run, export, latest.read_json(self.home / 'season-2026.json')
+
+    def left(self):
+        return sorted(path.name for path in self.home.glob('*.json')), len(list((self.home / 'fits').iterdir()))
 
     def test_an_update_keeps_the_last_checks(self):
-        _, run, export, found = self.rank(.01)
+        _, run, export, found = self.rank()
         self.assertTrue(run.call_args.kwargs['only_ranking'])
         self.assertEqual(export.call_args.kwargs['checked'], latest.read_json(latest.PUBLISHED))
-        self.assertEqual((found['cutoff'], found['counted']), ('2026-12-29', {'unconfirmed': 1}))
-        self.assertEqual(self.left, (['season-2026.json'], 2))
+        self.assertEqual((found['cutoff'], found['counted'], self.left()), ('2026-12-29', {'unconfirmed': 1}, (['season-2026.json'], 2)))
 
     def test_a_complete_run_replaces_them_and_clears_old_fits(self):
-        _, run, export, _ = self.rank(.01, every_check=True)
+        _, run, export, _ = self.rank(every_check=True)
         self.assertEqual((run.call_args.kwargs['only_ranking'], export.call_args.kwargs['checked']), (False, None))
-        self.assertEqual(self.left, (['checked.json', 'season-2026.json'], 1))
+        self.assertEqual(self.left(), (['checked.json', 'season-2026.json'], 1))
+
+    def test_an_interrupted_complete_run_starts_again(self):
+        self.assertTrue(self.rank(last=self.table(manifest=self.MANIFEST), checked=self.table(), every_check=True)[1].called)
 
     def test_a_big_move_waits_for_a_person(self):
-        with self.assertRaisesRegex(ValueError, "moved too far.*'One': -4.0"):
-            self.rank(-.04)
-        self.assertEqual(self.rank(-.04, approved=True)[3]['cutoff'], '2026-12-29')
+        for approved in (None, 'another list'):
+            with self.assertRaisesRegex(ValueError, "moved too far to publish new.*'One': -4.0"):
+                self.rank(-.04, approved=approved)
+        self.assertEqual(self.rank(-.04, approved='new')[3]['cutoff'], '2026-12-29')
 
     def test_the_same_match_list_is_not_fitted_twice(self):
-        manifest = latest.sha256(b'{"matches": 2, "added": 1, "unconfirmed": 1}').hexdigest()
-        said, run, *_ = self.rank(.01, last=manifest)
+        said, run, *_ = self.rank(last=self.table(manifest=self.MANIFEST, unconfirmed=1))
         self.assertEqual((said, run.called), ('Nothing new', False))
+        self.assertEqual(self.rank(checked=self.table(manifest=self.MANIFEST), every_check=True)[0], 'Nothing new')
+
+    def test_a_confirmed_score_changes_the_count_without_a_fit(self):
+        _, run, _, found = self.rank(last=self.table(manifest=self.MANIFEST, leagues=5, unconfirmed=1), unconfirmed=0)
+        self.assertEqual((run.called, found['counted']), (False, {'leagues': 5}))
 
 
 if __name__ == '__main__':
