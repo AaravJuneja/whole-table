@@ -2,12 +2,14 @@
 # Additional term: see NOTICE
 
 from datetime import date, datetime, timedelta, timezone
+from io import StringIO
 from pathlib import Path
 import tempfile
 import unittest
 from unittest import mock
 
-from research import latest
+from model.inputs import Fixture
+from research import latest, ranking
 from research.test_scores import CLUBS, GIL_PORTO, NOW, PORTO_GIL, box, page
 
 
@@ -220,7 +222,9 @@ class List(unittest.TestCase):
 
 
 class Publishing(unittest.TestCase):
-    ROWS = ['a new match']
+    ROWS = [(Fixture(2026, date(2026, 12, 29), 'E0', '', 'ENG:a', 'ENG:b', 'E0', 'E0', 'nominal', 'main'), 1, None),
+            (Fixture(2026, date(2026, 12, 29), 'E0', '', 'ENG:a', 'ENG:c', 'E0', 'E0', 'nominal', 'main'), 0, .1)]
+    NEW = ranking.fingerprint(ranking.match_keys(ROWS, 2026))
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -234,19 +238,26 @@ class Publishing(unittest.TestCase):
         (list_ / 'manifest.json').write_text(latest.json.dumps({'outputs': outputs}))
         (self.home / 'comparisons').mkdir()
         (self.home / 'comparisons' / 'older.json').write_text('{}')
+        published = self.home / 'published.json'
+        self.original = self.table(manifest=ranking.INPUT, unconfirmed=1)
+        published.write_text(latest.json.dumps(self.original))
+        self.enterContext(mock.patch.object(latest, 'PUBLISHED', published))
 
     def table(self, value=.5, manifest='old', cutoff='2026-12-22', failed=False, **counted):
         return {'cutoff': cutoff, 'divisions': [{'id': 'one', 'name': 'One', 'finalTable': ['a row'], 'whole': {'value': value}, 'unresolved': failed}], 'counted': counted, 'model': {'inputManifest': manifest}}
 
-    def rank(self, move=.01, last=None, checked=None, unconfirmed=1, rows=ROWS, failed=False, **options):
+    def record(self, table, rows=ROWS):
+        return {'ranking': table, 'matches': ranking.match_keys(rows, latest.YEAR)}
+
+    def rank(self, last=None, checked=None, unconfirmed=1, rows=ROWS, original=(), failed=False, **options):
         for name, value in (('ranking-2026', self.table() if last is None else last), ('ranking-checked', checked)):
             if value:
                 (self.home / f'{name}.json').write_text(latest.json.dumps(value))
         state = {'list': 'new', 'accepted': {name: {} for name in latest.scores.PAGES} | {'Serie A': dict.fromkeys(range(unconfirmed))}}
-        document = lambda base, result, rows, *, manifest, **_: self.table(.5 + move, manifest, '2026-12-29', failed)
+        document = lambda base, result, rows, *, manifest, **_: self.table(.51, manifest, '2026-12-29', failed)
         with (mock.patch.object(latest, 'HOME', self.home), mock.patch.object(latest, 'shots_of', return_value={}),
-              mock.patch.object(latest.placing, 'read', return_value=([], {}, None, None, None)),
-              mock.patch.multiple(latest.ranking, replaced=mock.Mock(return_value=rows), fingerprint=mock.Mock(return_value='new'),
+              mock.patch.object(latest.placing, 'read', return_value=(original, {}, None, None, None)),
+              mock.patch.multiple(latest.ranking, replaced=mock.Mock(return_value=rows),
                                   compare=mock.DEFAULT, checks=mock.DEFAULT, document=mock.DEFAULT) as made):
             made['compare'].return_value = {'usual': 1}
             made['checks'].return_value = {'starting': 2}
@@ -255,7 +266,7 @@ class Publishing(unittest.TestCase):
         return said, made, latest.read_json(self.home / 'ranking-2026.json')
 
     def left(self):
-        return sorted(path.name for path in self.home.glob('*.json')), len(list((self.home / 'comparisons').iterdir()))
+        return sorted(path.name for path in self.home.glob('ranking-*.json')), len(list((self.home / 'comparisons').iterdir()))
 
     def test_an_update_keeps_the_last_checks(self):
         _, made, found = self.rank()
@@ -271,57 +282,52 @@ class Publishing(unittest.TestCase):
         self.assertEqual(self.left(), (['ranking-2026.json', 'ranking-checked.json'], 1))
 
     def test_an_interrupted_complete_run_starts_again(self):
-        self.assertTrue(self.rank(last=self.table(manifest='new'), checked=self.table(), every_check=True)[1]['checks'].called)
+        self.assertTrue(self.rank(last=self.table(manifest=self.NEW), every_check=True)[1]['checks'].called)
 
     def test_a_failed_check_is_published_and_reported(self):
-        said, _, found = self.rank(every_check=True, failed=True)
-        self.assertTrue(said.endswith('LOOK: a check failed for One'))
+        with mock.patch('sys.stdout', new_callable=StringIO) as output:
+            _, _, found = self.rank(every_check=True, failed=True)
+        self.assertEqual(output.getvalue(), 'LOOK Ranking checks failed for One\n')
         self.assertTrue(found['divisions'][0]['unresolved'])
 
-    def test_a_big_move_waits_for_a_person(self):
-        for approved in (None, 'another list'):
-            with self.assertRaisesRegex(ValueError, "moved too far to publish new.*'One': -4.0"):
-                self.rank(-.04, approved=approved)
-        self.assertEqual(self.rank(-.04, approved='new')[2]['cutoff'], '2026-12-29')
-
     def test_the_same_matches_are_not_fitted_twice(self):
-        same = self.table(manifest='new', unconfirmed=1)
+        same = self.table(manifest=self.NEW, unconfirmed=1)
         said, made, _ = self.rank(last=same)
         self.assertEqual((said, made['compare'].called), ('Nothing new', False))
-        self.assertEqual(self.rank(last=same, checked=same, every_check=True)[0], 'Nothing new')
+        self.assertEqual(self.rank(last=same, checked=self.record(same), every_check=True)[0], 'Nothing new')
 
-    def test_the_published_matches_need_no_fit(self):
-        same = self.table(manifest=latest.ranking.INPUT, unconfirmed=1)
-        with mock.patch.object(latest, 'PUBLISHED', self.home / 'published.json'):
-            latest.PUBLISHED.write_text(latest.json.dumps(same))
-            self.assertEqual(self.rank(last=same, checked=same, rows=[], every_check=True)[0], 'Nothing new')
-
-    def test_going_back_to_the_published_matches_never_refits_them(self):
-        same = self.table(manifest=latest.ranking.INPUT, unconfirmed=1)
-        with mock.patch.object(latest, 'PUBLISHED', self.home / 'published.json'):
-            latest.PUBLISHED.write_text(latest.json.dumps(same))
-            _, made, found = self.rank(last=self.table(manifest='new'), checked=self.table(manifest='new'), rows=[], every_check=True)
+    def test_going_back_to_the_published_matches_never_refits_them_even_in_a_different_order(self):
+        checked = self.record(self.table(manifest='later', failed=True))
+        _, made, found = self.rank(last=checked['ranking'], checked=checked, original=self.ROWS, rows=self.ROWS[::-1], every_check=True)
         self.assertFalse(made['compare'].called)
         self.assertFalse(made['checks'].called)
-        self.assertEqual(found, same)
+        self.assertEqual(found, self.original)
 
     def test_the_first_run_writes_the_published_ranking(self):
-        same = self.table(manifest=latest.ranking.INPUT, unconfirmed=1)
-        with mock.patch.object(latest, 'PUBLISHED', self.home / 'published.json'):
-            latest.PUBLISHED.write_text(latest.json.dumps(same))
-            _, made, found = self.rank(rows=[], last=False)
-        self.assertEqual((made['compare'].called, found), (False, same))
+        _, made, found = self.rank(rows=[], last=False)
+        self.assertEqual((made['compare'].called, found), (False, self.original))
 
     def test_a_corrected_table_is_published_without_a_fit(self):
-        last = self.table(manifest='new', unconfirmed=1)
+        last = self.table(manifest=self.NEW, unconfirmed=1)
         last['divisions'][0]['finalTable'] = ['a wrong row']
         _, made, found = self.rank(last=last)
         self.assertEqual((made['compare'].called, found['divisions'][0]['finalTable']), (False, ['a row']))
 
     def test_a_list_that_was_checked_before_is_published_again(self):
-        _, made, found = self.rank(checked=self.table(manifest='new'), every_check=True)
-        self.assertEqual((made['checks'].called, found['model']['inputManifest']), (False, 'new'))
+        _, made, found = self.rank(checked=self.record(self.table(manifest=self.NEW)), every_check=True)
+        self.assertEqual((made['compare'].called, made['checks'].called, found['model']['inputManifest']), (False, False, self.NEW))
+
+    def test_withdrawn_or_changed_matches_cannot_carry_old_checks(self):
+        checked = self.record(self.table(manifest=self.NEW, failed=True))
+        for rows in (self.ROWS[:1], [self.ROWS[0], (self.ROWS[1][0], 1, .1)]):
+            _, made, _ = self.rank(checked=checked, rows=rows)
+            self.assertEqual(made['document'].call_args.kwargs['checked'], self.original)
+
+    def test_checks_carry_forward_when_their_matches_still_agree(self):
+        checked = self.record(self.table(manifest='earlier'), self.ROWS[:1])
+        _, made, _ = self.rank(checked=checked)
+        self.assertEqual(made['document'].call_args.kwargs['checked'], checked['ranking'])
 
     def test_a_confirmed_score_changes_the_count_without_a_fit(self):
-        _, made, found = self.rank(last=self.table(manifest='new', leagues=5, unconfirmed=1), unconfirmed=0)
+        _, made, found = self.rank(last=self.table(manifest=self.NEW, leagues=5, unconfirmed=1), unconfirmed=0)
         self.assertEqual((made['compare'].called, found['counted']), (False, {'leagues': 5}))

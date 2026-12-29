@@ -34,7 +34,7 @@ const meetings = opponents.find(o => o.division === b.id);
   <Fragment slot="intro">
     <p>Choose two leagues to compare their clubs against the same opponents.</p>
     {isFindings && <p><strong>This comparison is experimental.</strong> {failed.length ? <>
-      At least one check failed for {failed.map((d, i) => <>{i > 0 && ' and '}<a href={`${base}/leagues/${d.id}/#evidence`}>{d.name}</a></>)} after we added newer results. Treat this comparison with extra care.
+      At least one of the latest checks failed for {failed.map((d, i) => <>{i > 0 && ' and '}<a href={`${base}/leagues/${d.id}/#evidence`}>{d.name}</a></>)}. Treat this comparison with extra care.
     </> : <>The model passed <a href="/checks/">our checks</a>, but that doesn’t prove the answer is right.</>}</p>}
   </Fragment>
   <nav class="picker" aria-label="Choose leagues">

@@ -10,7 +10,7 @@ import numpy as np
 
 from model.inputs import Fixture
 from model.placement import read_json, slug
-from research import live, placing, ranking
+from research import live, placing, ranking, ranking_gate
 
 
 SITE = live.ROOT / 'site'
@@ -43,17 +43,44 @@ class Matches(unittest.TestCase):
         self.assertEqual(len(new), len(self.rows) + 1)
 
     def test_only_our_matches_scores_and_shots_start_a_new_fit(self):
-        first = ranking.fingerprint(self.rows, 2026)
+        first = ranking.fingerprint(ranking.match_keys(self.rows, 2026))
         for i, changes in ((0, False), (1, True), (2, True), (3, False), (4, True)):
             for new in ((3, self.rows[i][2]), (self.rows[i][1], .5)):
                 rows = list(self.rows)
                 rows[i] = rows[i][0], *new
-                self.assertEqual(ranking.fingerprint(rows, 2026) != first, changes)
+                self.assertEqual(ranking.fingerprint(ranking.match_keys(rows, 2026)) != first, changes)
 
     def test_an_unknown_club_stops_the_update(self):
         self.list[2]['home'] = 'AUT:nobody'
         with self.assertRaises(KeyError):
             self.replaced()
+
+
+class Publication(unittest.TestCase):
+    def table(self, value, manifest='one'):
+        return {'model': {'inputManifest': manifest}, 'divisions': [{'id': 'one', 'name': 'One', 'whole': {'value': value}}]}
+
+    def test_two_local_moves_can_add_up_to_a_large_public_move(self):
+        live, first, second = (self.table(v) for v in (.5, .52, .54))
+        self.assertEqual(ranking_gate.approval(first, [live]), (None, {}))
+        self.assertEqual(ranking_gate.approval(second, [first]), (None, {}))
+        token, moves = ranking_gate.approval(second, [live, first])
+        self.assertIsNotNone(token)
+        self.assertEqual(moves, {'One': 4.0})
+        self.assertEqual(ranking_gate.approval(self.table(.53), [live]), (None, {}))
+
+    def test_a_timed_out_deployment_can_be_live(self):
+        live, pending, retry = self.table(.5), self.table(.54), self.table(.5, 'next')
+        token, moves = ranking_gate.approval(retry, [live, pending])
+        self.assertIsNotNone(token)
+        self.assertEqual(moves, {'One': -4.0})
+        self.assertEqual(ranking_gate.approval(retry, [live, pending, retry]), (token, moves))
+
+    def test_approval_is_for_the_specific_fit_and_baseline(self):
+        live, candidate = self.table(.5), self.table(.54)
+        token, _ = ranking_gate.approval(candidate, [live])
+        self.assertNotEqual(token, ranking_gate.approval(self.table(.54, 'different shots'), [live])[0])
+        self.assertNotEqual(token, ranking_gate.approval(candidate, [self.table(.49)])[0])
 
 
 class Checks(unittest.TestCase):

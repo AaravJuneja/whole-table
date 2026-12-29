@@ -56,11 +56,16 @@ def replaced(rows, year, matches, shots):
     return [r for r in rows if r[0].season < year] + sorted(old + found, key=lambda r: (r[0].day, r[0].competition, r[0].home, r[0].away))
 
 
-def fingerprint(rows, year):
-    """The checksum of the matches that can start a new fit, with their scores and shots."""
-    ours = [[f.day.isoformat(), f.competition, f.home, f.away, f.venue, margin, shot] for f, margin, shot in rows
-            if f.season == year and f.competition in NAMES.keys() | CUPS]
-    return sha256(json.dumps([INPUT, ours], ensure_ascii=False).encode()).hexdigest()
+def match_keys(rows, year):
+    """Order-independent fingerprints of the model rows that the after-match update can change."""
+    return sorted(sha256(json.dumps([f.day.isoformat(), f.competition, f.stage, f.home, f.away, f.home_division,
+                                     f.away_division, f.venue, f.phase, margin, 0.0 if shot == 0 else shot],
+                                    ensure_ascii=False).encode()).hexdigest()
+                  for f, margin, shot in rows if f.season == year and f.competition in NAMES.keys() | CUPS)
+
+
+def fingerprint(keys):
+    return sha256(json.dumps([INPUT, keys]).encode()).hexdigest()
 
 
 def ledger(rows):

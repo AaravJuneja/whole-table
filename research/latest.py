@@ -41,7 +41,6 @@ PAGES = ({name: ('league', name, title.format(SEASON)) for name, title in scores
          | {name: ('cup', name, f'{SEASON} {name}') for name in CUPS})
 DIVISIONS = dict(zip(live.NINE, ('Premier League', 'Championship', 'La Liga', 'Segunda', 'Bundesliga', 'Serie A', 'Ligue 1', 'Primeira Liga', 'Eredivisie'), strict=True))
 FIELDS = 'season', 'date', 'competition', 'stage', 'home', 'away', 'home_div', 'away_div', 'venue', 'phase', 'result', 'home_goals', 'away_goals'
-JUMP = .03  # an update that moves any league further than this waits for a person
 
 
 def read_json(path, missing=None):
@@ -311,8 +310,8 @@ def shots_of(state):
     return found
 
 
-def rank(state, *, every_check, approved=None):
-    """Fit the current match list and publish the ranking. Without the checks, the ones from the last complete run stay, with their date.
+def rank(state, *, every_check):
+    """Prepare a ranking for the publisher. Keep dated checks only if their matches still agree with the current list.
 
     Changed code alone starts no new fit. The next changed match does."""
     name, unconfirmed = state['list'], sum(len(state['accepted'][league]) for league in scores.PAGES)
@@ -321,11 +320,15 @@ def rank(state, *, every_check, approved=None):
     tables = read_json(folder / 'tables.json')
     first, tiers, _, cover, _ = placing.read(ranking.INPUT, YEAR)
     rows = ranking.replaced(first, YEAR, inputs.read_csv(folder / 'scores.csv'), shots_of(state))
-    manifest = ranking.INPUT if rows == first else ranking.fingerprint(rows, YEAR)
+    keys = ranking.match_keys(rows, YEAR)
+    manifest = ranking.INPUT if keys == ranking.match_keys(first, YEAR) else ranking.fingerprint(keys)
     output = HOME / 'ranking-2026.json'
     published = read_json(PUBLISHED)
     last = read_json(output) or published
-    checked = read_json(HOME / 'ranking-checked.json') or published
+    checked_file = HOME / 'ranking-checked.json'
+    record = read_json(checked_file, {})
+    # A score, venue or shot correction can invalidate a check even when its last match date hasn't changed.
+    checked = record['ranking'] if 'matches' in record and Counter(record['matches']) <= Counter(keys) else published
     reusable = next((table for table in (published, checked) if table['model']['inputManifest'] == manifest), None)
     every_check = every_check and reusable is None
     if reusable or (not every_check and last['model']['inputManifest'] == manifest):
@@ -345,20 +348,18 @@ def rank(state, *, every_check, approved=None):
         found = ranking.document(published, result, rows, manifest=manifest, commit=commit, computed=result['computed'],
                                   tables=tables, checked=None if every_check else checked)
     found['counted'] = {key: value for key, value in found['counted'].items() if key != 'unconfirmed'} | ({'unconfirmed': unconfirmed} if unconfirmed else {})
+    failed = [row['name'] for row in found['divisions'] if row['unresolved']]
+    if failed:
+        print(f'LOOK Ranking checks failed for {", ".join(failed)}')
     if not every_check and found == last and output.exists():
         return 'Nothing new'
-    moves = {new['name']: new['whole']['value'] - old['whole']['value'] for new, old in zip(found['divisions'], last['divisions'], strict=True)}
-    if max(map(abs, moves.values())) > JUMP and approved != name:
-        raise ValueError(f'A league moved too far to publish {name} without a look: { {league: round(100 * move, 1) for league, move in moves.items()} }')
     placement.json_file(output, found)
     if every_check:
-        placement.json_file(HOME / 'ranking-checked.json', found)
+        placement.json_file(checked_file, {'ranking': found, 'matches': keys})
         for old in saved.parent.iterdir():
             if old != saved:
                 old.unlink()
-    failed = [row['name'] for row in found['divisions'] if row['unresolved']]
-    return (f'Ranked matches up to {found["cutoff"]}, {unconfirmed} scores not confirmed yet' + (', every check run' if every_check else '')
-            + (f'. LOOK: a check failed for {", ".join(failed)}' if failed else ''))
+    return (f'Ranked matches up to {found["cutoff"]}, {unconfirmed} scores not confirmed yet' + (', every check run' if every_check else ''))
 
 
 def load_base():
@@ -373,7 +374,7 @@ def load_base():
             'typed': bool(typed), 'byHand': typed.get('matches', []), 'deductions': deductions | typed.get('deductions', {})}
 
 
-def update(approved=None):
+def update():
     base = load_base()
     state = read_json(HOME / 'state.json', {'files': {}, 'lists': (None, []), 'seen': {}, 'accepted': {}, 'confirmed': {}, 'list': None})
     matches, notes, look = collect(state, base, datetime.now(timezone.utc))
@@ -381,18 +382,17 @@ def update(approved=None):
     state['list'] = save_list(base, rows, state, corrections)
     placement.write_atomically(HOME / 'state.json', live.text(state))
     print(*notes, *(f'LOOK {line}' for line in look), sep='\n')
-    return (rank(state, every_check=False, approved=approved) if state['list'] else 'Nothing new') + (f'. {len(look)} to look at' if look else '')
+    return (rank(state, every_check=False) if state['list'] else 'Nothing new') + (f'. {len(look)} to look at' if look else '')
 
 
-def checks(approved=None):
+def checks():
     state = read_json(HOME / 'state.json')
-    return rank(state, every_check=True, approved=approved) if state and state['list'] else 'Nothing new'
+    return rank(state, every_check=True) if state and state['list'] else 'Nothing new'
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('step', choices=('update', 'checks'))
-    parser.add_argument('--approve', metavar='LIST', help='Publish this match list even if a league moved unusually far')
     args = parser.parse_args()
     HOME.mkdir(parents=True, exist_ok=True)
     with (HOME / 'lock').open('w') as lock:
@@ -401,7 +401,7 @@ def main():
         except BlockingIOError:
             print('Another update is still running')
             return
-        print({'update': update, 'checks': checks}[args.step](args.approve))
+        print({'update': update, 'checks': checks}[args.step]())
 
 
 if __name__ == '__main__':
