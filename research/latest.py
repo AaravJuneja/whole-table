@@ -312,10 +312,13 @@ def shots_of(state):
 
 
 def rank(state, *, every_check, approved=None):
-    """Fit the current match list and publish the ranking. Without the checks, the ones from the last complete run stay, with their date."""
+    """Fit the current match list and publish the ranking. Without the checks, the ones from the last complete run stay, with their date.
+
+    Changed code alone starts no new fit. The next changed match does."""
     name, unconfirmed = state['list'], sum(len(state['accepted'][league]) for league in scores.PAGES)
     folder = HOME / 'lists' / name
     inputs.verify_manifest(folder, inputs.digest(folder / 'manifest.json'), 'outputs', ('scores.csv', 'tables.json'))
+    tables = read_json(folder / 'tables.json')
     first, tiers, _, cover, _ = placing.read(ranking.INPUT, YEAR)
     rows = ranking.replaced(first, YEAR, inputs.read_csv(folder / 'scores.csv'), shots_of(state))
     manifest = ranking.INPUT if rows == first else ranking.fingerprint(rows, YEAR)
@@ -323,9 +326,10 @@ def rank(state, *, every_check, approved=None):
     commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=live.ROOT, check=True, capture_output=True, text=True).stdout.strip()
     every_check = every_check and checked['model']['inputManifest'] != manifest
     if not every_check and last['model']['inputManifest'] == manifest:
-        if last['counted'].get('unconfirmed', 0) == unconfirmed:
+        # Football-Data.co.uk may have confirmed a score, and a corrected score or deduction can change a table without changing the fit.
+        found = last | {'divisions': [row | {'finalTable': tables[row['id']]} for row in last['divisions']]}
+        if last['counted'].get('unconfirmed', 0) == unconfirmed and found == last and (HOME / 'ranking-2026.json').exists():
             return 'Nothing new'
-        found = last  # Football-Data.co.uk confirmed a score, or it was dropped before it counted
     else:
         saved = HOME / 'comparisons' / f'{manifest[:12]}-{commit[:12]}.json'  # a saved comparison only counts for the code that made it
         result = read_json(saved)
@@ -336,7 +340,7 @@ def rank(state, *, every_check, approved=None):
         if every_check:
             result |= placing.plain(ranking.checks(rows, tiers, YEAR, result))
         found = ranking.document(read_json(PUBLISHED), result, rows, manifest=manifest, commit=commit, computed=result['computed'],
-                                 tables=read_json(folder / 'tables.json'), checked=None if every_check else checked)
+                                 tables=tables, checked=None if every_check else checked)
         moves = {new['name']: new['whole']['value'] - old['whole']['value'] for new, old in zip(found['divisions'], last['divisions'], strict=True)}
         if max(map(abs, moves.values())) > JUMP and approved != name:
             raise ValueError(f'A league moved too far to publish {name} without a look: { {league: round(100 * move, 1) for league, move in moves.items()} }')

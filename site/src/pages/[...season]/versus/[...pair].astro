@@ -27,12 +27,13 @@ const rows = [a,b].flatMap(d => {
   return estimate ? [{name:d.name, note:`${d.clubs.length} clubs`, estimate}] : [];
 });
 const {window, opponents} = a.evidence;
+const failed = [a, b].filter(d => order?.some(o => o.id === d.id && o.unresolved));
 const meetings = opponents.find(o => o.division === b.id);
 ---
 <Layout cover="orbit" title="Compare leagues" pageTitle={`${a.name} versus ${b.name}`} season={season}>
   <Fragment slot="intro">
     <p>Choose two leagues to compare their clubs against the same opponents.</p>
-    {isFindings && <p><strong>This comparison is experimental.</strong> The model passed <a href="/checks/">our checks</a>, but that doesn’t prove the answer is right.</p>}
+    {isFindings && <p><strong>This comparison is experimental.</strong> {failed.length ? <>Since we added newer results, at least one of <a href={`${base}/leagues/${failed[0]!.id}/#evidence`}>{failed[0]!.name}’s checks</a>{failed[1] && <> and one of <a href={`${base}/leagues/${failed[1].id}/#evidence`}>{failed[1].name}’s</a></>} has failed, so treat this with extra care.</> : <>The model passed <a href="/checks/">our checks</a>, but that doesn’t prove the answer is right.</>}</p>}
   </Fragment>
   <nav class="picker" aria-label="Choose leagues">
     {[a,b].map((side, i) => {
@@ -54,7 +55,7 @@ const meetings = opponents.find(o => o.division === b.id);
       <p>Estimated gap ({a.name} minus {b.name}): <strong>{points(pair.gap.value)}</strong>. The 90% range is <em>{points(pair.gap.low)} to {points(pair.gap.high)}</em>.</p>
       <details><summary>What does the gap measure?</summary>
         <p>It’s the difference in expected points share, in percentage points (pp). Each club counts equally. A win earns one point and a draw earns half.</p>
-        <p>The model gives us {season.model.draws.toLocaleString('en-GB')} possible sets of league strengths, which we call runs. We measure the gap in each one.{order && ' Half of them assume that clubs from one country can all do much better or worse in Europe than at home. We show the wider range and the lower share of the two halves, so the shares don’t have to add up to 100%.'}</p>
+        <p>The model gives us {season.model.draws.toLocaleString('en-GB')} possible sets of league strengths, which we call runs. We measure the gap in each one.{order && ' Both halves of them allow for all clubs from one country doing better or worse in Europe than at home, and one half allows for a bit more. We show the wider range and the lower share of the two, so the shares don’t have to add up to 100%.'}</p>
       </details>
     </>}
   </section>

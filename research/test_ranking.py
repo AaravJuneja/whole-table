@@ -80,7 +80,13 @@ class Checks(unittest.TestCase):
 
     def test_a_check_names_the_clubs_it_removed(self):
         value = ranking.division_checks(self.result(move=-20.), 'SP2', {'ESP:girona': 'Girona'})[2]['values'][0]
-        self.assertEqual((value['label'], value['value']), ('Largest shift, without Girona', '−20.0 Elo, 2.0 times the expected size'))
+        self.assertEqual((value['label'], value['value']), ('Shift closest to the limit, without Girona', '−20.0 Elo, 2.0 times the expected size'))
+
+    def test_the_page_shows_the_removal_nearest_its_limit(self):
+        result = self.result(move=100., more=100.**2)
+        result['removed']['cut:club:e0'] = ([30.] * 9, [(30 / 3.) ** 2] * 9)
+        found = ranking.division_checks(result, 'SP2', {'ESP:girona': 'Girona'})[2]
+        self.assertEqual((found['status'], found['values'][0]['value']), ('pass', '+30.0 Elo, 3.0 times the expected size'))
 
 
 class Files(unittest.TestCase):

@@ -4,7 +4,7 @@ This is the full record of our plans, tests and results, roughly in date order. 
 
 | Test | Result |
 | --- | --- |
-| [First model: release check](#result-the-release-check-failed-26-december-2026) | Failed. The rule said to publish no ranking, but we [show it as provisional](#provisional-ranking-27-december-2026) |
+| [First model: release check](#result-the-release-check-failed-26-december-2026) | Failed. The rule said to publish no ranking, but we [showed it as provisional](#provisional-ranking-27-december-2026) until 30 December |
 | [Newer model: league forecasts made once in July](#july-confirmation-result-of-27-december-2026) | Failed |
 | [Newer model: league forecasts updated weekly](#result-passed-28-december-2026) | Passed |
 | [Newer model: UEFA matches](#sealed-test-result-29-december-2026) | Passed |

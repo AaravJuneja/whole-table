@@ -5,7 +5,6 @@ import Recheck from '../Recheck.astro';
 import Thirds from '../Thirds.astro';
 import { data, isExample, isFindings, seasons } from '../data';
 import { crossDivision } from '../export';
-import { date } from '../format';
 const {accuracy: {seasons: years, scores, limits, calibration}} = data;
 const cross = scores.find(s => s.group === crossDivision);
 const worst = Math.max(...calibration.flatMap(r => r.kind === 'third' && 'standardized' in r ? [Math.abs(r.standardized)] : []));
@@ -41,7 +40,7 @@ const inventedLabels = ['Seasons', 'Ranges that held the answer', 'Wrong calls o
   <Fragment slot="intro">
     {isFindings ? <>
       <p>Can we trust the ranking? We write down each limit first, run the test, then publish what happened.</p>
-      <p>The model behind our rankings passed every check it had to pass. <a href="#first">Our first model didn’t</a>, so we replaced it.</p>
+      <p>On matches up to 28 December 2026, the model behind our rankings passed our checks, one of them on the second try. <a href="#first">Our first model didn’t</a>, so we replaced it.</p>
     </> : <>
       <p>How well could the model predict matches using only earlier results?</p>
       <p>We tested three seasons, from {years[0]} to {years.at(-1)}, against Elo ratings and the usual frequencies of wins, draws and losses.</p>
@@ -50,7 +49,7 @@ const inventedLabels = ['Seasons', 'Ranges that held the answer', 'Wrong calls o
   {isFindings ? <>
   <section class="block first">
     <h2>Can it forecast European matches?</h2>
-    <p>These matches are how leagues from different countries meet. We locked forecasts for seven seasons of them, 2012/13 to 2018/19, then scored them once. Each forecast used only earlier results.</p>
+    <p>These matches are how leagues from different countries meet. We locked forecasts for seven seasons of them, 2012/13 to 2018/19, then scored them once. Each forecast used only earlier results. Elo has two versions, one tuned on every match and one on matches with our clubs, and each group uses its own.</p>
     <table class="forecasts"><caption>Mean log loss, lower is better</caption>
       <thead><tr><th scope="col">Group</th>{scoreLabels.map(label => <th scope="col">{label}</th>)}</tr></thead>
       <tbody>{sealed.map(([group, matches, ...values]) => <tr>
@@ -83,7 +82,7 @@ const inventedLabels = ['Seasons', 'Ranges that held the answer', 'Wrong calls o
         {passed(id).map((v, i) => <td><span class="mobile" aria-hidden="true">{seasons[i]!.label}</span>{v}</td>)}
       </tr>)}</tbody>
     </table>
-    <p>Each league’s page has its own figures. We also repeated all three rankings with a slower, more exact calculation. No league’s share moved by more than 0.3 points. <a href={`${record}#the-three-real-seasons-result-of-29-december-2026`}>Read the full result</a>.</p>
+    <p>Each league’s page has its own figures. We also repeated all three rankings, on matches up to 28 December 2026, with a slower, more exact calculation. No league’s share moved by more than 0.3 points. <a href={`${record}#the-three-real-seasons-result-of-29-december-2026`}>Read the full result</a>.</p>
   </section>
   <section class="block">
     <h2>What’s left to test?</h2>
@@ -95,7 +94,7 @@ const inventedLabels = ['Seasons', 'Ranges that held the answer', 'Wrong calls o
     <p>We tested it on matches from {years[0]} to {years.at(-1)}. Each July it forecast the season ahead using only earlier results. It beat Elo and simple base rates on {cross!.matches} matches between divisions. But inside the leagues, clubs in the top third did better than it expected and clubs in the middle did worse.</p>
     <Thirds />
     <p class="note">A win counts as one point, a draw as half and a loss as zero. The largest gap was {worst.toFixed(2)} standard deviations from the forecast, and our limit was {limits.third!.toFixed(2)}.</p>
-    <p>Our rule said one failure meant no ranking. We published its tables anyway, marked provisional, until the new model replaced them on {date(seasons[1]!.computedOn)}. The check still counts as failed. <a href={`${record}#result-the-release-check-failed-26-december-2026`}>Read the full record</a>.</p>
+    <p>Our rule said one failure meant no ranking. We published its tables anyway, marked provisional, until the new model replaced them on 30 December 2026. The check still counts as failed. <a href={`${record}#result-the-release-check-failed-26-december-2026`}>Read the full record</a>.</p>
     <details><summary>Every figure from the first model</summary><Forecasts /></details>
   </section>
   </> : <Forecasts />}

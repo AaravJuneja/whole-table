@@ -107,22 +107,21 @@ def division_checks(result, code, labels):
     """One division's checks in the form the site shows. `labels` names the clubs."""
     i = placing.OURS.index(code)
     shift = max(abs(v) for key, v in result['starting'].items() if key.split('|')[0] == code)
-    moves = []
+    moves, over = [], lambda m: min(m[0] / SMALL, m[1] / RATIO)  # above 1 is over the limit
     for key, (move, more) in result['removed'].items():
         cut = result['ledger']['cuts'][key]
         clubs, div = cut.get('tied_clubs', []), cut['label'].removesuffix(' most linked clubs')
         label = 'domestic cups' if key == 'all-cups' else f'the {div}' if not clubs else (
             ' and '.join(labels[known(club)] for club in clubs) if len(clubs) < 3 else f'the {len(clubs)} most-linked clubs in {called(div)}')
         moves.append((abs(move[i]), abs(move[i]) / max(more[i], 1e-9)**.5, move[i], label))
-    failed = [m for m in moves if m[0] > SMALL and m[1] > RATIO]
-    size, ratio, move, label = max(failed or moves)
+    size, ratio, move, label = closest = max(moves, key=over)
     expected = f'{ratio:.1f} times the expected size' if ratio < 100 else 'no expected size'
     found = [
         check('starting-strength', 'Starting strength', 'We move the league’s strength at the start of the first season by 200 Elo points, up and then down.',
               shift <= START, ('Largest shift in its final strength', f'{shift:.1f} Elo', f'{START} Elo')),
         links(result, code),
         check('link-removal', 'Link removal', 'We take out one piece of evidence at a time: each league’s most-linked clubs, each UEFA competition and all domestic cups.',
-              not failed, (f'{"Largest shift over the limit" if failed else "Largest shift"}, without {label}',
+              over(closest) <= 1, (f'Shift closest to the limit, without {label}' if over(closest) <= 1 else f'Shift furthest over the limit, without {label}',
                            f'{"−" if move < 0 else "+"}{size:.1f} Elo, {expected}', f'{SMALL} Elo or {RATIO} times the expected size, whichever is larger')),
     ]
     if code in placing.PAIRS:

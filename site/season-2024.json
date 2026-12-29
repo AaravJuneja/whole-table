@@ -158,7 +158,7 @@
           "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Largest shift, without Borussia Dortmund",
+              "label": "Shift closest to the limit, without Borussia Dortmund",
               "value": "\u221216.4 Elo, 1.8 times the expected size",
               "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
@@ -630,8 +630,8 @@
           "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Largest shift, without domestic cups",
-              "value": "\u22128.5 Elo, 0.7 times the expected size",
+              "label": "Shift closest to the limit, without the Conference League",
+              "value": "\u22128.0 Elo, 1.4 times the expected size",
               "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
           ]
@@ -1133,7 +1133,7 @@
           "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Largest shift, without the Champions League",
+              "label": "Shift closest to the limit, without the Champions League",
               "value": "+22.7 Elo, 1.4 times the expected size",
               "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
@@ -1582,7 +1582,7 @@
           "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Largest shift, without the Conference League",
+              "label": "Shift closest to the limit, without the Conference League",
               "value": "+14.1 Elo, 2.2 times the expected size",
               "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
@@ -2050,8 +2050,8 @@
           "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Largest shift, without the Champions League",
-              "value": "\u221216.0 Elo, 0.8 times the expected size",
+              "label": "Shift closest to the limit, without Paris Saint-Germain",
+              "value": "\u221212.9 Elo, 1.2 times the expected size",
               "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
           ]
@@ -2502,7 +2502,7 @@
           "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Largest shift, without Manchester City",
+              "label": "Shift closest to the limit, without Manchester City",
               "value": "+12.3 Elo, 1.8 times the expected size",
               "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
@@ -2970,7 +2970,7 @@
           "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Largest shift, without the Europa League",
+              "label": "Shift closest to the limit, without the Europa League",
               "value": "+33.0 Elo, 2.0 times the expected size",
               "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
@@ -3428,7 +3428,7 @@
           "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Largest shift, without Real Madrid",
+              "label": "Shift closest to the limit, without Real Madrid",
               "value": "\u221214.2 Elo, 1.9 times the expected size",
               "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
@@ -3915,8 +3915,8 @@
           "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
           "values": [
             {
-              "label": "Largest shift, without the Europa League",
-              "value": "\u221213.4 Elo, 1.0 times the expected size",
+              "label": "Shift closest to the limit, without Ajax and PSV",
+              "value": "\u22126.2 Elo, 1.6 times the expected size",
               "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
             }
           ]

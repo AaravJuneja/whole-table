@@ -283,9 +283,9 @@ function validateOrder(data: {divisions: Place[]; pairs: Export['pairs']}, divis
     validatePair(p);
     requireValid(p.status !== 'withheld', `${p.a}/${p.b}: missing comparison`);
     const [a, b] = [p.a, p.b].map(name => data.divisions.find(d => d.id === name)!);
-    // Ranges are the widest and shares the lowest of two sets of runs. These rules hold for any runs. A league ahead more often can still have the lower average.
+    // Ranges are the widest and shares the lowest of two sets of runs. These rules hold for any runs, with .9499 for a range end that falls between two runs. A league ahead more often can still have the lower average.
     const {value, low, high} = p.gap, {whole: x} = a!, {whole: y} = b!;
-    requireValid(Math.abs(value - (x.value - y.value)) < 1e-9 && (p.aAhead >= .95 || low <= 0) && (p.bAhead >= .95 || high >= 0) && (p.status !== 'a_stronger' || low >= 0) && (p.status !== 'b_stronger' || high <= 0), `${p.a}/${p.b}: the gap contradicts the estimates`);
+    requireValid(Math.abs(value - (x.value - y.value)) < 1e-9 && (p.aAhead >= .9499 || low <= 0) && (p.bAhead >= .9499 || high >= 0) && (p.status !== 'a_stronger' || low >= 0) && (p.status !== 'b_stronger' || high <= 0), `${p.a}/${p.b}: the gap contradicts the estimates`);
     if (p.status === 'not_separated') continue;
     const [ahead, behind] = p.status === 'a_stronger' ? [a, b] : [b, a];
     requireValid(ahead!.rank.best <= behind!.rank.worst,
