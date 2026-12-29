@@ -21,6 +21,7 @@ from datetime import date, timedelta
 import fcntl
 from hashlib import sha256
 import json
+from os import environ
 import sys
 
 import numpy as np
@@ -28,12 +29,15 @@ from scipy import sparse
 from scipy.special import expit, log_expit
 
 from model.inputs import CROSS_TIER, Fixture
-from model.placement import cut_ledger
 from .europe import Europe
 from .fast_forecasts import Ordering, factorized_conditional
 from .fresh import ROOT, published, write
 from .known import ELO, compare, figures, invent, members, own, places, roster_figures, verdict
 from .worlds import CLOSE, EFFECT, LEVEL, OURS, commit, held, ratio, token, versions
+
+threads = environ.get('OPENBLAS_NUM_THREADS', '')
+from model.placement import cut_ledger  # asks for three threads, for the older model's fits
+environ['OPENBLAS_NUM_THREADS'] = threads
 
 
 INPUT = ROOT / '.pilot-local' / 'placing' / 'matches.json'
