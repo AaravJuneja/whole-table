@@ -154,14 +154,14 @@ def try_cholmod(held, scenario, number, seed):
         return dict(cholmod_error=reason)
 
 
-def world(held, scenario, number, seed, *, fast, points=known.MEMBERS):
+def world(held, scenario, number, seed, *, fast):
     rows, tiers, real, curvature, cover, centers = held
     rng, fitting = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, scenario, number]).spawn(2))
     x = real + np.linalg.cholesky(cover) @ rng.standard_normal(len(real))
     spreads, change = trouble(scenario, rows, rng)
     results, share, means = known.invent(rows, OURS, tiers, x, spreads, rng, change, centers, LEVEL)
-    one, strength, fitted, learned = known.figures(results, OURS, tiers, fitting, start=real, curvature=curvature, cover=cover, fast=fast, points=points)
-    two, larger_strength, _ = known.compare(results, OURS, tiers, fitted, fitting, spreads=learned, effect=EFFECT / known.ELO, cover=cover, fast=fast, points=points)
+    one, strength, fitted, learned = known.figures(results, OURS, tiers, fitting, start=real, curvature=curvature, cover=cover, fast=fast)
+    two, larger_strength, _ = known.compare(results, OURS, tiers, fitted, fitting, spreads=learned, effect=EFFECT / known.ELO, cover=cover, fast=fast)
     if not all(np.isfinite(v).all() for v in (one, two, strength, larger_strength)):
         raise ArithmeticError('Non-finite world draws')
     strength = strength - strength.mean(1, keepdims=True)

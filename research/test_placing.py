@@ -91,7 +91,8 @@ class PlacingTests(unittest.TestCase):
         cover = .01 * np.eye(12)
         found, taken = placing.exact(self.rows, OURS, TIERS, self.x, cover, {}, np.random.default_rng(4), points=40, draws=50)
         self.assertEqual(found.shape, (40, 50, 3))
-        self.assertGreater(taken, .7)
+        self.assertEqual(taken.shape, (40,))
+        self.assertGreater(taken.mean(), .8)
         usual = compare(self.rows, OURS, TIERS, self.x, np.random.default_rng(5), spreads={}, cover=cover, draws=4000, fast=True)[0]
         np.testing.assert_allclose(found.mean((0, 1)), usual.mean(0), atol=.015)
         np.testing.assert_allclose(found.std((0, 1)), usual.std(0), rtol=.15)
@@ -125,7 +126,7 @@ class PlacingTests(unittest.TestCase):
         cuts = {f'cut:club:{d}': dict(label=f'{d} most linked clubs', direct_after_cut={o: dict(matches=3) for o in OURS}) for d in OURS}
         return dict(ledger=dict(divisions={d: {} for d in OURS}, cuts=cuts), removed=dict(cut=(np.zeros(n), np.ones(n))),
                     differences=dict(share=np.zeros(n), ends=np.zeros(n), places=np.zeros(n), claims=np.zeros(n, bool)),
-                    second_tiers=dict(A2=dict(matches=4, z=2.24)), starting={(d, s): 25. * s for d in OURS for s in (1, -1)}) | changes
+                    second_tiers=dict(A2=dict(matches=4, z=2.24)), accepted=np.ones((2, 400)), starting={(d, s): 25. * s for d in OURS for s in (1, -1)}) | changes
 
     def test_each_limit_stops_only_its_division(self):
         broken = lambda key, value: dict(share=np.zeros(3), ends=np.zeros(3), places=np.zeros(3), claims=np.zeros(3, bool)) | {key: np.array(value)}
@@ -176,35 +177,52 @@ class PlacingTests(unittest.TestCase):
         self.assertAlmostEqual(found['forecast'], mean, delta=.003)
         self.assertAlmostEqual(found['variance'], away + draw / 4 - mean**2, delta=.003)
 
-    def test_a_run_uses_both_effects_in_order(self):
+    def fake_run(self, **changes):
+        """A run whose comparison and exact draws are given."""
         rng = np.random.default_rng(1)
-        one, two = (rng.normal(m, .01, (640, 3)) for m in ([.6, .5, .4], [.4, .5, .6]))
+        one, two = (rng.normal(m, .01, (64, 10, 3)) for m in ([.6, .5, .4], [.4, .5, .6]))
         seen = []
+
         def exact(*args, effect):
             seen.append(effect)
-            return (one if effect is None else two).reshape(64, 10, 3), 1.
-        with (mock.patch.object(placing, 'OURS', OURS), mock.patch.object(placing, 'PAIRS', {'A2': 'A1'}), mock.patch.object(placing, 'exact', exact),
-              mock.patch.object(placing, 'figures', return_value=(one, None, self.x, {})) as figures, mock.patch.object(placing, 'compare', return_value=(two,)) as compare):
-            found = placing.run(self.rows, TIERS, np.eye(12), 7, 2003)
+            return (one if effect is None else two), np.ones(64)
+
+        given = dict(OURS=OURS, PAIRS={'A2': 'A1'}, DRAWS=640, exact=exact, figures=mock.Mock(return_value=(one.reshape(-1, 3), None, self.x, {})),
+                     compare=mock.Mock(return_value=(two.reshape(-1, 3),))) | changes
+        with contextlib.ExitStack() as stack:
+            for name, value in given.items():
+                stack.enter_context(mock.patch.object(placing, name, value))
+            return placing.run(self.rows, TIERS, np.eye(12), 7, 2003), given, seen, one
+
+    def test_a_run_uses_both_effects_in_order(self):
+        found, given, seen, one = self.fake_run()
         self.assertIsNone(seen[0])
         self.assertAlmostEqual(seen[1] * ELO, 50)
-        self.assertAlmostEqual(compare.call_args.kwargs['effect'] * ELO, 50)
-        self.assertEqual({c.call_args.kwargs[k] for c in (figures, compare) for k in ('points', 'draws')}, {64, 20000})
+        self.assertAlmostEqual(given['compare'].call_args.kwargs['effect'] * ELO, 50)
+        self.assertEqual({given[c].call_args.kwargs[k] for c in ('figures', 'compare') for k in ('points', 'draws')}, {64, 640})
+        self.assertEqual(placing.DRAWS, 19968)
+        np.testing.assert_array_equal(given['figures'].call_args.kwargs['start'], np.zeros(12))
         for side in ('usual', 'exact'):
-            np.testing.assert_allclose(found[side]['share'], 100 * one.mean(0))
+            np.testing.assert_allclose(found[side]['share'], 100 * one.mean((0, 1)))
             np.testing.assert_array_equal(found[side]['places'], [[1, 2, 1], [3, 2, 3]])
-        self.assertFalse(found['checks_passed'] and not all(all(v.values()) for v in found['limits'].values()))
+        self.assertEqual(found['checks_passed'], all(all(v.values()) for v in found['limits'].values()))
 
     def test_one_failing_division_stops_the_season(self):
         row = dict(start=True)
-        with (mock.patch.object(placing, 'OURS', OURS), mock.patch.object(placing, 'PAIRS', {}), mock.patch.object(placing, 'exact', return_value=(np.random.default_rng(1).random((8, 5, 3)), 1.)),
-              mock.patch.object(placing, 'figures', return_value=(np.random.default_rng(1).random((40, 3)), None, self.x, {})), mock.patch.object(placing, 'compare', return_value=(np.random.default_rng(1).random((40, 3)),)),
-              mock.patch.object(placing, 'limits', return_value={'A1': row, 'A2': row, 'B1': dict(start=False)})):
-            self.assertFalse(placing.run(self.rows, TIERS, np.eye(12), 7, 2003)['checks_passed'])
+        self.assertFalse(self.fake_run(limits=lambda _: {'A1': row, 'A2': row, 'B1': dict(start=False)})[0]['checks_passed'])
+        self.assertTrue(self.fake_run(limits=lambda _: {'A1': row, 'A2': row, 'B1': row})[0]['checks_passed'])
+
+    def test_luck_comes_from_whole_pairs_of_settings(self):
+        rng = np.random.default_rng(5)
+        level = rng.normal(0, .02, (20, 1, 3))
+        opposite = np.concatenate([level, -level]) + .5
+        self.assertLess(placing.precision([opposite + np.zeros((40, 5, 3))] * 2, rng)['share'].max(), 1e-9)
+        shared = np.concatenate([level, level]) + .5 + np.zeros((40, 5, 3))
+        np.testing.assert_allclose(placing.precision([shared] * 2, rng, 2000)['share'], 100 * level.std((0, 1)) / 20**.5, rtol=.1)
 
     def test_a_window_is_five_seasons_ending_with_the_one_ranked(self):
         body = json.dumps(dict(matches=[[y, f'{y}-09-01', 'E0', '', 'ENG:a', 'ENG:b', 'E0', 'E0', 'nominal', 'main', 1, None] for y in range(2019, 2027)],
-                               tiers={}, settings=[], curvature=[], cover=[], centers={})).encode()
+                               tiers={}, settings=[], cover=[], centers={})).encode()
         with tempfile.NamedTemporaryFile() as file, mock.patch.object(placing, 'INPUT', Path(file.name)):
             Path(file.name).write_bytes(body)
             rows = placing.read(sha256(body).hexdigest(), 2025)[0]
@@ -215,7 +233,7 @@ class PlacingTests(unittest.TestCase):
             with mock.patch('sys.argv', ['placing', *words]), contextlib.redirect_stdout(io.StringIO()):
                 placing.main()
         with (tempfile.TemporaryDirectory() as home, mock.patch.object(placing, 'HOME', Path(home)), mock.patch.object(placing, 'INPUT', Path(__file__)),
-              mock.patch.object(placing, 'commit', return_value='abc'), mock.patch.object(placing, 'versions', return_value={}), mock.patch.object(placing, 'read', return_value=(None,) * 6),
+              mock.patch.object(placing, 'commit', return_value='abc'), mock.patch.object(placing, 'versions', return_value={}), mock.patch.object(placing, 'read', return_value=(None,) * 5),
               mock.patch.object(placing, 'published', side_effect=ValueError('Publish')) as published,
               mock.patch.object(placing, 'run', return_value=dict(season=2024, limits={}, checks_passed=True)) as run):
             command('plan', '7')
@@ -229,23 +247,62 @@ class PlacingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'already'):
                 command('run', '7', '2024')
             run.assert_called_once()
+            with self.assertRaisesRegex(ValueError, 'invented seasons'):
+                command('run', '7', '2025')
+            run.assert_called_once()
+            run.side_effect = ArithmeticError('Bad fit')
+            with mock.patch.object(placing, 'tried', return_value=dict(passed=True)):
+                command('run', '7', '2025')
+                with self.assertRaisesRegex(ValueError, 'already'):
+                    command('run', '7', '2025')
+            saved, = Path(home).glob('*/2025.json')
+            self.assertEqual({k: v for k, v in json.loads(saved.read_text()).items() if k != 'made'}, dict(error='Bad fit', checks_passed=False))
 
     def test_places_count_from_the_strongest(self):
         draws = np.random.default_rng(9).normal([.6, .5, .4], .001, (100, 3))
         np.testing.assert_array_equal(placing.summary(draws, draws)['places'], [[1, 2, 3], [1, 2, 3]])
 
-    def test_a_sampler_that_never_moves_stops(self):
-        with mock.patch.object(placing.np, 'pi', 1e6), self.assertRaisesRegex(ArithmeticError, 'never moved'):
-            placing.sample(self.net, self.x, sparse.identity(len(self.net.index), format='csr'), np.random.default_rng(3), 1, warmup=0)
+    def test_a_stuck_sampler_fails(self):
+        with mock.patch.object(placing, 'OURS', OURS):
+            few, many = np.ones((2, 400)), np.ones((2, 400))
+            few[0, :8], many[0, :9] = 0, 0
+            for accepted, passed in ((few, True), (many, False), (np.full((2, 400), .79), False)):
+                self.assertEqual({row['sampler'] for row in placing.limits(self.result(accepted=accepted)).values()}, {passed})
 
-    def test_an_invented_season_hides_every_real_result(self):
+    def test_an_invented_season_hides_every_real_result_and_runs_the_real_comparison(self):
         seen = []
-        with mock.patch.object(placing, 'world', lambda held, *args, **options: seen.append((held[0], args, options)) or {}):
-            placing.attempt(self.rows, TIERS, *(None,) * 4, 7, 2003, 5)
-        (blank, args, options), = seen
-        self.assertEqual(({g for _, g, _ in blank}, {s for *_, s in blank}), ({0}, {None, 0.}))
-        self.assertEqual([f for f, *_ in blank], [f for f, *_ in self.rows])
-        self.assertEqual((args, options), ((1, 5, 2010), dict(fast=True, points=64)))
+        flat = np.random.default_rng(1).random((64, 10, 3))
+
+        def invent(rows, *args):
+            seen.append(rows)
+            return ['invented'], np.full(3, .5), np.zeros(3)
+
+        with (mock.patch.object(placing, 'invent', invent), mock.patch.object(placing, 'comparison', return_value=([flat, flat], None, None)) as comparison):
+            found = placing.attempt(self.rows, TIERS, np.zeros(12), np.eye(12), None, 7, 2003, 5)
+        self.assertEqual(({g for _, g, _ in seen[0]}, {s for *_, s in seen[0]}), ({0}, {None, 0.}))
+        self.assertEqual([f for f, *_ in seen[0]], [f for f, *_ in self.rows])
+        self.assertEqual(comparison.call_args.args[0], ['invented'])
+        self.assertEqual(found.keys(), {'share', 'means', 'range', 'gap', 'ahead'})
+
+    def invented(self, wrong=0, uncovered=0, lost=0):
+        """Three divisions in 60 seasons, the first two close together and the second truly better."""
+        share, found = np.array([.5, .51, .7]), []
+        for n in range(placing.TRIES):
+            gap = share[:, None] - share
+            ahead = np.zeros((3, 3))
+            ahead[0, 1] = .955 if n < wrong else 0
+            ends = [share - .1, share + .1] if n >= uncovered else [share + .1, share + .2]
+            found.append(dict(share=share, means=[0, 10, 200], range=ends, gap=[gap - .1, gap + .1], ahead=ahead) if n >= lost else dict(error='Bad fit'))
+        return found
+
+    def test_the_invented_seasons_can_pass_and_fail(self):
+        with mock.patch.object(placing, 'OURS', OURS):
+            cases = ((dict(), True), (dict(wrong=1), True), (dict(wrong=2), False), (dict(uncovered=4), True), (dict(uncovered=6), False), (dict(lost=1), False))
+            for change, passed in cases:
+                with self.subTest(change=change):
+                    self.assertEqual(placing.tried(self.invented(**change))['passed'], passed)
+            self.assertFalse(placing.tried(self.invented()[1:])['passed'])
+            self.assertEqual(placing.tried(self.invented(wrong=2))['wrong'], 2)
 
 
 if __name__ == '__main__':

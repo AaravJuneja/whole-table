@@ -9,15 +9,14 @@
   python -m research.placing run <seed> <season>
 
 `plan` saves the plan and prints its hash, binding the code, input, solver versions and seed. `try` runs the comparison on
-invented results for that season's schedule, and `tried` judges them. `run` refuses until EXPERIMENTS.md holds the plan's hash,
-then fits the real season's comparison and its checks and saves them once.
+invented results for a later season's schedule, and `tried` judges them. `run` refuses until EXPERIMENTS.md holds the plan's hash
+and those have passed, then fits the real season's comparison and its checks once and saves whatever comes of it.
 
 The input holds every match from 2020/21 with its capped margin and shot ratio, and the starting settings with their uncertainty.
 A strength here is a division's average club minus the average of the other divisions, in Elo points.
 """
 
 from collections import defaultdict
-from contextlib import contextmanager
 from datetime import date, timedelta
 import fcntl
 from hashlib import sha256
@@ -33,8 +32,8 @@ from model.placement import cut_ledger
 from .europe import Europe
 from .fast_forecasts import Ordering, factorized_conditional
 from .fresh import ROOT, published, write
-from .known import ELO, compare, figures, members, own, places, roster_figures, verdict
-from .worlds import EFFECT, OURS, commit, held, judge, token, versions, world
+from .known import ELO, compare, figures, invent, members, own, places, roster_figures, verdict
+from .worlds import CLOSE, EFFECT, LEVEL, OURS, commit, held, ratio, token, versions
 
 
 INPUT = ROOT / '.pilot-local' / 'placing' / 'matches.json'
@@ -42,8 +41,10 @@ HOME = ROOT / '.pilot-local' / 'placing'
 PAIRS = {'E1': 'E0', 'SP2': 'SP1'}  # second tiers and their top flights
 YEARS = 5
 SEASONS = 2024, 2025, 2026
+LATER = 2025, 2026  # their schedules differ from the simulations'
 POINTS = 64
-TRIES = 40  # invented worlds for each season's schedule
+DRAWS = POINTS * 312  # at each UEFA effect
+TRIES = 60  # invented seasons for each later schedule, the fewest that can show wrong claims are below 5%
 SHIFT = 200  # Elo points
 CLAIM = .955
 
@@ -102,7 +103,7 @@ def sample(net, x, design, rng, draws, warmup=10, steps=3, start=None, ordering=
     """Draws of `design` times the states from the model's exact distribution at one setting, and the share of accepted moves.
 
     Hamiltonian Monte Carlo around the normal approximation: it follows the normal part exactly and corrects for the rest.
-    A path is a quarter turn, so where the approximation is good one accepted move already forgets the start."""
+    A path is a quarter turn, so where the approximation is good one accepted move nearly forgets the start."""
     ordering = ordering or Ordering()
     center, _, _, factor = factorized_conditional(net, x, start, ordering=ordering)
     u, v, w, left, right, q, target, *_ = ordering.forms(net).evaluate(x)
@@ -123,7 +124,7 @@ def sample(net, x, design, rng, draws, warmup=10, steps=3, start=None, ordering=
         slope = q.T @ error - u.T @ expit(-a) - v.T @ expit(-b) - w.T @ (1 / np.expm1(c))
         return value, chol.solve(slope[chol.get_perm()], system='L') - e
 
-    e, found, moved, taken = np.zeros(len(center)), [], False, 0
+    e, found, taken = np.zeros(len(center)), [], 0
     now, slope = rest(e)
     angle = np.pi / 2 / steps
     turn, back = np.cos(angle), np.sin(angle)
@@ -139,11 +140,8 @@ def sample(net, x, design, rng, draws, warmup=10, steps=3, start=None, ordering=
             p = p - angle / 2 * force
         if force is not None and np.log(rng.random()) < energy - value - .5 * (y @ y + p @ p):
             e, now, slope = y, value, force
-            moved = True
             taken += n >= warmup
         if n >= warmup:
-            if not moved:
-                raise ArithmeticError('The sampler never moved')
             found.append(design @ unwhiten(e))
     return np.array(found), taken / draws, center
 
@@ -151,7 +149,7 @@ def sample(net, x, design, rng, draws, warmup=10, steps=3, start=None, ordering=
 def exact(rows, ours, tiers, x, cover, spreads, rng, points=400, draws=10, effect=None):
     """The comparison without the normal approximation: `points` settings instead of eight, and exact draws at each one.
 
-    Returns draws of the shares by setting, and the average share of accepted moves. Setting i and i + points / 2 are opposites."""
+    Returns draws of the shares by setting, and the share of moves accepted at each. Setting i and i + points / 2 are opposites."""
     year = max(f.season for f, *_ in rows)
     net = Europe(rows, [], members(rows), year, tiers, spreads, effect=effect)
     design, sizes = places(net, ours)
@@ -163,7 +161,7 @@ def exact(rows, ours, tiers, x, cover, spreads, rng, points=400, draws=10, effec
         start = center if start is None else start
         found.append(roster_figures(drawn[:, :-2], drawn[:, -2], drawn[:, -1], sizes))
         accepted.append(taken)
-    return np.array(found), float(np.mean(accepted))
+    return np.array(found), np.array(accepted)
 
 
 def second_tiers(rows, pairs, tiers, x, spreads, rng, draws=4000):
@@ -217,12 +215,18 @@ def differences(usual, exact):
 
 
 def precision(samples, rng, repeats=200):
-    """The simulation error of the exact figures, from drawing whole pairs of opposite settings again."""
-    half, found = len(samples[0]) // 2, []
+    """The simulation error of what draws would publish, from drawing whole pairs of opposite settings again.
+
+    Each UEFA effect has its own draws, by setting and in the order of `exact`."""
+    found = []
     for _ in range(repeats):
-        picked = rng.integers(half, size=half)
-        found.append(summary(*(s[np.concatenate([picked, picked + half])].reshape(-1, s.shape[-1]) for s in samples)))
-    return {k: np.std([f[k] for f in found], 0).max(axis) for k, axis in (('share', None), ('range', None), ('gap', None))}
+        again = []
+        for s in samples:
+            half = len(s) // 2
+            picked = rng.integers(half, size=half)
+            again.append(s[np.concatenate([picked, picked + half])].reshape(-1, s.shape[-1]))
+        found.append(summary(*again))
+    return {k: np.std([f[k] for f in found], 0) for k in found[0]}
 
 
 def limits(result):
@@ -236,6 +240,7 @@ def limits(result):
         found[division] = dict(start=max(abs(v) for (d, _), v in result['starting'].items() if d == division) <= 25,
                                direct=alone > 0,
                                evidence=not any(size > 15 and ratio > 3.25**2 for size, ratio in moves),
+                               sampler=float(np.mean(result['accepted'])) >= .8 and float((np.array(result['accepted']) < .3).mean()) <= .01,
                                cups=tier is None or bool(tier['matches'] and abs(tier['z']) <= 2.24),
                                share=apart['share'][i] <= .75, ends=apart['ends'][i] <= 1.5, places=apart['places'][i] <= 1, claims=not apart['claims'][i])
     return {d: {k: bool(v) for k, v in row.items()} for d, row in found.items()}
@@ -248,23 +253,38 @@ def read(expected, year):
     given = json.loads(body)
     rows = [(Fixture(season, date.fromisoformat(day), *rest), margin, shot) for season, day, *rest, margin, shot in given['matches']
             if year - YEARS < season <= year]
-    return rows, defaultdict(lambda: 1, given['tiers']), *(np.array(given[k]) for k in ('settings', 'curvature', 'cover')), {tuple(k.split('|')): v for k, v in given['centers'].items()}
+    return rows, defaultdict(lambda: 1, given['tiers']), *(np.array(given[k]) for k in ('settings', 'cover')), {tuple(k.split('|')): v for k, v in given['centers'].items()}
+
+
+def comparison(rows, tiers, cover, rng):
+    """The comparison to publish: draws of the shares by setting at both UEFA effects, the settings and the spreads.
+
+    The search for the settings starts from the prior's centre."""
+    first, second = rng.spawn(2)
+    options = dict(draws=DRAWS, points=POINTS, cover=cover, fast=True)
+    one, _, x, spreads = figures(rows, OURS, tiers, first, start=np.zeros(len(cover)), **options)
+    two = compare(rows, OURS, tiers, x, second, spreads=spreads, effect=EFFECT / ELO, **options)[0]
+    if not (np.isfinite(one).all() and np.isfinite(two).all()):
+        raise ArithmeticError('Non-finite draws')
+    return [s.reshape(POINTS, -1, len(OURS)) for s in (one, two)], x, spreads
+
+
+def flat(samples):
+    return [s.reshape(-1, s.shape[-1]) for s in samples]
 
 
 def run(rows, tiers, cover, seed, year):
-    """One season's comparison and all its checks. The search for the settings starts from the prior's centre."""
-    fitting, large, sampling, cups = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, year]).spawn(4))
-    effect, more = EFFECT / ELO, dict(draws=20000, points=POINTS, cover=cover, fast=True)
-    one, _, x, spreads = figures(rows, OURS, tiers, fitting, start=np.zeros(len(cover)), **more)
-    two = compare(rows, OURS, tiers, x, large, spreads=spreads, effect=effect, **more)[0]
+    """One season's comparison and all its checks."""
+    fitting, sampling, cups, errors = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, year]).spawn(4))
+    found, x, spreads = comparison(rows, tiers, cover, fitting)
     membership = members(rows)
     build = lambda kept: Shifted(kept, [], membership, year, tiers, spreads)
     full = estimate(build(rows), OURS, x)
     ledger, cut = removed(build, rows, OURS, x, full)
-    exactly = [exact(rows, OURS, tiers, x, cover, spreads, sampling, effect=e) for e in (None, effect)]
-    usual, true = summary(one, two), summary(*(e.reshape(-1, len(OURS)) for e, _ in exactly))
+    exactly, accepted = zip(*(exact(rows, OURS, tiers, x, cover, spreads, sampling, effect=e) for e in (None, EFFECT / ELO)))
+    usual, true = summary(*flat(found)), summary(*flat(exactly))
     result = dict(season=year, settings=x, spreads=spreads, strength=full, usual=usual, exact=true, differences=differences(usual, true),
-                  error=precision([e for e, _ in exactly], sampling), accepted=[a for _, a in exactly],
+                  luck=dict(usual=precision(found, errors), exact=precision(exactly, errors)), accepted=accepted,
                   starting=starting(build, rows, OURS, x, full), ledger=ledger, removed=cut,
                   second_tiers=second_tiers(rows, PAIRS, tiers, x, spreads, cups))
     result['limits'] = limits(result)
@@ -281,28 +301,52 @@ def plain(value):
     return value.tolist() if isinstance(value, (np.ndarray, np.generic)) else value
 
 
-def attempt(rows, tiers, real, curvature, cover, centers, seed, year, number):
-    """One known-answer world on this season's schedule, with as many settings as the real fit."""
+def attempt(rows, tiers, real, cover, centers, seed, year, number):
+    """The comparison on invented results for this season's schedule, with everything the limits in `tried` need."""
+    truth, fitting = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, year, number]).spawn(2))
+    x = real + np.linalg.cholesky(cover) @ truth.standard_normal(len(real))
     blank = [(f, 0, None if shot is None else 0.) for f, _, shot in rows]
-    try:
-        return world((blank, tiers, real, curvature, cover, centers), 1, number, seed + year, fast=True, points=POINTS)
-    except (ArithmeticError, np.linalg.LinAlgError) as error:
-        return dict(error=str(error))
+    results, share, means = invent(blank, OURS, tiers, x, {}, truth, None, centers, LEVEL)
+    found = verdict(*flat(comparison(results, tiers, cover, fitting)[0]))
+    return dict(share=share, means=means, range=found['share'], gap=found['gap'], ahead=found['ahead'])
 
 
-@contextmanager
-def once(path):
-    """Hold a file that doesn't exist yet, so nothing runs twice."""
+def tried(found):
+    """The published limits for the invented seasons of one schedule."""
+    lost = [f['error'] for f in found if 'error' in f]
+    good = [{k: np.array(v) for k, v in f.items()} for f in found if 'error' not in f]
+    if len(found) != TRIES or not good:
+        return dict(seasons=len(found), lost=lost, passed=False)
+    gaps = [f['share'][:, None] - f['share'] for f in good]
+    inside = np.array([(f['range'][0] <= f['share']) & (f['share'] <= f['range'][1]) for f in good])
+    pairs = np.array([(f['gap'][0] <= g) & (g <= f['gap'][1]) for f, g in zip(good, gaps)])
+    each = np.concatenate([inside.mean(1), np.zeros(len(lost))])
+    near = [abs(f['means'][:, None] - f['means']) < CLOSE for f in good]
+    wrong = [((f['ahead'] >= CLAIM) & (g <= 0) & n).sum() for f, g, n in zip(good, gaps, near)]
+    rate, top = ratio(wrong, [(n.sum() - len(n)) / 2 for n in near])
+    bound = each.mean() - 1.645 * each.std(ddof=1) / len(each)**.5
+    return dict(seasons=len(found), lost=lost, coverage=each.mean(), coverage_bound=bound, divisions=dict(zip(OURS, inside.mean(0))),
+                lowest_pair=pairs.mean(0).min(), wrong=int(sum(wrong)), wrong_rate=rate, wrong_bound=top,
+                passed=bool(bound >= .85 and top <= .05 and not lost))
+
+
+def save(path, made, work):
+    """Do the work once, whatever comes of it. A numerical error is saved as the result."""
     with path.with_suffix('.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if path.exists():
             raise ValueError(f'{path.stem} has already run')
-        yield
+        try:
+            result = plain(work())
+        except (ArithmeticError, np.linalg.LinAlgError) as error:
+            result = dict(error=str(error), checks_passed=False)
+        write(path, result | dict(made=made))
+        return result
 
 
 def main():
     step, seed, *rest = sys.argv[1:]
-    made = dict(commit=commit(), input=sha256(INPUT.read_bytes()).hexdigest(), seed=int(seed), worlds=[TRIES], versions=versions())
+    made = dict(commit=commit(), input=sha256(INPUT.read_bytes()).hexdigest(), seed=int(seed), versions=versions())
     folder = HOME / token(made)[:12]
     if step == 'plan':
         with held(folder):
@@ -313,21 +357,20 @@ def main():
     year = int(rest[0])
     if year not in SEASONS:
         raise ValueError('Not a season in the rule')
-    rows, tiers, real, curvature, cover, centers = read(made['input'], year)
+    rows, tiers, real, cover, centers = read(made['input'], year)
+    tries = lambda: tried([json.loads(p.read_text()) for n in range(TRIES) if (p := folder / f'{year}-{n}.json').exists()])
     if step == 'try':
         for number in range(*map(int, rest[1:])):
-            with once(folder / f'{year}-{number}.json'):
-                write(folder / f'{year}-{number}.json', dict(scenario=1, world=number, made=made) | attempt(rows, tiers, real, curvature, cover, centers, made['seed'], year, number))
+            save(folder / f'{year}-{number}.json', made, lambda: attempt(rows, tiers, real, cover, centers, made['seed'], year, number))
             print(year, number, flush=True)
     elif step == 'tried':
-        found = {f'1-{n}.json': path.read_bytes() for n in range(TRIES) if (path := folder / f'{year}-{n}.json').exists()}
-        print(json.dumps(judge(found, made, 1), indent=1, default=float))
+        print(json.dumps(plain(tries()), indent=1))
     elif step == 'run':
         published(token(made))
-        with once(folder / f'{year}.json'):
-            result = plain(run(rows, tiers, cover, made['seed'], year)) | dict(made=made)
-            write(folder / f'{year}.json', result)
-        print(json.dumps({k: result[k] for k in ('season', 'limits', 'checks_passed')}, indent=1))
+        if year in LATER and not tries()['passed']:
+            raise ValueError('The invented seasons on this schedule have not passed')
+        result = save(folder / f'{year}.json', made, lambda: run(rows, tiers, cover, made['seed'], year))
+        print(json.dumps({k: v for k, v in result.items() if k in ('limits', 'checks_passed', 'error')}, indent=1))
     else:
         raise ValueError('Expected plan, try, tried or run')
 
