@@ -145,11 +145,11 @@ class List(unittest.TestCase):
         lists = {'a': head + b'P1,02/01/2027,18:00,Porto,Gil Vicente', 'b': head + b'P1,30/01/2027,18:00,Porto,Gil Vicente', 'c': head}
         for name, text in lists.items():
             (self.home / f'{name}.csv').write_bytes(text)
-        batches = [{'made': '2026-12-29T13:00Z', 'sources': {'fixtures': 'b'}}]
-        self.state['lists'] = 'tag', [[NOW.isoformat(), 'a']]
+        batches = [{'made': '2026-12-28T13:00Z', 'sources': {'fixtures': 'b'}}]
+        self.state['lists'] = 'tag', [['2026-12-28T12:00:00+00:00', 'a']]
         with (mock.patch.object(latest.live, 'STORE', self.home), mock.patch.object(latest.live, 'load_batches', return_value=(batches, None)),
               mock.patch.object(latest.live, 'download', return_value=(lists['c'], 'new', '')), mock.patch.object(latest.live, 'keep', return_value='c')):
-            found = latest.fixture_lists(self.state, NOW + timedelta(hours=2))
+            found = latest.fixture_lists(self.state)
         self.assertEqual([[match['date'] for match in listed] for listed in found], [['2027-01-02'], ['2027-01-30'], []])
         self.assertEqual(self.state['lists'][0], 'new')
 
@@ -184,6 +184,28 @@ class List(unittest.TestCase):
         self.assertEqual((rows, corrections), ([new, row()], [{'before': old, 'after': new}]))
         self.base['byHand'] = [typed | {'page': 'Champions League, knockout phase', 'date': '2026-12-15'}]  # they met again
         self.assertEqual(len(self.build()[0]), 3)
+
+    def collect(self, text):
+        """One run with nothing but the page of the EFL Cup."""
+        page, patches = 'EFL Cup', dict(pages={} if text is None else {'EFL Cup': text}, confirmed={}, fixture_lists=[])
+        with mock.patch.object(latest, 'PAGES', {page: latest.PAGES[page]}), mock.patch.object(latest.subprocess, 'run'):
+            with mock.patch.multiple(latest, **{name: mock.Mock(return_value=value) for name, value in patches.items()}):
+                look = latest.collect(self.state, self.base, NOW)[2]
+        return self.state['accepted'][page], self.state['seen'][page], look
+
+    def test_a_page_that_breaks_or_vanishes_keeps_what_it_gave(self):
+        clubs = {'A': 'ENG:a', 'B': 'ENG:b'}
+        text = '== Quarter-finals ==\n' + box(home='[[A]]').replace('[[Ajax F.C.]]', '[[B]]')
+        since = [[2, 1], (NOW - timedelta(hours=7)).isoformat()]
+        self.state['seen'] = {'EFL Cup': {'ENG:a ENG:b': since}}
+        with mock.patch.object(latest.scores, 'names', return_value=clubs):
+            accepted = self.collect(text)[0]
+            self.assertEqual(list(accepted), ['ENG:a ENG:b'])
+            self.assertEqual(self.collect(None), (accepted, {'ENG:a ENG:b': since}, ["EFL Cup: ValueError('The page is gone')"]))
+            self.state['seen']['EFL Cup']['ENG:c ENG:d'] = since  # a score still waiting has to start again
+            _, seen, look = self.collect(None)
+            self.assertEqual((list(seen), len(look)), (['ENG:a ENG:b'], 1))
+            self.assertEqual(self.collect(text)[0], accepted)
 
     def test_impossible_matches_stop_everything(self):
         for name, match in (('Primeira Liga', {'POR:gil ENG:a': ['2026-12-27', [0, 0], 'nominal', '']}),

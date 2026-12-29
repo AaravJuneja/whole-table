@@ -153,14 +153,16 @@ def collect(state, base, now):
     ours = {name: club for name, club in names.items() if club in division}
     texts, matches = pages(), confirmed(state)
     subprocess.run(['git', 'fetch', '-q', 'origin', 'live-results'], cwd=live.ROOT, check=True, timeout=120)
-    times = scores.kickoffs(fixture_lists(state, now), scores.names('footballData'))
+    times = scores.kickoffs(fixture_lists(state), scores.names('footballData'))
     grounds, notes, look = {}, [], []
     for page in PAGES:  # league phases come before knockout rounds, so their grounds are known by then
-        if page not in texts:
-            continue
         kind, name, _ = PAGES[page]
         seen, kept = state['seen'].setdefault(page, {}), state['accepted'].setdefault(page, {})
+        if page not in texts and not kept:
+            continue
         try:
+            if page not in texts:
+                raise ValueError('The page is gone')
             if kind == 'league':
                 here = {pair: time for pair, time in times.items() if division[pair[0]] == name}
                 other = scores.read_second(second(scores.SECOND[name]), scores.names('openLigaDB')) if name in scores.SECOND else {}
@@ -184,7 +186,8 @@ def collect(state, base, now):
                 look += [f'{page}: {" v ".join(pair)}: {reason}' for pair, reason in odd.items() if pair not in settled]
         except (ValueError, KeyError) as error:  # one broken page mustn't hold up the others, and its last matches stay
             look.append(f'{page}: {error!r}')
-            seen.clear()  # we can't tell whether a waiting score stood unchanged
+            for pair in seen.keys() - kept.keys():  # we can't tell whether a waiting score stood unchanged
+                del seen[pair]
             continue
         state['accepted'][page] = {' '.join(pair): list(match) for pair, match in new.items()}
     for name, rows in matches.items():
@@ -192,7 +195,7 @@ def collect(state, base, now):
     return matches, notes, look
 
 
-def fixture_lists(state, now):
+def fixture_lists(state):
     """Football-Data.co.uk's fixture lists, oldest first: those behind our forecasts and every one we've seen here."""
     with (live.STORE / 'running').open('a') as gate:
         fcntl.flock(gate, fcntl.LOCK_SH)  # wait for live.py to finish writing
@@ -200,7 +203,7 @@ def fixture_lists(state, now):
     tag, kept = state['lists']
     body, tag, _ = live.download('fixtures.csv', tag)
     if body is not None:
-        kept = [*kept, [now.isoformat(), live.keep(body)]]
+        kept = [*kept, [datetime.now(timezone.utc).isoformat(), live.keep(body)]]  # after reading the batches, so it's newer than all of them
     state['lists'] = tag, kept
     every = [(live.moment_of(batch['made']), batch['sources']['fixtures']) for batch in batches]
     every += [(datetime.fromisoformat(time), name) for time, name in kept]
