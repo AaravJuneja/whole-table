@@ -43,6 +43,9 @@ class ClubTests(unittest.TestCase):
 
     def test_every_club_and_pair_under_the_site_names(self):
         self.assertEqual((self.found['season'], self.found['asOf'], [league['id'] for league in self.found['leagues']]), ('2026/27', '2026-10-15', list(LEAGUES.values())))
+        late = [r for r in self.current if r[0][1] != 'N1' or r[0][0] < '2026-10']
+        found = export(self.history, late, 2026, self.rosters, self.settings, date(2026, 12, 29))
+        self.assertEqual((found['asOf'], found['leagues'][-1]['asOf']), ('2026-10-15', '2026-09-15'))
         for league in self.found['leagues']:
             ids = [club['id'] for club in league['clubs']]
             self.assertEqual(ids, sorted(ids))
@@ -120,6 +123,8 @@ class ClubTests(unittest.TestCase):
         self.assertTrue(points[0, 0] > points[1, 0] > points[2, 0])
         np.testing.assert_allclose(points[0, 0] + points[2, 0], 1)
         np.testing.assert_array_equal(places(points), [[1, 1, 1], [1, 2, 3]])
+        spread = np.array([[.5] * 100, [.4] * 10 + [.6] * 90, [.4] * 90 + [.6] * 10])
+        np.testing.assert_array_equal(places(spread)[:, 0], [1, 3])
         np.testing.assert_allclose(ranges(np.arange(1, 101)[None] / 100), [[.0595], [.9505]])
         np.testing.assert_array_equal(ahead(points), [[0, .5, .5], [0, 0, .5], [0, 0, 0]])
         self.assertEqual(square(np.arange(6.), 3), [[None, 0, 1], [2, None, 3], [4, 5, None]])
