@@ -48,6 +48,9 @@ THREADS = ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'FLEXIBLAS_NUM_THREADS')
 
 
 def versions():
+    """Everything outside this repository that can change a number. It refuses more than one thread."""
+    if any(environ.get(name) != '1' for name in THREADS):
+        raise ValueError(f'Set all of {", ".join(THREADS)} to 1 before starting Python')
     from sksparse import cholmod
     from threadpoolctl import threadpool_info
 
@@ -56,6 +59,8 @@ def versions():
     blas = {Path(lib['filepath']).name: dict(version=lib['version'], threads=lib['num_threads'], backend=lib.get('current_backend'),
                                             architecture=lib.get('architecture'), threading=lib.get('threading_layer'))
             for lib in threadpool_info() if lib['user_api'] == 'blas'}
+    if many := [name for name, lib in blas.items() if lib['threads'] != 1]:
+        raise ValueError(f'More than one thread in {many}')
     # FlexiBLAS can load backends that do not expose a version query.
     for line in Path('/proc/self/maps').read_text().splitlines():
         library = Path(line.split(maxsplit=5)[-1])
@@ -98,7 +103,7 @@ def saved_plan(seed, planned, pilot):
                 continue
         found.append((path.parent, made))
     if len(found) != 1:
-        raise ValueError('Expected one saved pilot plan' if pilot else 'Save a plan and publish its digest in EXPERIMENTS.md first')
+        raise ValueError('Expected one saved pilot plan. Move the older folder away' if pilot else 'Save a plan and publish its digest in EXPERIMENTS.md first')
     return found[0]
 
 
@@ -142,22 +147,14 @@ def trouble(scenario, rows, rng):
 
 def try_cholmod(held, scenario, number, seed):
     try:
-        return _world(held, scenario, number, seed, fast=True)
+        return world(held, scenario, number, seed, fast=True)
     except (ArithmeticError, np.linalg.LinAlgError) as error:
         reason = f'{type(error).__name__}: {error}'
         print(scenario, number, f'CHOLMOD failed: {reason}; retrying with SciPy', file=sys.stderr, flush=True)
         return dict(cholmod_error=reason)
 
 
-def world(held, scenario, number, seed, *, fast=True):
-    args = held, scenario, number, seed
-    found = try_cholmod(*args) if fast else {}
-    if not fast or 'cholmod_error' in found:
-        found |= _world(*args, fast=False)
-    return found
-
-
-def _world(held, scenario, number, seed, *, fast):
+def world(held, scenario, number, seed, *, fast):
     rows, tiers, real, curvature, cover, centers = held
     rng, fitting = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, scenario, number]).spawn(2))
     x = real + np.linalg.cholesky(cover) @ rng.standard_normal(len(real))
@@ -195,8 +192,6 @@ def save(folder, path, row):
 
 
 def run(folder, made, scenario, first, last):
-    if any(environ.get(name) != '1' for name in THREADS):
-        raise ValueError(f'Set all of {", ".join(THREADS)} to 1 before starting Python')
     if made['versions'] != versions():
         raise ValueError('Solver versions changed since planning this run')
     given = read(made['input'])
@@ -216,7 +211,7 @@ def run(folder, made, scenario, first, last):
             row |= try_cholmod(*args)
             if 'cholmod_error' in row:
                 try:
-                    row |= _world(*args, fast=False)
+                    row |= world(*args, fast=False)
                 except (ArithmeticError, np.linalg.LinAlgError, RuntimeError, ValueError) as error:
                     row.update(solver='scipy', error=str(error))
             save(folder, path, row)
@@ -303,9 +298,9 @@ def main():
         print(json.dumps(made), digest)
         return
     folder, made = saved_plan(seed, planned, pilot)
+    if commit() != made['commit']:
+        raise ValueError('The commit changed since planning this run')
     if step == 'run':
-        if commit() != made['commit']:
-            raise ValueError('The commit changed since planning this run')
         run(folder, made, *map(int, rest))
     else:
         found = collect(folder, made) if pilot else close(folder, made, missing)

@@ -119,6 +119,7 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(found['lost'], 2)
         self.assertEqual(found['limits'], dict(coverage=True, floor=True, claims=True, failures=False))
         self.assertAlmostEqual(found['coverage'], .98)
+        self.assertAlmostEqual(found['coverage_bound'], .98 - 1.645 * np.std([1] * 98 + [0] * 2, ddof=1) / 10)
         self.assertAlmostEqual(found['lowest_pair'], .98)
         self.assertEqual(found['wrong_bound'], 3 / 98)
         self.save(99)
@@ -214,7 +215,7 @@ class WorldTests(unittest.TestCase):
         with (mock.patch.object(worlds.known, 'invent', return_value=([(None, 0, None)], np.zeros(9), np.zeros(9))),
               mock.patch.object(worlds.known, 'figures', return_value=(fitted, fitted, x, {'E0': .5})) as figures,
               mock.patch.object(worlds.known, 'compare', return_value=(larger, larger, {})) as compare, mock.patch.object(worlds.known, 'verdict', side_effect=verdict) as both):
-            found = worlds.world(held, 1, 0, 7)
+            found = worlds.world(held, 1, 0, 7, fast=True)
         self.assertEqual([len(call.args) for call in both.call_args_list], [2, 1])
         self.assertIs(both.call_args_list[0].args[0], fitted)
         self.assertIs(both.call_args_list[0].args[1], larger)
@@ -232,7 +233,7 @@ class WorldTests(unittest.TestCase):
               mock.patch.object(worlds.known, 'invent', side_effect=RuntimeError('Stop after the draw')) as invent):
             for scenario in (1, 2, 1):
                 with self.assertRaisesRegex(RuntimeError, 'Stop after the draw'):
-                    worlds.world(given, scenario, 0, 7)
+                    worlds.world(given, scenario, 0, 7, fast=True)
         first, second, repeated = [call.args[3] for call in invent.call_args_list]
         np.testing.assert_array_equal(first, repeated)
         self.assertFalse(np.array_equal(first, second))
@@ -245,7 +246,7 @@ class WorldTests(unittest.TestCase):
         made = dict(input='abc', seed=7, versions={'numpy': 'test'})
         with mock.patch.object(worlds, 'OURS', tuple(TIERS)):
             before = worlds.world(given, 1, 0, made['seed'], fast=False)
-            after = worlds.world(given, 1, 0, made['seed'])
+            after = worlds.world(given, 1, 0, made['seed'], fast=True)
             self.assertEqual((before['solver'], after['solver']), ('scipy', 'cholmod'))
             for key in ('draw', 'share', 'means', 'ahead'):
                 np.testing.assert_array_equal(before[key], after[key])
@@ -265,7 +266,7 @@ class WorldTests(unittest.TestCase):
     def test_a_scipy_failure_is_saved_after_a_fast_failure(self):
         made = dict(input='abc', seed=7, versions={})
         with (tempfile.TemporaryDirectory() as home, mock.patch.object(worlds, 'read'), mock.patch.object(worlds, 'versions', return_value={}),
-              mock.patch.object(worlds, '_world', side_effect=[ArithmeticError('Bad factor'), ValueError('Reference failed')]) as fit,
+              mock.patch.object(worlds, 'world', side_effect=[ArithmeticError('Bad factor'), ValueError('Reference failed')]) as fit,
               contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO())):
             worlds.run(Path(home), made, 1, 0, 0)
             saved = json.loads((Path(home) / '1-0.json').read_text())
@@ -293,7 +294,7 @@ class WorldTests(unittest.TestCase):
         made = dict(input='abc', seed=7, versions={})
         for error in (TypeError('Bug'), ValueError('Invalid fast input'), subprocess.CalledProcessError(1, 'gcc')):
             with (self.subTest(error=type(error)), tempfile.TemporaryDirectory() as home, mock.patch.object(worlds, 'read'),
-                  mock.patch.object(worlds, 'versions', return_value={}), mock.patch.object(worlds, '_world', side_effect=error) as fit,
+                  mock.patch.object(worlds, 'versions', return_value={}), mock.patch.object(worlds, 'world', side_effect=error) as fit,
                   self.assertRaises(type(error))):
                 try:
                     worlds.run(Path(home), made, 1, 0, 0)
@@ -301,11 +302,19 @@ class WorldTests(unittest.TestCase):
                     fit.assert_called_once()
                     self.assertFalse((Path(home) / '1-0.json').exists())
 
+    def test_a_bug_in_the_scipy_path_stops_too(self):
+        made = dict(input='abc', seed=7, versions={})
+        with (tempfile.TemporaryDirectory() as home, mock.patch.object(worlds, 'read'), mock.patch.object(worlds, 'versions', return_value={}),
+              mock.patch.object(worlds, 'world', side_effect=[ArithmeticError('Bad factor'), TypeError('Bug')]), contextlib.redirect_stderr(io.StringIO())):
+            with self.assertRaisesRegex(TypeError, 'Bug'):
+                worlds.run(Path(home), made, 1, 0, 0)
+            self.assertFalse((Path(home) / '1-0.json').exists())
+
     def test_world_lock_skips_a_fit_until_the_holder_exits(self):
         made = dict(input='abc', seed=7, versions={})
         code = 'import fcntl, sys\nwith open(sys.argv[1], "a") as f:\n fcntl.flock(f, fcntl.LOCK_EX)\n print("locked", flush=True)\n sys.stdin.read()'
         with (tempfile.TemporaryDirectory() as home, mock.patch.object(worlds, 'read'), mock.patch.object(worlds, 'versions', return_value={}),
-              mock.patch.object(worlds, '_world', return_value={'solver': 'cholmod'}) as fit, contextlib.redirect_stdout(io.StringIO())):
+              mock.patch.object(worlds, 'world', return_value={'solver': 'cholmod'}) as fit, contextlib.redirect_stdout(io.StringIO())):
             folder = Path(home)
             with subprocess.Popen([sys.executable, '-c', code, str(folder / '1-0.lock')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as holder:
                 self.assertEqual(holder.stdout.readline(), 'locked\n')
@@ -353,15 +362,17 @@ class PlanTests(unittest.TestCase):
         with (tempfile.TemporaryDirectory() as home, mock.patch.object(worlds, 'HOME', Path(home)), mock.patch.object(worlds, 'COUNTED', (1, 1, 1)),
               mock.patch.object(worlds, 'commit', return_value='abc'), mock.patch.object(worlds, 'plan', return_value=made),
               mock.patch.object(worlds, 'published') as published, mock.patch.object(worlds, 'judge', return_value={}) as judge,
-              mock.patch.object(worlds, 'read'), mock.patch.object(worlds, 'versions', return_value={}), mock.patch.object(worlds, '_world', return_value={})):
+              mock.patch.object(worlds, 'read'), mock.patch.object(worlds, 'versions', return_value={}), mock.patch.object(worlds, 'world', return_value={})):
             self.command('plan', '7')
             for k in '12':
                 self.command('run', '7', k, '0', '0')
             with self.assertRaisesRegex(ValueError, '1 worlds have not run'):
                 self.command('judge', '7')
             judge.assert_not_called()
-            with (mock.patch.object(worlds, 'versions', side_effect=AssertionError('Different solver versions')),
-                  mock.patch.object(worlds, 'commit', side_effect=AssertionError('Different commit'))):
+            for step in (('run', '7', '3', '0', '0'), ('judge', '7', '--missing')):
+                with mock.patch.object(worlds, 'commit', return_value='other'), self.assertRaisesRegex(ValueError, 'commit changed'):
+                    self.command(*step)
+            with mock.patch.object(worlds, 'versions', side_effect=AssertionError('Different solver versions')):
                 self.command('judge', '7', '--missing')
                 self.command('judge', '7')
             self.assertEqual(published.call_args, mock.call(worlds.token(made)))
@@ -405,12 +416,17 @@ class PlanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Commit the code first'):
                 worlds.plan(7, worlds.COUNTED)
 
-    def test_run_needs_all_three_thread_limits(self):
+    def test_versions_name_every_solver_and_refuse_more_than_one_thread(self):
+        found = worlds.versions()
+        self.assertEqual(found.keys(), {'python', 'numpy', 'scipy', 'scikit_sparse', 'suitesparse', 'blas', 'gcc'})
+        self.assertTrue(found['blas'] and all(lib.get('threads', 1) == 1 for lib in found['blas'].values()))
         for name in worlds.THREADS:
-            with self.subTest(name=name), mock.patch.dict(environ, {name: '2'}), mock.patch.object(worlds, 'versions') as versions:
-                with self.assertRaisesRegex(ValueError, name):
-                    worlds.run(Path('unused'), {}, 1, 0, 0)
-                versions.assert_not_called()
+            for change in ({name: '2'}, {name: ''}):
+                with self.subTest(change=change), mock.patch.dict(environ, change), self.assertRaisesRegex(ValueError, name):
+                    worlds.versions()
+        busy = [dict(user_api='blas', filepath='/lib/libbusy.so', version='1', num_threads=2)]
+        with mock.patch('threadpoolctl.threadpool_info', return_value=busy), self.assertRaisesRegex(ValueError, 'libbusy'):
+            worlds.versions()
 
 
 if __name__ == '__main__':
