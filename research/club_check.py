@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Additional term: see NOTICE
+
+"""Known-answer check of clubs.py: invented seasons on the real schedule, where the true strength of every club is known.
+
+Half of the seasons come from other settings than the ones the method uses, because the real ones aren't known exactly either."""
+
+import argparse
+import json
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+from scipy.sparse.linalg import spsolve
+
+from research import live
+from research.clubs import ahead, network, places, shares, simulate
+from research.domestic import Domestic
+from research.known import margins
+from research.predictions import LEAGUES
+
+
+SEED = 2026122902
+SEASONS = 40
+MOVED = 1 / 3  # of a prior standard deviation, for each setting of the second half
+CLEAR = .955
+COVERED, WRONG = .85, .05
+
+
+def invent(rows, membership, year, x, rng):
+    """Replace every result and shot ratio, season by season because the model reads the results so far. Returns the true states too."""
+    noise, done = {}, []
+    for season in range(year - 4, year + 1):
+        now = [r for r in rows if r[0].season == season]
+        known = {k: d for k, d in membership.items() if k[0] <= season}
+        net = Domestic([*done, *((f, 0, None if s is None else 0.) for f, _, s in now)], [], known, season, live.TIERS, 'clue')
+        for k in net.index:
+            while k not in noise or (k[0] in ('threshold', 'step') and noise[k] < -3):  # the model keeps these above zero
+                noise[k] = rng.standard_normal()
+        a, mean, scale = net.prior(x)
+        state = spsolve(a.tocsc(), mean + scale * np.array([noise[k] for k in net.index]))
+        h, first = net.settings(x), len(done)
+        error = np.exp(h[8]) * rng.standard_normal(len(now))
+        gap, line = net.design[first:] @ state, state[net.threshold_index[first:]]
+        shot = np.exp(h[7]) * gap + net.extra[first:] @ state + error
+        steps = np.cumsum([state[net.index['step', k]] for k in (2, 3)])
+        goals = margins(gap + h[9] * error, [line, *(line + s for s in steps)], rng.random(len(now)))
+        done += [(f, int(g), None if s is None else float(v)) for (f, _, s), g, v in zip(now, goals, shot, strict=True)]
+    return done, dict(zip(net.index, state, strict=True))
+
+
+def season(number, history, current, year, rosters, settings, day):
+    """One invented season: how many clubs and claims there were, and how many of the ranges and claims were right."""
+    rng = np.random.default_rng([SEED, number])
+    pairs = [(div, a, b) for div in LEAGUES for a in rosters[div] for b in rosters[div] if a != b]
+    net = network(history, current, year, rosters, pairs, day)
+    x = (np.array(settings) - net.location) / net.width
+    true = x + (MOVED * rng.standard_normal(len(x)) if number % 2 else 0)
+    rows = [(f, g, s) for f, g, s in zip(net.fixtures[:net.count], net.y, [None if np.isnan(s) else s for s in net.observed], strict=True)]
+    made, state = invent(rows, net.membership, year, true, rng)
+    fitted = Domestic(made, net.fixtures[net.count:], net.membership, year, live.TIERS, 'clue')
+    sizes = [len(rosters[div]) for div in LEAGUES]
+    answers = shares(fitted, true, np.array([state[k] for k in fitted.index])[:, None], sizes)
+    found = dict(number=number, moved=bool(number % 2), clubs=0, covered=0, placed=0, claims=0, wrong=0)
+    for points, answer in zip(shares(fitted, x, simulate(fitted, x, rng), sizes), answers, strict=True):
+        (low, high), (best, worst) = np.quantile(points, (.05, .95), axis=1), places(points)
+        place, claims = places(answer)[0], ahead(points) >= CLEAR
+        found['clubs'] += len(points)
+        found['covered'] += int(((low <= answer[:, 0]) & (answer[:, 0] <= high)).sum())
+        found['placed'] += int(((best <= place) & (place <= worst)).sum())
+        found['claims'] += int(claims.sum())
+        found['wrong'] += int((claims & (answer < answer.T)).sum())
+    return found
+
+
+def judge(seasons):
+    total = {k: sum(s[k] for s in seasons) for k in ('clubs', 'covered', 'placed', 'claims', 'wrong')}
+    report = dict(seasons=len(seasons), ranges=total['covered'] / total['clubs'], places=total['placed'] / total['clubs'],
+                  claims=total['claims'] / len(seasons), wrong=total['wrong'] / max(total['claims'], 1))
+    return report | {'passed': bool(report['ranges'] >= COVERED and report['places'] >= COVERED and report['wrong'] <= WRONG)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--seasons', type=int, default=SEASONS)
+    args = parser.parse_args()
+    batch = live.load_batches(live.BRANCH)[0][-1]
+    year = live.season(date.fromisoformat(batch['matches'][0]['date']))
+    frozen = json.loads((live.BRANCH / f'season-{year}.json').read_text())
+    history = {y: live.stored(y, frozen['history'][str(y)]) for y in range(year - 4, year)}
+    current = live.stored(year, {div: sha for div, sha in batch['sources'].items() if div != 'fixtures'})
+    done = json.loads(args.output.read_text()) if args.output.exists() else []
+    for number in range(len(done), args.seasons):
+        done.append(season(number, history, current, year, frozen['rosters'], frozen['settings']['clue'], date(2026, 12, 29)))
+        args.output.write_text(json.dumps(done, indent=1) + '\n')
+        print(done[-1], flush=True)
+    for name, part in {'right settings': done[::2], 'other settings': done[1::2]}.items():
+        print(name, judge(part))
+
+
+if __name__ == '__main__':
+    main()
