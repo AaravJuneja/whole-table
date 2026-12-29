@@ -154,6 +154,38 @@ class List(unittest.TestCase):
             self.assertEqual([[match['date'] for match in listed] for listed in found], dates)
         self.assertEqual((self.state['lists'][0], len(self.state['lists'][1])), ('new', 2))
 
+    def test_new_matches_and_a_correction(self):
+        self.confirmed['Primeira Liga'][PORTO_GIL] = '2026-12-20', (2, 2)
+        self.state['accepted'] |= {'Primeira Liga': {' '.join(GIL_PORTO): ['2026-12-27', [0, 0], 'nominal', '']},
+                                   'EFL Cup': {'ENG:a ENG:b': ['2026-12-28', [1, 3], 'nominal', 'Quarter-finals']}}
+        rows, corrections = self.build()
+        self.assertEqual(rows, [row(score=(2, 2)), row(pair=GIL_PORTO, day='2026-12-27', score=(0, 0)),
+                                row('EFL Cup', ('ENG:a', 'ENG:b'), '2026-12-28', (1, 3), 'Quarter-finals')])
+        self.assertEqual(corrections, [{'before': row(), 'after': row(score=(2, 2))}])
+
+    def test_a_confirmed_match_that_disappears_stops_everything(self):
+        self.confirmed['Primeira Liga'] = {}
+        with self.assertRaisesRegex(ValueError, 'no longer has'):
+            self.build()
+
+    def test_so_does_one_that_was_confirmed_later(self):
+        self.confirmed['Primeira Liga'][GIL_PORTO] = '2026-12-27', (0, 0)
+        self.build()
+        del self.confirmed['Primeira Liga'][GIL_PORTO]
+        with self.assertRaisesRegex(ValueError, 'no longer has.*POR:gil'):
+            self.build()
+
+    def test_a_result_typed_by_hand_replaces_the_one_we_had(self):
+        pair = 'POR:porto', 'NED:ajax'
+        old, new = (row('Champions League', pair, day, score, 'League phase') for day, score in (('2026-12-08', (1, 0)), ('2026-12-09', (1, 1))))
+        self.base['scores'].insert(0, old)
+        typed = dict(page='Champions League, league phase', home=pair[0], away=pair[1], date='2026-12-09', score=[1, 1], venue='nominal', stage='Matchday 6')
+        self.base['byHand'] = [typed]
+        rows, corrections = self.build()
+        self.assertEqual((rows, corrections), ([new, row()], [{'before': old, 'after': new}]))
+        self.base['byHand'] = [typed | {'page': 'Champions League, knockout phase', 'date': '2026-12-15'}]  # they met again
+        self.assertEqual(len(self.build()[0]), 3)
+
     def collect(self, text):
         """One run with nothing but the page of the EFL Cup."""
         page, patches = 'EFL Cup', dict(pages={} if text is None else {'EFL Cup': text}, confirmed={}, fixture_lists=[])
