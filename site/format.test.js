@@ -32,7 +32,9 @@ test('shares of runs round only where it cannot mislead', () => {
   expect(runShare(.4185)).toBe('42%');
   expect(runShare(.9995)).toBe('99.95%');
   expect(runShare(1)).toBe('100%');
-  expect(runShare(.95475)).toBe('95.475%');
+  expect(runShare(.95475)).toBe('95.48%');
+  expect(runShare(.95497)).toBe('95.497%');
+  expect(runShare(.95903)).toBe('95.9%');
   expect(runShare(.955)).toBe('95.5%');
 });
 

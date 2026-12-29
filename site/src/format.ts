@@ -7,10 +7,15 @@ export const share = (v: number) => percent.format(v);
 // Whole numbers read best, but not where rounding could cross 95.5% or turn "nearly all" into 100%.
 const fine = (v: number) => v < .01 || v > .99 || Math.abs(v - .955) < .01;
 const runs = (v: number, digits: number) => v.toLocaleString('en-GB', {style: 'percent', maximumFractionDigits: digits});
-export const runShare = (v: number) => runs(v, fine(v) ? 3 : 0);
+// The fewest decimals that keep a share on its own side of 0%, 95.5% and 100%.
+const decimals = (v: number) => !fine(v) ? 0 : [1, 2, 3].find(d => {
+  const shown = parseFloat(runs(v, d));
+  return shown >= 95.5 === v >= .955 && shown > 0 === v > 0 && shown < 100 === v < 1;
+}) ?? 3;
+export const runShare = (v: number) => runs(v, decimals(v));
 // Both shares of one comparison, equally precise, so they add up to 100% as shown.
 export function runShares(a: number) {
-  const digits = fine(a) || fine(1 - a) ? 3 : 0;
+  const digits = Math.max(decimals(a), decimals(1 - a));
   const left = Number(a.toFixed(digits + 2));
   return [runs(left, digits), runs(1 - left, digits)];
 }
