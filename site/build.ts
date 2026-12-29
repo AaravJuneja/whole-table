@@ -3,14 +3,14 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { asSeason, checkAddresses, load, loadPredictions, loadProvisional, loadSeason } from './src/export.ts';
-import { example, examplePredictions } from './example.ts';
+import { asSeason, checkAddresses, load, loadClubs, loadPredictions, loadProvisional, loadSeason } from './src/export.ts';
+import { example, exampleClubs, examplePredictions } from './example.ts';
 import { covers } from './src/posters.ts';
 
-const [kind, file, forecasts, update, ...extra] = process.argv.slice(2);
+const [kind, file, forecasts, update, clubFile, ...extra] = process.argv.slice(2);
 if (kind === 'release' || kind === 'findings') rmSync('dist', {force: true, recursive: true});
 if (extra.length || (forecasts && kind !== 'findings') || !(((kind === 'release' || kind === 'findings') && file) || (kind === 'example' && !file))) {
-  throw new Error('Use bun run build, bun run release <export.json> or bun run findings <findings.json> [predictions.json [season-2026.json]]');
+  throw new Error('Use bun run build, bun run release <export.json> or bun run findings <findings.json> [predictions.json [season-2026.json [clubs.json]]]');
 }
 const input = file ? JSON.parse(readFileSync(file, 'utf8')) : example();
 const data = load(input, kind);
@@ -24,6 +24,8 @@ const seasons = checkAddresses(current
   : [asSeason(data, null, '')]);
 const predictions = kind === 'example' ? loadPredictions(examplePredictions(), data)
   : forecasts ? loadPredictions(JSON.parse(readFileSync(forecasts, 'utf8')), data) : null;
+const ratings = kind === 'example' ? loadClubs(exampleClubs(seasons[0]), seasons[0])
+  : clubFile ? loadClubs(JSON.parse(readFileSync(clubFile, 'utf8')), seasons[0]) : null;
 
 // The fonts only hold these and plain English characters.
 const characters = readFileSync(new URL('characters.txt', import.meta.url), 'utf8');
@@ -47,9 +49,13 @@ const { build } = await import('astro');
 try {
   // Pass the validated snapshot to the templates once. Never copy the export to dist.
   await build({vite: {define: {__WHOLE_TABLE__: JSON.stringify(data), __SEASONS__: JSON.stringify(seasons),
-    __PREDICTIONS__: JSON.stringify(predictions)}}});
+    __PREDICTIONS__: JSON.stringify(predictions), __CLUBS__: JSON.stringify(ratings)}}});
   const required = new Set(['_headers', 'method/index.html', 'data/index.html',
     'checks/index.html', 'posters/index.html', 'predictions/index.html',
+    'art/striker.svg', 'art/keeper.svg',
+    ...(ratings ? ['clubs/index.html', ...ratings.leagues.flatMap(({clubs}) => clubs.flatMap(({id}) => [
+      `clubs/${id}/index.html`, ...clubs.filter(c => c.id > id).map(c => `clubs/${id}/${c.id}/index.html`),
+    ]))] : []),
     ...seasons.flatMap(({base, pairs, divisions}) => ['/index.html', '/versus/index.html',
       ...pairs.map(({a,b}) => `/versus/${a}/${b}/index.html`), ...divisions.map(d => `/leagues/${d.id}/index.html`)]
       .map(page => `${base}${page}`.slice(1))),
@@ -61,7 +67,7 @@ try {
     'fonts/barlowcondensed0.woff2', 'fonts/barlowcondensed.txt',
     'fonts/dmsans0.woff2', 'fonts/dmsans1.woff2', 'fonts/dmsans.txt']);
   for (const path of readdirSync('dist', {recursive: true, encoding: 'utf8'})) {
-    if (/^(?:_astro|fonts|data|method|checks|art|predictions|posters(?:\/[\w-]+)?|(?:\d{4}-\d\d\/?)?(?:versus(?:\/[\w-]+){0,2}|leagues(?:\/[\w-]+)?)?)$/.test(path)) continue;
+    if (/^(?:_astro|fonts|data|method|checks|art|predictions|clubs(?:\/[\w-]+){0,2}|posters(?:\/[\w-]+)?|(?:\d{4}-\d\d\/?)?(?:versus(?:\/[\w-]+){0,2}|leagues(?:\/[\w-]+)?)?)$/.test(path)) continue;
     if (!required.delete(path) && !/^_astro\/[\w.-]+\.[\w-]+\.(woff2|css)$/.test(path) && !/^(?:fonts\/[\w-]+\.txt|art\/(?:scarf-[\w-]+|knit\d)\.(?:avif|webp)|art\/logo-[\w-]+\.svg)$/.test(path)) {
       throw new Error(`Unexpected public file: ${path}`);
     }
@@ -84,6 +90,7 @@ try {
     if (/\.(?:html|css)$/.test(path)) {
       const file = readFileSync(`dist/${path}`);
       writeFileSync(`dist/${path}.br`, brotliCompressSync(file, {params: {
+        ...(path.startsWith('clubs/') && {[constants.BROTLI_PARAM_QUALITY]: 6}),
         [constants.BROTLI_PARAM_SIZE_HINT]: file.length, [constants.BROTLI_PARAM_LGWIN]: 22}}));
     }
   }

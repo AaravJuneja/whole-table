@@ -1,7 +1,7 @@
 ---
 import Layout from '../Layout.astro';
 import Fixtures from '../Fixtures.astro';
-import { isExample, isFindings, predictions, weekly } from '../data';
+import { isExample, isFindings, predictions, weekly, ratings } from '../data';
 import { date } from '../format';
 
 const record = 'https://github.com/AaravJuneja/whole-table/tree/forecasts';
@@ -21,8 +21,9 @@ const extra = Math.round(weekly.matches * weekly.drawGapPoints / 100);
       <p><strong>Chances at 90 minutes, published before kickoff.</strong></p>
       <p>These are experimental. Each batch has a <a href={record}>public timestamp</a>, and we never change a forecast afterwards.</p>
     </>}
-    {predictions && <nav class="jumps" aria-label="Match predictions">
-      <a href="#next">Next matches</a><a href="#results">Last eight days</a><a href="#test">The test</a>
+    {(predictions || ratings) && <nav class="jumps" aria-label="Match predictions">
+      {predictions && <><a href="#next">Next matches</a><a href="#results">Last eight days</a><a href="#test">The test</a></>}
+      {ratings && <a href="/clubs/">Compare clubs</a>}
     </nav>}
   </Fragment>
   {predictions ? <>

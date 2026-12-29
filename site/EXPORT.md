@@ -103,9 +103,19 @@ A release build stops if a release-wide check is missing, repeated, or not `"pas
 
 `site/season-2025.json` holds the 2025/26 ranking and `site/season-2026.json` the one for 2026/27 so far, both written by [`research/season.py`](../research/season.py). Their `kind` is `"provisional"`. Each has the top-level fields of the findings file, without `checks`, `accuracy` and `sources`. Each division has its `clubs`, `finalTable`, `evidence` and three `checks`, plus the `whole`, `rank` and `unresolved` fields of the provisional order.
 
-`counted` holds the number of league, UEFA and cup matches from that season, and `unconfirmed` the league scores Football-Data.co.uk doesn't have yet. [`research/latest.py`](../research/latest.py) writes a newer 2026/27 file after matches, and the build takes it as its last argument: `bun run findings <findings.json> <predictions.json> <season-2026.json>`. When only the ranking was fitted again, `checkedTo` is the last match the starting strength and link removal checks cover.
+`counted` holds the number of league, UEFA and cup matches from that season, and `unconfirmed` the league scores Football-Data.co.uk doesn't have yet. [`research/latest.py`](../research/latest.py) writes a newer 2026/27 file after matches, and the build takes it as its third file: `bun run findings <findings.json> <predictions.json> <season-2026.json>`. When only the ranking was fitted again, `checkedTo` is the last match the starting strength and link removal checks cover.
 
 The findings build stops if the season isn't later than the findings, if the divisions differ, or if a table or the match evidence doesn't add up. It stops if a division's `expected` matches aren't home and away against every other club. It also stops if a pair is withheld, if the stronger league of a pair has a rank range wholly below the other's, if a pair's gap can't come from the same runs as its two estimates and its shares, or if a division's `unresolved` flag contradicts its checks. It doesn't recalculate the checks: `research/season.py` does that from the saved fits. It puts the latest full season at the usual addresses and the others under their own, such as `/2024-25/`. A season with matches still to come is labelled “so far” and can't take the usual addresses. The forecast checks appear once, with the seasons they cover.
+
+## Current clubs
+
+Pass `clubs.json` as the optional fourth file to `bun run findings`. Without it the site omits the club pages and links. `bun run build` uses invented data from `example.ts`.
+
+The file contains `version: 1`, `season`, `asOf` (last match counted), an optional `inputs` checksum and `leagues`. Each league has its `id`, `clubs`, `chances` and `ahead`. The divisions and clubs must match the newest season by ID. Names and records come from the season files. The table cutoff can differ from `asOf`.
+
+Each club has `id`, `strength` (an estimate of points share against every other club in its division, home and away) and `rank` (`best`, `worst`, `of` for the central 90% of positions by strength). The pair page reports the distance between the two estimates. There is no range for that difference in this file.
+
+Both square matrices follow the order of `clubs` and have nulls only on the diagonal. `chances[i][j]` gives home win, draw and away win at 90 minutes with club `i` at home to `j`. These shares can be rounded to four decimal places. `ahead[i][j]` is the share of runs where `i` is stronger than `j`. The threshold is 95.5% before display rounding.
 
 ## Source
 

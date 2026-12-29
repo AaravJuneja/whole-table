@@ -1,5 +1,13 @@
 import {test, expect} from 'bun:test';
-import {divisionChecks, groups, olderChecks, runShare, rangeScale, ticket, verdict, versus} from './src/format.ts';
+import {clubPair, divisionChecks, groups, olderChecks, percentages, position, runShare, rangeScale, ticket, verdict, versus} from './src/format.ts';
+
+test('club comparisons keep one address and round each match to 100%', () => {
+  expect(clubPair('eng-chelsea','eng-arsenal')).toBe('/clubs/eng-arsenal/eng-chelsea/');
+  expect(percentages([.5701,.2397,.1903])).toEqual([57,24,19]);
+  expect(percentages([.2974,.2776,.425])).toEqual([30,28,42]);
+  expect(percentages([.3333,.3333,.3333])).toEqual([34,33,33]);
+  expect(position({best:13,worst:22,of:24})).toBe('13th to 22nd of 24');
+});
 
 test('division checks name only the divisions that cleared them', () => {
   expect(divisionChecks([], 9)).toBe('No division has cleared all its checks yet.');

@@ -3,10 +3,45 @@ import {mkdtempSync, writeFileSync, rmSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {asSeason, checkAddresses, load, loadPredictions, loadProvisional, loadSeason} from './src/export.ts';
-import {example} from './example.ts';
+import {asSeason, checkAddresses, load, loadClubs, loadPredictions, loadProvisional, loadSeason} from './src/export.ts';
+import {example, exampleClubs} from './example.ts';
 
 const release = () => ({...example(), kind: 'release'});
+
+const current = asSeason(load(example(), 'example'), null, '');
+test('club matrices use their own order and allow four-place rounding', () => {
+  const input = exampleClubs(current);
+  input.inputs = 'a'.repeat(64);
+  input.leagues.reverse();
+  input.leagues[0].chances[0][1] = [.5701,.2397,.1903];
+  const {leagues} = loadClubs(input, current);
+  expect(leagues[0].chances[0][1]).toEqual([.5701,.2397,.1903]);
+  expect(leagues.flatMap(l => l.clubs)).toHaveLength(178);
+  expect(leagues.reduce((n,l) => n+l.clubs.length*(l.clubs.length-1)/2,0)).toBe(1689);
+});
+
+for (const [reason, change] of Object.entries({
+  'wrong season': data => data.season = '2025/26',
+  'invalid checksum': data => data.inputs = '123',
+  'missing division': data => data.leagues.pop(),
+  'duplicate division': data => data.leagues[1] = data.leagues[0],
+  'duplicate club': (_,l) => l.clubs[0] = l.clubs[1],
+  'different division': (data,l) => l.clubs[0].id = data.leagues[1].clubs[0].id,
+  'wrong rank count': (_,l) => l.clubs[0].rank.of++,
+  'reversed positions': (_,l) => l.clubs[0].rank.best = 9,
+  'invalid strength': (_,l) => l.clubs[0].strength.low = .99,
+  'short row': (_,l) => l.chances[0].pop(),
+  'missing row': (_,l) => l.ahead.pop(),
+  'missing meeting': (_,l) => l.chances[0][1] = null,
+  'self comparison': (_,l) => l.ahead[1][1] = 0,
+  'impossible total': (_,l) => l.chances[0][1] = [.5,.25,.251],
+  'negative chance': (_,l) => l.chances[0][1] = [.5,-.1,.6],
+  'inconsistent shares': (_,l) => l.ahead[1][0] = l.ahead[0][1] = .6,
+})) test(`reject club export: ${reason}`, () => {
+  const input = exampleClubs(current);
+  change(input,input.leagues[0]);
+  expect(() => loadClubs(input,current)).toThrow();
+});
 
 test('fixture round trips, including domestic profile, withheld table and deduction', () => {
   const input = JSON.parse(JSON.stringify(example()));

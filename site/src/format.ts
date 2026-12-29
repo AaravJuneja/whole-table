@@ -10,6 +10,17 @@ export const runShare = (v: number) => v.toLocaleString('en-GB', {style: 'percen
 export const points = (v: number) => `${(v * 100).toFixed(1)} pp`;
 export const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', {dateStyle: 'long', timeZone: 'UTC'});
 export const versus = (a: string, b: string, base = '') => `${base}/versus/${[a,b].sort().join('/')}/#reading`;
+export const clubPair = (a: string, b: string) => `/clubs/${[a,b].sort().join('/')}/`;
+
+// Give the leftover points to the largest remainders, in home, draw, away order for ties.
+export function percentages(chances: number[]) {
+  const exact = chances.map(p => p * 100);
+  const whole = exact.map(Math.floor);
+  const remaining = 100 - whole.reduce((sum, n) => sum + n, 0);
+  const order = exact.map((n, i) => ({i, remainder:n - whole[i]})).sort((a, b) => b.remainder - a.remainder);
+  for (const {i} of order.slice(0, remaining)) whole[i]++;
+  return whole;
+}
 
 export const ticket = ({season, partial}: {season: string; partial?: boolean}, latest: string) =>
   partial ? 'Season so far' : season < latest ? 'Past season' : 'Latest full season';
@@ -55,7 +66,7 @@ export function rangeScale(scale: 'index' | 'shared' | 'own', rows: {estimate: E
 }
 
 export function position({best, worst, of}: Placed['rank']) {
-  const ordinal = (n: number) => n + (['', 'st', 'nd', 'rd'][n] || 'th');
+  const ordinal = (n: number) => n + (n >= 11 && n <= 13 ? 'th' : ['', 'st', 'nd', 'rd'][n % 10] || 'th');
   const range = best === worst ? ordinal(best) : `${ordinal(best)} to ${ordinal(worst)}`;
   return `${range} of ${of}`;
 }

@@ -2,7 +2,7 @@
 import Layout from '../../../Layout.astro';
 import Checks from '../../../Checks.astro';
 import Ranges from '../../../Ranges.astro';
-import { data, seasons, isExample, isFindings } from '../../../data';
+import { data, seasons, isExample, isFindings, ratings } from '../../../data';
 import type { Division, Season } from '../../../export';
 import { logos } from '../../../logos';
 import { position, date, share, points, runShare, verdict, versus, olderChecks } from '../../../format';
@@ -15,6 +15,7 @@ export function getStaticPaths() {
 interface Props { season: Season; division: Division; strip: number }
 const {season: {label, base, cutoff, checkedTo, partial, divisions, order}, division: d, strip} = Astro.props;
 const {evidence: e, finalTable: table} = d;
+const clubLink = (id: string) => ratings?.leagues.some(l => l.clubs.some(c => c.id === id)) ? `/clubs/${id}/` : undefined;
 const placing = order?.find(p => p.id === d.id);
 const history = seasons.flatMap(year => {
   const estimate = year.order?.find(p => p.id === d.id)?.whole;
@@ -39,7 +40,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
     {placing ? <p><strong>Provisional rank: {position(placing.rank)} divisions compared.</strong> {partial && `This covers matches up to ${date(cutoff)}, so it can still move. `}Every season uses the same model. It <a href="/checks/">failed one forecast check</a> on matches from {years[0]} to {years.at(-1)}.</p>
       : d.state === 'placed' ? <p><strong>Estimated rank: {position(d.rank)} divisions compared.</strong> These estimates are still being tested, and the ranges show how uncertain they are.</p>
       : <p><strong>{d.state === 'domestic' ? 'Domestic profile' : `Not rated for ${label}`}.</strong> {d.reason}</p>}
-    <nav class="jumps" aria-label="On this page">{pairs.length > 0 && <a href="#pairs">Compare leagues</a>}<a href="#evidence">Match evidence</a><a href="#final">{partial ? 'Table so far' : 'Final table'}</a></nav>
+    <nav class="jumps" aria-label="League links">{pairs.length > 0 && <a href="#pairs">Compare leagues</a>}<a href="#evidence">Match evidence</a><a href="#final">{partial ? 'Table so far' : 'Final table'}</a>{ratings && <a href={`/clubs/#${d.id}`}>Compare clubs in {ratings.season}</a>}</nav>
   </Fragment>
   {history.length > 1 && <section class="block first">
     <h2>Points share by season</h2>
@@ -55,7 +56,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
     <details><summary>View all {d.clubs.length} club estimates</summary>
       <p>A newcomer played in none of these nine divisions the previous season.</p>
       <Ranges column="Club" domestic={d.state === 'domestic'} caption={`${prefix}Club estimates`}
-        rows={d.clubs.map(c => ({name:c.name, estimate:c.estimate, note:c.newcomer ? 'Newcomer' : undefined}))} />
+        rows={d.clubs.map(c => ({name:c.name, href:clubLink(c.id), estimate:c.estimate, note:c.newcomer ? 'Newcomer' : undefined}))} />
     </details>
   </section>}
   {pairs.length > 0 && <section class:list={['block', {first: d.state === 'not_rated' && history.length < 2}]} id="pairs">
@@ -95,13 +96,18 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   <section class="block" id="final">
     <h2>{partial ? 'Table so far' : 'Final table'}</h2>
     {table.status === 'withheld' ? <p>{table.reason}</p> : <>
+        {ratings && <p>Linked clubs have a {ratings.season} profile. Pick one to compare it with another club in its division.</p>}
         <table class="standings"><caption>{prefix}{partial ? `Results counted up to ${date(cutoff)}` : `${label} results`} · <a href={table.source.url}>{table.source.name}</a></caption>
           <thead><tr>{['Pos','Club',...stats,'Points'].map(h => <th scope="col">{h}</th>)}</tr></thead>
-          <tbody>{table.rows.map(r => <tr>
-            <td>{r.position}</td><th scope="row">{d.clubs.find(c => c.id === r.club)!.name}</th>
-            {[r.played,r.won,r.drawn,r.lost,r.goalsFor,r.goalsAgainst,r.adjustment].map((value,i) => <td><span class="mobile" aria-hidden="true">{short[i]}</span>{value}</td>)}
-            <td><strong>{r.points}</strong><span class="mobile" aria-hidden="true"> pts</span></td>
-          </tr>)}</tbody>
+          <tbody>{table.rows.map(r => {
+            const name = d.clubs.find(c => c.id === r.club)!.name;
+            const href = clubLink(r.club);
+            return <tr>
+              <td>{r.position}</td><th scope="row">{href ? <a href={href}>{name}</a> : name}</th>
+              {[r.played,r.won,r.drawn,r.lost,r.goalsFor,r.goalsAgainst,r.adjustment].map((value,i) => <td><span class="mobile" aria-hidden="true">{short[i]}</span>{value}</td>)}
+              <td><strong>{r.points}</strong><span class="mobile" aria-hidden="true"> pts</span></td>
+            </tr>;
+          })}</tbody>
         </table>
       <p class="mobile note">P: played, W: won, D: drawn, L: lost, GF: goals for, GA: goals against, Adj: points adjustment.</p>
       {table.notes.map(note => <p>{note}</p>)}

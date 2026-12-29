@@ -1,21 +1,21 @@
 ---
 import { readFileSync } from 'node:fs';
 import Picture from './Picture.astro';
-import { data, isExample, isFindings, latest, seasons } from './data';
+import { data, isExample, isFindings, latest, seasons, ratings } from './data';
 import SeasonTicket from './SeasonTicket.astro';
 import type { Season } from './export';
 import { posters, number, openings, type Cover } from './posters';
 import './site.css';
 
-interface Props { title: string; cover: Cover; full?: boolean; strip?: number; pageTitle?: string; season?: Season }
-const {title, cover, full, strip, pageTitle = title, season = latest} = Astro.props;
+interface Props { title: string; cover: Cover | 'clubs'; full?: boolean; strip?: number; pageTitle?: string; season?: Season }
+const {title, cover, full, strip, pageTitle = title, season = cover === 'clubs' ? seasons[0] : latest} = Astro.props;
 const {divisions, base} = season;
 const files = import.meta.glob<string>('./art/*.html', {query: '?raw', import: 'default'});
-const artwork = await files[`./art/${cover}.html`]();
+const artwork = cover === 'clubs' ? '' : await files[`./art/${cover}.html`]();
 const sheet = (name: string) => `/art/${name}.css`;
 const ball = '/art/leather-96.webp';
 const path = Astro.url.pathname;
-const film = !full;
+const film = cover !== 'clubs' && !full;
 const words = title.split(' ');
 const cues: Partial<Record<Cover, string>> = {bend: isFindings ? 'See the ranking' : 'Compare leagues',
   orbit: 'Compare leagues', rush: 'Match predictions'};
@@ -48,7 +48,7 @@ const period = Astro.props.season ? season.label : cover === 'arch' ? `${years[0
     <link rel="preload" href="/fonts/barlowcondensed0.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/dmsans0.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/dmsans1.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href={sheet(cover)} />
+    {cover !== 'clubs' && <link rel="stylesheet" href={sheet(cover)} />}
     {film && <link rel="stylesheet" href={sheet('motion')} />}
   </head>
   <body data-cover={film ? cover : undefined} data-strip={strip}>
@@ -57,7 +57,7 @@ const period = Astro.props.season ? season.label : cover === 'arch' ? `${years[0
     <header>
       <div class="wrap bar">
         <a class="brand" href={local('/')}><img src={ball} alt="" width="32" height="32" /> Whole Table</a>
-        <nav aria-label="Site">{openings.map(([id, href, label]) => <a href={local(href)} aria-current={path === local(href) ? 'page' : (league && href === '/') || (full && href === '/posters/') || (film && cover === id) ? 'location' : undefined}>{label}</a>)}</nav>
+        <nav aria-label="Site">{openings.map(([id, href, label]) => <a href={local(href)} aria-current={path === local(href) ? 'page' : (league && href === '/') || (full && href === '/posters/') || (film && cover === id) || (cover === 'clubs' && id === 'rush') ? 'location' : undefined}>{label}</a>)}</nav>
       </div>
     </header>
     <main id="content">
@@ -83,7 +83,7 @@ const period = Astro.props.season ? season.label : cover === 'arch' ? `${years[0
         </div>
       </div>}
       <div class="wrap" id="reading">
-      <div class:list={['opening', {full, film}]}>
+      {cover !== 'clubs' && <div class:list={['opening', {full, film}]}>
         {!film && <figure>
           <div class="poster" set:html={artwork} />
           <figcaption>
@@ -103,7 +103,7 @@ const period = Astro.props.season ? season.label : cover === 'arch' ? `${years[0
           <h1 class:list={{long: title.length > 26, broad: words.some(word => word.length > 11)}}>{film ? words.map((word,i) => <>{i > 0 && ' '}<span>{word}</span></>) : `${full ? `${number(cover)}. ` : ''}${title}`}</h1>
           <slot name="intro" />
         </div>
-      </div>
+      </div>}
       <slot />
       </div>
     </main>
@@ -114,7 +114,7 @@ const period = Astro.props.season ? season.label : cover === 'arch' ? `${years[0
       </a>}
       <div class="wrap bar">
         <a class="brand" href={local('/')}>Whole Table</a>
-        <nav aria-label="More"><a href="/data/">Data and credits</a><a href="/posters/">Poster collection</a><a href="https://github.com/AaravJuneja/whole-table">Research</a></nav>
+        <nav aria-label="More">{ratings && <a href="/clubs/">Clubs</a>}<a href="/data/">Data and credits</a><a href="/posters/">Poster collection</a><a href="https://github.com/AaravJuneja/whole-table">Research</a></nav>
       </div>
     </footer>
   </body>

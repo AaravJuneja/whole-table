@@ -1,6 +1,6 @@
 ---
 import Layout from '../Layout.astro';
-import { data, isFindings, seasons } from '../data';
+import { data, isFindings, ratings, seasons } from '../data';
 import { date } from '../format';
 ---
 <Layout title="The method" cover="runs">
@@ -33,6 +33,12 @@ import { date } from '../format';
     <h2>Read the range</h2>
     <p>Each model run gives us one possible set of strengths. The dot shows the middle estimate. The line covers the central 90% of runs. A long line means more uncertainty.</p>
     <p>We compare two leagues within each run. One must come out ahead in at least 95.5% of runs for us to call it stronger. Otherwise we say “The results do not separate these leagues.” They could still differ. Overlap between the two lines alone cannot tell us.</p>
+    {isFindings && ratings && <section id="clubs">
+      <h2>Clubs in the same division</h2>
+      <p>The <a href="/clubs/">club pages</a> use our weekly match model. We give each club a home and an away match against every other club in its division. Its strength is the share of points we expect it to take. We use the same 95.5% rule to call one club stronger.</p>
+      <p>We <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#club-check-result-29-december-2026">checked this on 40 sets of invented results</a> where we knew the true strengths. In half of them, we changed the settings without telling the model. The ranges were a little too narrow in that test. The 90% ranges covered 87.5% of true strengths. When we called one club stronger, we were wrong 0.6% of the time.</p>
+      <p>Real football can differ from these simulations. Our <a href="/predictions/#test">live test</a> follows match chances from 1 January 2027.</p>
+    </section>}
     <p><a href="/checks/">See how the forecasts performed</a> or <a href="/data/">inspect the sources</a>.</p>
   </article>
 </Layout>
