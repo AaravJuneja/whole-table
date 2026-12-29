@@ -1,6 +1,6 @@
 ---
 import Layout from '../../Layout.astro';
-import { data, isExample, isFindings, seasonPaths } from '../../data';
+import { isExample, isFindings, seasonPaths } from '../../data';
 import type { Season } from '../../export';
 import { date, divisionChecks, groups, olderChecks } from '../../format';
 import Findings from '../../Findings.astro';
@@ -16,7 +16,7 @@ const rows = (order
 ).sort((a, b) => b.estimate.value - a.estimate.value);
 const withheld = divisions.filter(d => d.state !== 'placed');
 const cleared = divisions.filter((_, i) => order && !order[i]!.unresolved).map(d => d.name);
-const years = data.accuracy.seasons;
+const open = divisions.filter((_, i) => order?.[i]!.unresolved).map(d => d.name);
 const tiers = order ? groups(rows, season.pairs) : [];
 const list = new Intl.ListFormat('en-GB');
 const called = (id: string) => (/^(premier-league|championship|bundesliga|eredivisie|primeira-liga)$/.test(id) ? 'the ' : '') + divisions.find(d => d.id === id)!.name;
@@ -26,15 +26,18 @@ const sentence = ({ids, tied}: typeof tiers[number]) => {
 };
 const played = divisions.map(({evidence: {domestic: d}}) => Math.round(100 * (d.expected - (d.remaining ?? 0)) / d.expected));
 ---
-<Layout title={isFindings ? 'Provisional ranking' : 'League strength'} cover="bend" season={season}>
+<Layout title={isFindings ? 'Experimental ranking' : 'League strength'} cover="bend" season={season}>
   <Fragment slot="intro">
     <p>How would each league fare against the same opponents? We give every club equal weight, from champions to last place.</p>
-    {isFindings ? <p><strong>{season.partial ? `This is our estimate as of ${date(season.cutoff)}, not a forecast of the final table.` : 'Every ranking here is provisional.'}</strong> {season.partial ? `It uses results since 2020/21. We’ve counted ${Math.min(...played)}% to ${Math.max(...played)}% of each division’s matches this season. Like our other rankings, this one is provisional: the model` : 'They all use the same model. It'} <a href="/checks/">failed one forecast check</a> on matches from {years[0]} to {years.at(-1)}.</p>
+    {isFindings ? <>
+      {season.partial && <p><strong>This is our estimate as of {date(season.cutoff)}, not a forecast of the final table.</strong> We’ve counted {Math.min(...played)}% to {Math.max(...played)}% of each division’s matches this season.</p>}
+      <p><strong>This ranking is experimental.</strong> It passed <a href="/checks/">every check we set</a> on matches already played{open.length > 0 && `, but ${list.format(open)} ${open.length === 1 ? 'has' : 'have'} failed one since we added newer results`}. That doesn’t prove the order is right.</p>
+    </>
       : <p>These estimates are still being tested, and the ranges show how uncertain they are.</p>}
     <p><a href={`${base}/versus/`}>Compare two leagues</a> or <a href={`${base}/versus/#meetings`}>see how the divisions connect</a>.</p>
   </Fragment>
   {rows.length > 0 && <section aria-label="League strength estimates">
-    <Ranges column="Division" rows={rows} caption={order ? `${season.label} · Provisional ranking` : `${isExample ? 'Example' : 'Europe'} · ${rows.length} of ${divisions.length} divisions compared`} />
+    <Ranges column="Division" rows={rows} caption={order ? `${season.label} · Experimental ranking` : `${isExample ? 'Example' : 'Europe'} · ${rows.length} of ${divisions.length} divisions compared`} />
     {order && <>
       <p class="note"><strong>{tiers.length > 1 ? `The results split the table into ${['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][tiers.length - 2]} groups.` : 'The results don’t split the table into clear groups.'}</strong> {tiers.map(sentence).join(' ')}</p>
       <p class="note">We also check each division’s place in the table. {divisionChecks(cleared, divisions.length)}{season.checkedTo && ` ${olderChecks(season.checkedTo)}`} A better model could move any division.</p>

@@ -1,28 +1,19 @@
 ---
 import Picture from './Picture.astro';
-import { data } from './data';
-import { crossDivision } from './export';
-import Thirds from './Thirds.astro';
 import Uefa from './Uefa.astro';
 import type { Season } from './export';
 const {season: {label, divisions, base}} = Astro.props as {season: Season};
-const {scores, limits, calibration, seasons} = data.accuracy;
-const cross = scores.find(s => s.group === crossDivision)!;
-const failed = data.checks.filter(c => c.status === 'fail').length;
-const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
-const worst = Math.max(...calibration.flatMap(r => r.kind === 'third' && 'standardized' in r ? [Math.abs(r.standardized)] : []));
 ---
 <section class="block">
-  <h2>Why it’s provisional</h2>
-  <p>We tested the model behind these rankings on matches from {seasons[0]} to {seasons.at(-1)}. Each July we forecast the season ahead using only earlier results. We split every league into thirds by estimated strength that July. The top third earned more than the model expected, and the middle third earned less.</p>
-  <Thirds />
-  <p class="note">A win counts as one point, a draw as half and a loss as zero. Each match gives one result per club. Gaps are in percentage points. They look small, but across thousands of matches the largest was {worst.toFixed(2)} standard deviations from the forecast. Our limit was {limits.third!.toFixed(2)}.</p>
+  <h2>How we tested it</h2>
+  <p><strong>European matches:</strong> we locked the model’s forecasts for 4,835 UEFA matches from 2012/13 to 2018/19, then scored them once. It beat Elo ratings, 0.943 to 0.957. Lower is better on this score, called log loss.</p>
+  <p><strong>Made-up seasons:</strong> we invented 620 seasons where we knew how strong each league was. In every group of them, our 90% ranges held the right answer at least 92% of the time.</p>
+  <p><strong>Each league’s place:</strong> we took away its most important matches and changed where it started. Every league passed, in all three seasons. <a href="/checks/">See every check</a>.</p>
 </section>
 <section class="block">
-  <h2>What held up</h2>
-  <p>We also forecast {cross.matches} matches between clubs from different divisions. The model scored {cross.model.toFixed(3)}, better than Elo at {cross.elo.toFixed(3)} and simple base rates at {cross.baseRates.toFixed(3)}. Lower is better on this score, called log loss.</p>
-  <p>{words[failed]} of the {words[data.checks.length].toLowerCase()} publication checks failed. We set the limits before scoring the forecasts. Our rule said one failure meant no ranking at all. We later decided to publish the tables as provisional. <a href="/checks/">See every check</a> or <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#result-the-release-check-failed-26-december-2026">read the full record</a>.</p>
-  <p><strong>New experiment:</strong> We tried updating an improved model every week. It then passed a one-time test on 47,886 matches in 13 other divisions, beating a tougher Elo rating. It only forecasts matches within a league, so it can’t improve this ranking yet. <a href="/checks/#experiment">See the comparison</a>.</p>
+  <h2>What we still don’t know</h2>
+  <p>Leagues in different countries only meet in Europe, and only their best clubs do. In the 680 test matches between our nine leagues, the model beat Elo on average, but by too little to be sure.</p>
+  <p>This is our second model. The first one <a href="/checks/#first">failed a check</a>, so we marked its rankings as provisional and built this one.</p>
 </section>
 <Uefa season={Astro.props.season} />
 <section class="block">

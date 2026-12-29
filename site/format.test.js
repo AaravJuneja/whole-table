@@ -25,7 +25,7 @@ test('division checks name only the divisions that cleared them', () => {
 });
 
 test('older checks say what they cover', () => {
-  expect(olderChecks('2026-12-22')).toEndWith('They last ran on matches up to 22 December 2026.');
+  expect(olderChecks('2026-12-22')).toEndWith('The others last ran on matches up to 22 December 2026.');
 });
 
 test('shares of runs round only where it cannot mislead', () => {

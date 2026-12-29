@@ -12,7 +12,7 @@
 - **Versus.** Each pair has one address. Open either scarf to change that league. The verdict comes from the pair status. The gap compares expected points shares against the same opponents. Keep actual meetings separate. The matrix counts each match in both leagues’ rows, once in the total.
 - **Clubs.** Two table football players on their rods stand for the two clubs, so the pages need no crests or real kits. Blue is always the club on the left, orange the one on the right, whoever plays at home. Compare clubs only inside one division. Scarves stay with leagues.
 
-The example build uses invented figures. The live site shows [provisional rankings](EXPERIMENTS.md#provisional-ranking-27-december-2026). Figures from ClubElo in the earlier research sketches are labelled as references.
+The example build uses invented figures. The live site shows [experimental rankings](EXPERIMENTS.md#the-three-real-seasons-result-of-29-december-2026). Figures from ClubElo in the earlier research sketches are labelled as references.
 
 Sections 1 to 9 are the earlier design brief and first-release plan, kept as a record. The kickoff specifications above describe the published design. See [PLAN.md](PLAN.md) for what comes next, [HOSTING.md](HOSTING.md) for the hosting in use and [README.md](README.md#licence) for the current licences.
 

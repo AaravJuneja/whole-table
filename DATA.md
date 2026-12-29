@@ -61,6 +61,15 @@ The [Americas pilot inventory](PILOT.md#batch-3-americas-and-club-world-cup-14-d
 
 The [CC BY-SA 4.0 terms](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en#s4) distinguish shared adapted material and reuse of database contents. The [Creative Commons FAQ](https://creativecommons.org/faq/) explains the distinction, but does not specifically clear publication of these aggregates. The separate question of third-party database rights remains open. Under the [publication rule](#what-the-project-publishes), scores and findings from the 2025/26 test can be published with credit. Share its European files, or match lists adapted from them, only after confirming that the applicable licences cover the material being exported, including any upstream fields. The registered checks cover forecasts up to 2024/25, so a table for a later season is provisional in the same way as the 2024/25 one.
 
+### Sources behind the newer model
+
+**30 December 2026.** The rankings come from the [newer model](EXPERIMENTS.md#placing-leagues-with-the-new-model-rule-of-29-december-2026). It uses the matches of our nine divisions, the UEFA matches and the cup matches described in the next two sections, and adds:
+
+- **Shots** in league matches, from Football-Data.co.uk where it has them.
+- **Other European leagues,** because our clubs meet clubs from them: 52 of 54 top flights in 2025/26, 31 of them only until September 2025, and 21 so far in 2026/27, plus some lower divisions. They come from Football-Data.co.uk and [schochastics/football-data](https://github.com/schochastics/football-data) (ODC Attribution 1.0).
+
+We last updated the other leagues on 28 December 2026. The daily updates only add matches of our nine divisions, UEFA matches and cup matches. The match list stays private, because it mixes sources with different terms.
+
 ### Sources of the provisional 2025/26 table
 
 **28 December 2026.** The [2025/26 table](EXPERIMENTS.md#provisional-ranking-for-202526-plan-of-28-december-2026) adds 3,948 matches to the 19,381 behind 2024/25:
@@ -82,7 +91,7 @@ We publish the estimates, the tables and match counts with credit. The match lis
 
 The match list stays private for the same reason.
 
-**From 29 December 2026** the table updates itself after matches, with [`research/latest.py`](research/latest.py). The 1,839 matches above stay as they were unless Football-Data.co.uk corrects one.
+**From 29 December 2026** the table updates itself after matches, with [`research/latest.py`](research/latest.py). Since 30 December it uses the [newer model](#sources-behind-the-newer-model). The 1,839 matches above stay as they were unless Football-Data.co.uk corrects one.
 
 - **League results:** Football-Data.co.uk decides every score it has. Until it has a match, we use the score on Wikipedia once a second source agrees: OpenLigaDB for the Premier League, Bundesliga and Eredivisie, or the league table on the same page where editors keep it by hand. If neither has confirmed it yet, the score must stand unchanged for six hours. If OpenLigaDB has a different score, we wait. The match must also be on Football-Data's fixture list and have ended.
 - **UEFA and domestic cup results:** from Wikipedia, once the day is over in the UK. A UEFA score needs OpenLigaDB to agree or six unchanged hours, and a cup score needs the six hours. Matches with extra time, finals and new grounds wait until someone has checked them.

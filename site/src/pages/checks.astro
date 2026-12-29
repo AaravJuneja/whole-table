@@ -1,61 +1,103 @@
 ---
 import Layout from '../Layout.astro';
-import Checks from '../Checks.astro';
+import Forecasts from '../Forecasts.astro';
 import Recheck from '../Recheck.astro';
-import { data, isExample, isFindings } from '../data';
-import { share } from '../format';
+import Thirds from '../Thirds.astro';
+import { data, isExample, isFindings, seasons } from '../data';
 import { crossDivision } from '../export';
-const labels = {uefa: 'UEFA', cup: 'Domestic cups', third: 'League thirds'};
-const {seasons, scores, differences, calibration} = data.accuracy;
+import { date } from '../format';
+const {accuracy: {seasons: years, scores, limits, calibration}} = data;
 const cross = scores.find(s => s.group === crossDivision);
-const prefix = isExample ? 'Example: ' : '';
-const scoreLabels = ['Matches','Model','Elo','Base rates'];
-const intervalLabels = ['By match','By pair and season'];
-const deviation = 'Difference in standard deviations';
+const worst = Math.max(...calibration.flatMap(r => r.kind === 'third' && 'standardized' in r ? [Math.abs(r.standardized)] : []));
+const record = 'https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md';
+// The sealed test and the invented seasons ran once. EXPERIMENTS.md holds the full results.
+const sealed = [
+  ['Every match', 4835, .9426, .9571, .9492],
+  ['With one of our clubs', 2141, .9416, .9492, .9451],
+  ['Between our nine leagues', 680, .9741, .9883, .9818],
+] as const;
+const invented = [
+  ['Our assumptions are right', 200, .937, .016],
+  ['Several assumptions are wrong', 200, .922, .014],
+  ['English clubs do better in Europe', 100, .991, .001],
+  ['On the 2025/26 fixtures', 60, .95, 0],
+  ['On the 2026/27 fixtures so far', 60, .931, .011],
+] as const;
+const places = [
+  ['starting-strength', 'Starting strength', 'Move the league up or down by 200 Elo points at the start. It should end within 25 of where it was.'],
+  ['direct-links', 'Direct links', 'Take out its most-linked clubs. Some matches against the other leagues must be left.'],
+  ['link-removal', 'Link removal', 'Take out one piece of evidence at a time. The league mustn’t move much further than that should cause.'],
+  ['calibration-cup', 'Cup calibration', 'For second divisions only: its cup results against its top division should fit the forecasts.'],
+] as const;
+const passed = (id: string) => seasons.map(s => {
+  const found = s.divisions.flatMap(d => d.checks.filter(c => c.id === id));
+  return `${found.filter(c => c.status === 'pass').length} of ${found.length}`;
+});
+const percent = (v: number) => `${(100 * v).toFixed(1)}%`;
+const scoreLabels = ['Matches', 'Our model', 'Elo', 'Simpler model'];
+const inventedLabels = ['Seasons', 'Ranges that held the answer', 'Wrong calls on close pairs'];
 ---
 <Layout title="Forecast checks" cover="arch">
   <Fragment slot="intro">
-    <p>How well could the model predict matches using only earlier results?</p>
-    <p>We tested three seasons, from {seasons[0]} to {seasons.at(-1)}, against Elo ratings and the usual frequencies of wins, draws and losses.</p>
-    {isFindings && <p>The model beat both on {cross!.matches} matches between divisions. <strong>It failed the check on league thirds.</strong> Every ranking uses this model, so they’re all provisional.</p>}
+    {isFindings ? <>
+      <p>Can we trust the ranking? We write down each limit first, run the test, then publish what happened.</p>
+      <p>The model behind our rankings passed every check it had to pass. <a href="#first">Our first model didn’t</a>, so we replaced it.</p>
+    </> : <>
+      <p>How well could the model predict matches using only earlier results?</p>
+      <p>We tested three seasons, from {years[0]} to {years.at(-1)}, against Elo ratings and the usual frequencies of wins, draws and losses.</p>
+    </>}
   </Fragment>
+  {isFindings ? <>
   <section class="block first">
-    <h2>How accurate were the forecasts?</h2>
-    <p>Log loss penalises a confident wrong prediction more than a cautious one. A lower score is better.</p>
-    <table class="forecasts"><caption>{prefix}Mean log loss, {seasons[0]} to {seasons.at(-1)}</caption>
+    <h2>Can it forecast European matches?</h2>
+    <p>These matches are how leagues from different countries meet. We locked forecasts for seven seasons of them, 2012/13 to 2018/19, then scored them once. Each forecast used only earlier results.</p>
+    <table class="forecasts"><caption>Mean log loss, lower is better</caption>
       <thead><tr><th scope="col">Group</th>{scoreLabels.map(label => <th scope="col">{label}</th>)}</tr></thead>
-      <tbody>{scores.map(s => <tr>
-        <th scope="row">{s.group}{s.note && <small>{s.note}</small>}</th>
-        {[s.matches.toLocaleString('en-GB'),s.model.toFixed(4),s.elo.toFixed(4),s.baseRates.toFixed(4)].map((v,i) => <td><span class="mobile" aria-hidden="true">{scoreLabels[i]}</span>{v}</td>)}
+      <tbody>{sealed.map(([group, matches, ...values]) => <tr>
+        <th scope="row">{group}</th>
+        {[matches.toLocaleString('en-GB'), ...values.map(v => v.toFixed(4))].map((v, i) => <td><span class="mobile" aria-hidden="true">{scoreLabels[i]}</span>{v}</td>)}
       </tr>)}</tbody>
     </table>
-    <p>Across divisions, a negative difference favours our model. We estimate the uncertainty twice, drawing individual matches and then drawing groups of matches between the same divisions in the same season.</p>
-    <table class="forecasts"><caption>{prefix}Model minus benchmark, with 90% intervals</caption>
-      <thead><tr><th scope="col">Benchmark</th><th scope="col">Difference</th>{intervalLabels.map(label => <th scope="col">{label}</th>)}</tr></thead>
-      <tbody>{differences.map(d => <tr>
-        <th scope="row">{d.against}</th><td><span class="mobile" aria-hidden="true">Difference</span>{d.value.toFixed(4)}</td>
-        {[d.byMatch,d.byPairSeason].map((v,i) => <td><span class="mobile" aria-hidden="true">{intervalLabels[i]}</span>{v.low.toFixed(4)} to {v.high.toFixed(4)}</td>)}
-      </tr>)}</tbody>
-    </table>
+    <p><strong>It passed.</strong> It had to clearly beat both opponents on every match, stay ahead for our clubs and not be clearly worse between our leagues. That last group is the smallest and the closest to our question. The model led there too, but by too little to be sure. <a href={`${record}#sealed-test-result-29-december-2026`}>Read the full result</a>.</p>
   </section>
   <section class="block">
-    <h2>Who did better than expected?</h2>
-    <p>We compare the points share each group earned with the share the model expected. A positive difference means the group did better than expected. League thirds come from each July’s estimated strengths, not the final table. Each match gives one result per club.</p>
-    <table class="forecasts"><caption>{prefix}Forecast checks from {seasons[0]} to {seasons.at(-1)}</caption>
-      <thead><tr><th scope="col">Group</th><th scope="col">Results</th><th scope="col">Observed share</th><th scope="col">Expected share</th><th scope="col">{deviation}</th></tr></thead>
-      <tbody>{calibration.map(row => <tr>
-        <th scope="row">{labels[row.kind]}: {row.group}</th><td><span class="mobile" aria-hidden="true">Results</span>{row.results.toLocaleString('en-GB')}</td>
-        {'observed' in row ? <>
-          <td><span class="mobile" aria-hidden="true">Observed share</span>{share(row.observed)}</td>
-          <td><span class="mobile" aria-hidden="true">Expected share</span>{share(row.expected)}</td>
-          <td><span class="mobile" aria-hidden="true">{deviation}</span>{'standardized' in row ? row.standardized.toFixed(2) : row.reason}</td>
-        </> : <td colspan="3">{row.reason}</td>}
+    <h2>Can it find an answer we already know?</h2>
+    <p>Nobody knows how strong real leagues are. So we invented seasons where we did, and gave the model only the results. A 90% range should hold the right answer about 90% of the time. We also counted how often it called the wrong league stronger when two were close.</p>
+    <table class="forecasts"><caption>Invented seasons</caption>
+      <thead><tr><th scope="col">What we invented</th>{inventedLabels.map(label => <th scope="col">{label}</th>)}</tr></thead>
+      <tbody>{invented.map(([name, count, held, wrong]) => <tr>
+        <th scope="row">{name}</th>
+        {[count, percent(held), percent(wrong)].map((v, i) => <td><span class="mobile" aria-hidden="true">{inventedLabels[i]}</span>{v}</td>)}
       </tr>)}</tbody>
     </table>
+    <p><strong>It passed.</strong> The ranges are a little too wide, if anything. The row on English clubs was never part of the rule. The last two rows took a second attempt: in the first, 3 of 120 seasons stopped with a calculation error. We fixed that and ran new ones. <a href={`${record}#extra-invented-seasons-second-result-29-december-2026`}>Read what changed</a>.</p>
+    <p>We invented these from a model like ours, so they can’t tell us whether real football works the same way.</p>
   </section>
-  <section class="block"><h2>Publication checks</h2>
-    {isFindings && <p>We set these limits before scoring the forecasts. Our rule said one failure would stop every ranking. We have since published them as provisional. The check still counts as failed.</p>}
-    <Checks list={data.checks} /></section>
-  {isFindings && <Recheck />}
+  <section class="block">
+    <h2>Does each league’s place hold up?</h2>
+    <p>One famous club or one good cup run shouldn’t decide a league’s place. These checks look for that in every season.</p>
+    <table class="forecasts"><caption>Leagues that passed</caption>
+      <thead><tr><th scope="col">Check</th>{seasons.map(s => <th scope="col">{s.label}</th>)}</tr></thead>
+      <tbody>{places.map(([id, name, what]) => <tr>
+        <th scope="row">{name}<small>{what}</small></th>
+        {passed(id).map((v, i) => <td><span class="mobile" aria-hidden="true">{seasons[i]!.label}</span>{v}</td>)}
+      </tr>)}</tbody>
+    </table>
+    <p>Each league’s page has its own figures. We also repeated all three rankings with a slower, more exact calculation. No league’s share moved by more than 0.3 points. <a href={`${record}#the-three-real-seasons-result-of-29-december-2026`}>Read the full result</a>.</p>
+  </section>
+  <section class="block">
+    <h2>What’s left to test?</h2>
+    <p>Everything above uses matches that had already been played. Real proof needs forecasts made before kickoff. A <a href="/predictions/#test">live test</a> of our match forecasts counts games from 1 January 2027. Our rankings stay experimental at least until it’s over.</p>
+  </section>
+  <Recheck />
+  <section class="block" id="first">
+    <h2>Our first model failed</h2>
+    <p>We tested it on matches from {years[0]} to {years.at(-1)}. Each July it forecast the season ahead using only earlier results. It beat Elo and simple base rates on {cross!.matches} matches between divisions. But inside the leagues, clubs in the top third did better than it expected and clubs in the middle did worse.</p>
+    <Thirds />
+    <p class="note">A win counts as one point, a draw as half and a loss as zero. The largest gap was {worst.toFixed(2)} standard deviations from the forecast, and our limit was {limits.third!.toFixed(2)}.</p>
+    <p>Our rule said one failure meant no ranking. We published its tables anyway, marked provisional, until the new model replaced them on {date(seasons[1]!.computedOn)}. The check still counts as failed. <a href={`${record}#result-the-release-check-failed-26-december-2026`}>Read the full record</a>.</p>
+    <details><summary>Every figure from the first model</summary><Forecasts /></details>
+  </section>
+  </> : <Forecasts />}
   <p><a class="back" href="/predictions/">{isExample ? 'See example match predictions' : 'See the match predictions'}</a></p>
 </Layout>

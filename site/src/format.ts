@@ -42,7 +42,7 @@ export function divisionChecks(cleared: string[], total: number) {
 }
 
 export const olderChecks = (to: string) =>
-  `The starting strength and link removal checks don’t include the newest results or corrections yet. They last ran on matches up to ${date(to)}.`;
+  `Only the direct links check includes the newest results. The others last ran on matches up to ${date(to)}.`;
 
 // Neighbours in the ranking belong together unless every league above the line is separated from every league below it.
 export function groups(ranked: {id: string}[], pairs: Export['pairs']) {

@@ -4,20 +4,20 @@ import { data, isExample, isFindings, latest, seasons } from '../data';
 import { date } from '../format';
 import { logos } from '../logos';
 const playing = seasons.find(s => s.partial);
-const counted = playing?.counted ?? {leagues: 1502, uefa: 324, cups: 13, unconfirmed: undefined}; // the fixed list of 22 December
+const counted = playing?.counted;
 const number = (n: number) => n.toLocaleString('en-GB');
 const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
 ---
 <Layout title="Data & sources" cover="ultra">
   <Fragment slot="intro">
-    <p>We compare the clubs in nine divisions, season by season, using matches since {date(latest.inputsFrom)}.</p>
+    <p>We compare the clubs in nine divisions, season by season. {isFindings ? 'Each ranking uses five seasons of matches, ending with its own.' : `We use matches since ${date(latest.inputsFrom)}.`}</p>
     <p>{isExample ? 'This preview uses invented records. No match results have been published here.' : 'Each league page shows how many matches link it to other divisions and the source for its league table.'}</p>
     <nav class="jumps" aria-label="On this page"><a href="#calculations">Calculation record</a><a href="#reuse">Using our work</a><a href="#credits">Credits</a></nav>
   </Fragment>
   {isFindings && <section class="block first">
     <h2>Newer results</h2>
     <p>These add to the sources further down, which cover {data.season} and earlier.</p>
-    {playing && <article class="entry">
+    {playing && counted && <article class="entry">
       <h3>{playing.label}</h3>
       <p>We’ve added {number(counted.leagues + counted.uefa + counted.cups)} matches played up to {date(playing.cutoff)}: {number(counted.leagues)} in the leagues, {number(counted.uefa)} in UEFA competitions and {number(counted.cups)} in domestic cups. League results come from <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a>. We compared the ones up to 22 December 2026 with Wikipedia and looked up every difference elsewhere. Football-Data was right each time.</p>
       <p>Football-Data can take a few days to add a match. Until then we use the score on Wikipedia, but only once <a href="https://www.openligadb.de/">OpenLigaDB</a> or a table kept by hand agrees, or it has stood unchanged for six hours. {counted.unconfirmed ? `${number(counted.unconfirmed)} ${counted.unconfirmed === 1 ? 'score is' : 'scores are'} still waiting for Football-Data.` : 'Football-Data has confirmed every league score in this table.'}</p>
@@ -30,6 +30,10 @@ const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
       <p>Our league results agree with <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a>. In the final tables, we worked out every club’s record from the scores and it matches Wikipedia’s. The order and points deductions come from Wikipedia.</p>
     </article>
     <article class="entry">
+      <h3>Shots and other leagues</h3>
+      <p>The model also uses results from up to 45 other European top divisions and some lower ones, because our clubs meet clubs from them. Shots and most of these results come from <a href="https://www.football-data.co.uk/">Football-Data.co.uk</a>. The rest come from <a href="https://github.com/schochastics/football-data">schochastics/football-data</a>, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC Attribution 1.0</a>. That source ends in September 2025, so 2026/27 covers fewer of these leagues, and we last updated them on 28 December 2026.</p>
+    </article>
+    <article class="entry">
       <h3>A check against UEFA</h3>
       <p>We compared every club’s European results since 2020/21, including clubs from outside our nine divisions, with <a href="https://www.uefa.com/nationalassociations/uefarankings/club/">UEFA’s club coefficients</a>. The matches and points agree for 664 of 692 club seasons. The other 28 fit known differences: 22 fit extra time, which we leave out, four fit matches UEFA awarded, and two clubs hadn’t yet received UEFA’s minimum points. We didn’t need to correct any result.</p>
       <p>Each season’s ranking also shows <a href="/#uefa">UEFA’s country ranking</a> beside ours. The model doesn’t use either one.</p>
@@ -39,7 +43,7 @@ const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
     <h2>Calculation record</h2>
     {seasons.map(s => <article class="entry">
       <h3><a href={`${s.base}/#reading`}>{s.label}</a></h3>
-      <p>Matches from {date(s.inputsFrom)} to {date(s.cutoff)}. Calculated on {date(s.computedOn)}.{s.checkedTo && ` The starting strength and link removal checks cover matches up to ${date(s.checkedTo)}.`}</p>
+      <p>Matches from {date(s.inputsFrom)} to {date(s.cutoff)}. Calculated on {date(s.computedOn)}.{s.checkedTo && ` Its checks, apart from direct links, cover matches up to ${date(s.checkedTo)}.`}</p>
       <p>Model runs: {s.model.draws.toLocaleString('en-GB')}<br />Model revision: <code>{s.model.commit}</code><br />Input manifest: <code>{s.model.inputManifest}</code></p>
     </article>)}
     <p><a href="/method/">How the model works</a> · <a href="https://github.com/AaravJuneja/whole-table/issues/new?template=report-a-problem.yml">Report an error on GitHub</a></p>

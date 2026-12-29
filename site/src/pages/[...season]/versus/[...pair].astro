@@ -3,7 +3,7 @@ import Layout from '../../../Layout.astro';
 import Ranges from '../../../Ranges.astro';
 import Connections from '../../../Connections.astro';
 import Picture from '../../../Picture.astro';
-import { data, isFindings, latest, seasons } from '../../../data';
+import { isFindings, latest, seasons } from '../../../data';
 import type { Export, Season } from '../../../export';
 import { date, points, runShare, verdict, versus } from '../../../format';
 
@@ -22,7 +22,6 @@ const {season, pair} = Astro.props;
 const {divisions, base, order} = season;
 const a = divisions.find(d => d.id === pair.a)!;
 const b = divisions.find(d => d.id === pair.b)!;
-const years = data.accuracy.seasons;
 const rows = [a,b].flatMap(d => {
   const estimate = order?.find(p => p.id === d.id)?.whole ?? (d.state === 'placed' ? d.figures.whole : undefined);
   return estimate ? [{name:d.name, note:`${d.clubs.length} clubs`, estimate}] : [];
@@ -33,7 +32,7 @@ const meetings = opponents.find(o => o.division === b.id);
 <Layout cover="orbit" title="Compare leagues" pageTitle={`${a.name} versus ${b.name}`} season={season}>
   <Fragment slot="intro">
     <p>Choose two leagues to compare their clubs against the same opponents.</p>
-    {isFindings && <p><strong>This comparison is provisional.</strong> The model <a href="/checks/">failed one forecast check</a> on matches from {years[0]} to {years.at(-1)}.</p>}
+    {isFindings && <p><strong>This comparison is experimental.</strong> The model passed <a href="/checks/">every check we set</a>, but that doesn’t prove the answer is right.</p>}
   </Fragment>
   <nav class="picker" aria-label="Choose leagues">
     {[a,b].map((side, i) => {
@@ -55,7 +54,7 @@ const meetings = opponents.find(o => o.division === b.id);
       <p>Estimated gap ({a.name} minus {b.name}): <strong>{points(pair.gap.value)}</strong>. The 90% range is <em>{points(pair.gap.low)} to {points(pair.gap.high)}</em>.</p>
       <details><summary>What does the gap measure?</summary>
         <p>It’s the difference in expected points share, in percentage points (pp). Each club counts equally. A win earns one point and a draw earns half.</p>
-        <p>The model gives us {season.model.draws.toLocaleString('en-GB')} possible sets of league strengths, which we call runs. We measure the gap in each set. The middle gap can differ slightly from the difference between the two estimates above.</p>
+        <p>The model gives us {season.model.draws.toLocaleString('en-GB')} possible sets of league strengths, which we call runs. We measure the gap in each one.{order && ' Half of them assume that clubs from one country can all do much better or worse in Europe than at home. We show the wider range and the lower share of the two halves, so the shares don’t have to add up to 100%.'}</p>
       </details>
     </>}
   </section>

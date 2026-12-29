@@ -5,7 +5,7 @@ Whole Table compares football leagues by giving every club equal weight, from th
 **[See the ranking](https://league.squeakyfiddlepro.me/)** · [Compare two leagues](https://league.squeakyfiddlepro.me/versus/) or [two clubs](https://league.squeakyfiddlepro.me/clubs/) · [How it works](https://league.squeakyfiddlepro.me/method/) · [How each check went](https://league.squeakyfiddlepro.me/checks/)
 
 > [!NOTE]
-> This is an experiment, and every season's ranking is provisional. The model behind them failed one of our checks, so [this isn't the final version](EXPERIMENTS.md#provisional-ranking-27-december-2026).
+> This is an experiment. The ranking passed [every check we set](EXPERIMENTS.md#the-three-real-seasons-result-of-29-december-2026) on matches already played, but that doesn't prove the order is right.
 
 ## The ranking so far
 
@@ -13,17 +13,17 @@ Nine European divisions in 2025/26, the latest full season. There are also table
 
 | Possible rank | Division | Expected points share |
 | --- | --- | ---: |
-| 1st | Premier League | 70.5% |
-| 2nd to 5th | Bundesliga | 57.1% |
-| 2nd to 5th | La Liga | 56.4% |
-| 2nd to 5th | Serie A | 55.7% |
-| 2nd to 5th | Ligue 1 | 54.5% |
-| 6th to 9th | Championship | 41.6% |
-| 6th to 9th | Primeira Liga | 40.0% |
-| 6th to 9th | Eredivisie | 37.2% |
-| 6th to 9th | Segunda | 36.7% |
+| 1st to 2nd | Premier League | 70.0% |
+| 2nd to 5th | La Liga | 57.3% |
+| 2nd to 6th | Bundesliga | 56.6% |
+| 2nd to 6th | Serie A | 55.9% |
+| 2nd to 6th | Ligue 1 | 53.8% |
+| 4th to 9th | Primeira Liga | 44.1% |
+| 6th to 9th | Segunda | 38.3% |
+| 6th to 9th | Championship | 37.6% |
+| 6th to 9th | Eredivisie | 36.5% |
 
-A win counts as one point, a draw as half and a loss as zero, so 50% is an even contest. There are three groups: the Premier League, the next four, and the last four. The results can't put the leagues inside a group in order.
+A win counts as one point, a draw as half and a loss as zero, so 50% is an even contest. **Most neighbours are too close to order.** The Premier League is clearly ahead of the rest. La Liga, the Bundesliga, Serie A and Ligue 1 are clearly ahead of the last three, but we can't say which of the four is strongest. The Primeira Liga could belong with either group.
 
 ## How it works
 
@@ -34,14 +34,13 @@ A win counts as one point, a draw as half and a loss as zero, so 50% is an even 
 
 ## Where it stands
 
-**The ranking above is provisional.** On 508 matches between divisions from 2022/23 to 2024/25, the model's forecasts scored better than Elo ratings. In league matches, they [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026): clubs in the top third of their division did better than forecast. Our rule said not to publish a ranking after that. We [show it anyway](EXPERIMENTS.md#provisional-ranking-27-december-2026), marked provisional, because it's the best comparison we have.
+**The ranking comes from our second model.** The first one [failed a check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026): clubs in the top third of their division did better than it forecast. We marked its rankings as provisional and built another. Before the new one could replace them, it had to:
 
-**A newer model may replace it.** It updates every week. Two versions of it have each passed a one-time test on past seasons:
+- **Forecast matches it had never been scored on.** It [beat Elo and a simpler model](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 European matches from seven seasons.
+- **Find answers we already knew.** It passed on [500 invented seasons](EXPERIMENTS.md#known-answer-simulations-counted-result-29-december-2026) and, after a fix, on [120 more](EXPERIMENTS.md#extra-invented-seasons-second-result-29-december-2026).
+- **Give each league a steady place.** All nine passed [every check](EXPERIMENTS.md#the-three-real-seasons-result-of-29-december-2026) in all three seasons, such as taking away a league's most important matches.
 
-- **League matches:** the first version [beat Elo and a simpler model](EXPERIMENTS.md#result-passed-28-december-2026) on 47,886 matches. The same model, fitted to 22 divisions, now [forecasts matches before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch. That has its own test, which counts matches from 1 January 2027.
-- **European matches:** a wider version, which also learns from these, [beat Elo and a simpler model](EXPERIMENTS.md#sealed-test-result-29-december-2026) on 4,835 of them. That doesn't show which league is stronger.
-
-Before it can rank leagues, it has to find the right answer in simulated seasons and pass checks on each league's place. [PLAN.md](PLAN.md) has the next steps.
+**It's still an experiment.** We had already seen these seasons, and only new matches can test it properly. A version for league matches [forecasts them before kickoff](https://github.com/AaravJuneja/whole-table/tree/forecasts), with a public timestamp for each batch. That test counts matches from 1 January 2027. [PLAN.md](PLAN.md) has the next steps.
 
 ## The posters
 
