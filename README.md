@@ -6,7 +6,7 @@ GitHub Actions checks for updates every three hours. These snapshots have not be
 
 | Competition | Fixtures | With a 90-minute score | Flagged | Latest scored fixture (UTC) |
 | --- | ---: | ---: | ---: | --- |
-| [Premier League](openligadb/2026-27/pl.json) | 380 | 169 | 0 | 2026-12-27 |
+| [Premier League](openligadb/2026-27/pl.json) | 380 | 172 | 0 | 2026-12-29 |
 | [Bundesliga](openligadb/2026-27/bl1.json) | 306 | 126 | 0 | 2026-12-20 |
 | [Eredivisie](openligadb/2026-27/ere.json) | 306 | 151 | 0 | 2026-12-20 |
 | [Champions League (league phase)](openligadb/2026-27/ucl.json) | 144 | 108 | 0 | 2026-12-09 |

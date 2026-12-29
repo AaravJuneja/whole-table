@@ -22,7 +22,7 @@
     "15": "2026-12-21T17:43:54.48",
     "16": "2026-12-21T17:10:05.88",
     "17": "2026-12-27T21:53:02.673",
-    "18": "2026-09-20T04:40:07.617",
+    "18": "2026-12-29T23:09:16.377",
     "19": "2026-09-20T04:17:33.373",
     "20": "2026-09-20T04:18:14.71",
     "21": "2026-11-20T04:15:22.94",
@@ -3284,8 +3284,11 @@
         "id": 8792,
         "name": "Leeds United"
       },
-      "source_finished": false,
-      "score_90": null,
+      "source_finished": true,
+      "score_90": [
+        0,
+        5
+      ],
       "score_issue": null
     },
     {
@@ -3300,8 +3303,11 @@
         "id": 8790,
         "name": "Brighton & Hove Albion"
       },
-      "source_finished": false,
-      "score_90": null,
+      "source_finished": true,
+      "score_90": [
+        1,
+        1
+      ],
       "score_issue": null
     },
     {
@@ -3316,8 +3322,11 @@
         "id": 4244,
         "name": "Manchester City"
       },
-      "source_finished": false,
-      "score_90": null,
+      "source_finished": true,
+      "score_90": [
+        0,
+        0
+      ],
       "score_issue": null
     },
     {
