@@ -10,7 +10,11 @@ Spin doctor uses the rings and ball from `orbit.html`. The hook of the question 
 
 The display type and letter outlines use [Barlow Condensed Black](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) ([licence](public/fonts/barlowcondensed.txt)). The text and navigation use [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) Regular and Bold ([licence](public/fonts/dmsans.txt)). Both are served locally under the SIL Open Font License 1.1.
 
-The club pages draw their pitch in `src/clubs.css`. The two table football players, `public/art/striker.svg` and `keeper.svg`, are original to Whole Table and shared by every page.
+## Club World
+
+The lettering on `public/art/club-world.svg` uses [Archivo](https://github.com/google/fonts/tree/main/ofl/archivo) ([licence](public/fonts/archivo.txt)). The club pages use a local variable subset for headings and names. `ClubOrbit.astro` prints one name per division on the ring. Keep `public/art/club-orbit.css` external for the same reason as `motion.css`. Its starting layout shows the globe, both links and a shortcut to the index without scroll timelines.
+
+`src/shirts.json` maps club IDs to a body colour, trim and pattern in `src/shirts.css`. These are original, simplified illustrations of 2026/27 home colours. Some references were provisional. Check the colours each season, including promoted clubs. Missing entries get a white shirt with purple trim. The season export supplies all the names and determines which clubs appear.
 
 ## Loading
 
@@ -22,7 +26,7 @@ Images are AVIF with a WebP copy for browsers that can't show AVIF. Use `src/Pic
 
 ## Typography studies
 
-Three early studies used these fonts. The site doesn't use them and this repository no longer holds them. Each family is licensed under the SIL Open Font License 1.1.
+Three early studies used these fonts. Only Archivo is in use today. Each family is licensed under the SIL Open Font License 1.1.
 
 | Study | Family | Source | Licence |
 | --- | --- | --- | --- |

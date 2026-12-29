@@ -52,7 +52,7 @@ try {
     __PREDICTIONS__: JSON.stringify(predictions), __CLUBS__: JSON.stringify(ratings)}}});
   const required = new Set(['_headers', 'method/index.html', 'data/index.html',
     'checks/index.html', 'posters/index.html', 'predictions/index.html',
-    'art/striker.svg', 'art/keeper.svg',
+    'art/club-world.svg', 'art/club-orbit.css', 'fonts/archivo.woff2', 'fonts/archivo.txt',
     ...(ratings ? ['clubs/index.html', ...ratings.leagues.flatMap(({clubs}) => clubs.flatMap(({id}) => [
       `clubs/${id}/index.html`, ...clubs.filter(c => c.id > id).map(c => `clubs/${id}/${c.id}/index.html`),
     ]))] : []),

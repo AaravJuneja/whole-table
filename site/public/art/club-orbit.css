@@ -1,0 +1,127 @@
+/* The still poster keeps both featured clubs and the index in the normal reading order. */
+[data-cover=clubs] header { position:absolute; width:100%; z-index:2 }
+/* The transparent corners of the tilted SVG extend beyond the painted ring. */
+[data-cover=clubs] main { overflow-x:clip }
+.club-orbit { position:relative }
+.orbit-stage {
+  position:relative; height:580px; height:max(520px,100svh); container-type:size;
+  isolation:isolate; font-family:Archivo, sans-serif;
+}
+.orbit-skip {
+  position:absolute; z-index:3; left:50%; top:91%; translate:-50% -50%;
+  display:flex; align-items:center; gap:.6em; padding:.78em 1.3em; white-space:nowrap;
+  background:var(--ink); color:var(--paper); font-size:clamp(16px,1.65vw,23px);
+  line-height:1.15; font-weight:760; letter-spacing:-.04em; text-decoration:none;
+}
+.orbit-skip:hover { text-decoration:underline }
+.planet,.satellite { position:absolute; left:50%; translate:-50% -50% }
+.planet {
+  top:37%; z-index:1; width:180px; width:min(55cqw,35cqh); aspect-ratio:1; pointer-events:none;
+  transform:rotate(-19deg); --tilt:-19deg;
+}
+.planet img { position:absolute; width:100%; height:100%; transform:rotate(34deg) }
+.ring {
+  position:absolute; width:160%; height:55%; left:-30%; top:22.5%; overflow:visible;
+  fill:white; font-size:47px; font-weight:700; letter-spacing:-.025em;
+}
+.ring path { stroke:var(--ink); stroke-width:86; fill:none; stroke-linecap:round }
+.planet:before,.planet:after {
+  content:''; position:absolute; width:13%; aspect-ratio:1; top:-8%; left:-6%; background:var(--ink);
+  clip-path:polygon(50% 0,58% 39%,88% 12%,62% 43%,100% 50%,62% 57%,88% 88%,58% 62%,50% 100%,42% 62%,12% 88%,38% 57%,0 50%,38% 43%,12% 12%,42% 39%);
+}
+.planet:after { width:9%; top:95%; left:94% }
+.satellite {
+  --side:1; top:68%; width:25%; width:min(27cqw,22cqh); transform:translateX(-95%); color:inherit;
+  text-align:center; text-decoration:none; line-height:1.06;
+}
+.satellite+.satellite { --side:-1; transform:translateX(95%) }
+.satellite .shirt { width:100%; rotate:calc(-7deg * var(--side)) }
+.satellite b {
+  position:absolute; left:-20%; top:114%; width:140%; font-size:clamp(14px,2.5cqmin,25px);
+  letter-spacing:-.045em; font-weight:740; text-wrap:balance; overflow-wrap:anywhere;
+}
+.satellite:hover b { text-decoration:underline }
+@media (max-height:539px) {
+  [data-cover=clubs] header { position:static }
+  .orbit-skip { top:7% }
+}
+@media (max-height:539px) and (min-width:500px) {
+  .orbit-stage { height:max(218px,calc(100svh - 102px)) }
+  .planet { top:36%; width:min(33cqw,55cqh) }
+  .satellite { top:30%; width:min(21cqw,40cqh); transform:translateX(-34cqw) }
+  .satellite+.satellite { transform:translateX(34cqw) }
+  .orbit-skip { top:84% }
+}
+
+/* One clock for the whole pass. The last 45svh belong to the real index, which
+   scrolls up under the two shirts and takes over as the poster unpins. */
+@supports (animation-timeline:view()) and (animation-range:contain 0% contain 100%) and (height:1cqh) {
+  @media screen and (min-height:540px) {
+    .club-orbit { height:280svh; margin-bottom:-45svh; view-timeline:--clubs block }
+    .orbit-stage { position:sticky; top:0 }
+    .planet { --move:orbit; top:50%; width:min(61cqw,67cqh,calc(92cqh - 180px)) }
+    .planet img { --move:spin }
+    .satellite {
+      --move:arc; top:50%; width:min(27cqw,30cqh);
+      --reach:calc(var(--side) * min(30cqw,49cqh));
+    }
+    .satellite b { --move:unfold }
+    .orbit-skip { --move:land }
+    @container (aspect-ratio < 1.28) {
+      .planet { --move:rise }
+      .satellite { width:min(35cqw,23cqh); --reach:calc(var(--side) * 27cqw); --drop:18cqh; --finish:8cqh }
+      .satellite b { left:-10%; width:120% }
+    }
+    @container (aspect-ratio < .87) {
+      .planet { width:min(84cqw,49cqh,calc(72cqh - 160px)); --tilt:-51deg }
+      .planet:before { top:-19%; left:74% }
+      .planet:after { top:110%; left:23% }
+    }
+    .orbit-stage :is(.planet,.planet img,.satellite,.satellite b,.orbit-skip) {
+      animation:var(--move) 1s linear both;
+      animation-timeline:--clubs;
+      animation-range:contain 0% contain 100%;
+    }
+  }
+}
+@keyframes orbit {
+  0%,10% { transform:translateY(1cqh) rotate(var(--tilt)) scale(1) }
+  26% { transform:translateY(0) rotate(calc(var(--tilt) - 9deg)) scale(.97) }
+  43% { transform:translateY(-5cqh) rotate(-29deg) scale(.69) }
+  63% { transform:translateY(-4cqh) rotate(9deg) scale(.39) }
+  77% { transform:translateY(-9cqh) rotate(-8deg) scale(.32) }
+  100% { transform:translateY(-27cqh) rotate(-23deg) scale(.235) }
+}
+@keyframes rise {
+  0%,10% { transform:translateY(2cqh) rotate(var(--tilt)) scale(1) }
+  26% { transform:translateY(0) rotate(calc(var(--tilt) - 9deg)) scale(.99) }
+  43% { transform:translateY(-6cqh) rotate(-34deg) scale(.76) }
+  63% { transform:translateY(-23cqh) rotate(9deg) scale(.55) }
+  77% { transform:translateY(-28cqh) rotate(-8deg) scale(.48) }
+  100% { transform:translateY(-39cqh) rotate(-23deg) scale(.25) }
+}
+@keyframes spin {
+  0%,10% { transform:rotate(calc(15deg - var(--tilt))) }
+  27% { transform:rotate(calc(42deg - var(--tilt))) }
+  54% { transform:rotate(303deg) }
+  73% { transform:rotate(381deg) }
+  100% { transform:rotate(397deg) }
+}
+@keyframes arc {
+  0%,20% { visibility:hidden; transform:perspective(100cqh) translate(0,0) rotateY(calc(75deg * var(--side))) rotate(0deg) scale(.18) }
+  34% { visibility:visible; transform:perspective(100cqh) translate(calc(-.66 * var(--reach)),calc(11cqh * var(--side) - 3cqh)) rotateY(calc(53deg * var(--side))) rotate(calc(-33deg * var(--side))) scale(.52) }
+  51% { transform:perspective(100cqh) translate(calc(-1 * var(--reach)),calc(12cqh * var(--side) - 7cqh + .55 * var(--drop,0px))) rotateY(calc(22deg * var(--side))) rotate(calc(-12deg * var(--side))) scale(.95) }
+  65% { transform:perspective(100cqh) translate(calc(-.94 * var(--reach)),calc(-3cqh * var(--side) - 4cqh + .76 * var(--drop,0px))) rotateY(calc(-9deg * var(--side))) rotate(calc(11deg * var(--side))) scale(1.06) }
+  77% { transform:perspective(100cqh) translate(calc(-.91 * var(--reach)),calc(-10cqh + var(--drop,0px))) rotateY(0deg) rotate(0deg) scale(1) }
+  100% { transform:perspective(100cqh) translate(calc(-.91 * var(--reach)),calc(-30cqh + var(--finish,0px))) rotateY(0deg) rotate(0deg) scale(.8) }
+}
+@keyframes unfold {
+  0%,48% { opacity:0; transform:translateY(-.6em) }
+  65%,100% { opacity:1; transform:translateY(0) }
+}
+@keyframes land {
+  0%,55% { top:91% }
+  76% { top:81% }
+  100% { top:48% }
+}
+@media print { .club-orbit { display:none } }

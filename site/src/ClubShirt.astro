@@ -1,0 +1,9 @@
+---
+import shirts from './shirts.json';
+
+interface Props { id: string }
+// A new club still has a working link before its colours are drawn.
+const colours: Record<string, string[]> = shirts;
+const [body, trim, cut] = colours[Astro.props.id] ?? ['white', 'purple', 'plain'];
+---
+<i class="shirt" aria-hidden="true" data-body={body} data-trim={trim} data-cut={cut}></i>
