@@ -9,6 +9,7 @@ This is the full record of our plans, tests and results, roughly in date order. 
 | [Newer model: league forecasts updated weekly](#result-passed-28-december-2026) | Passed |
 | [Newer model: UEFA matches](#sealed-test-result-29-december-2026) | Passed |
 | [Newer model: simulations](#known-answer-simulations-counted-result-29-december-2026) | Passed on invented seasons |
+| [Newer model: extra simulations for 2025/26 and 2026/27](#extra-invented-seasons-first-result-29-december-2026) | Failed. Three of 120 fits stopped with a numerical error |
 | [Newer model: checks on each league's place](#placing-leagues-with-the-new-model-rule-of-29-december-2026) | Limits published. No real season has been fitted yet |
 | [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
 | [Clubs inside their own division: ranges and claims](#second-club-check-result-29-december-2026) | Passed on invented seasons |
@@ -2970,3 +2971,20 @@ The program is `research/placing.py` at commit `080b7d1`. The hash of its plan f
 - **What this doesn't show.** These seasons were invented from a model like ours, on the 2024/25 schedule. They show that the method recovers answers it could know, not that real leagues behave this way.
 
 **Next.** The provisional tables stay for now. The 120 extra invented seasons on the 2025/26 and 2026/27 schedules are still running, and no real season has been fitted. We publish the plan hash for the real seasons once those have been judged.
+
+### Extra invented seasons, first result, 29 December 2026
+
+**Failed on both schedules.** Three of the 120 fits stopped with a numerical error, and the rule allows none. The other two limits were met. The seasons were judged once, with seed 2026122908 and plan `10a2fbfc75835e4694fb892f191a1261f938501661bce7881463f31156e48e48`.
+
+| Schedule | Seasons | Failed fits (limit 0) | 90% ranges that held the true value | Lower bound (limit 85%) | Lowest pair (reported) | Wrong claims within 50 Elo | Upper bound (limit 5%) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2025/26 | 60 | 2 | 91.9% | 87.5% | 91.4% | 1.0% | 1.8% |
+| 2026/27 | 60 | 1 | 92.2% | 88.9% | 88.1% | 1.3% | 2.2% |
+
+A failed season counts as nine misses in the ranges. The lowest pair and the wrong claims cover only the seasons that finished.
+
+- **What went wrong:** all three stopped with "Fit failed the gradient check". The search for the best settings gave up before it met its own stopping rule, so those seasons have no answer at all.
+- **Why the 500 counted seasons didn't show it:** their search started from the true settings, which only an invented season has. These 120 started from zero, as a real season must.
+- **What it means for the tables:** all three seasons keep their provisional tables. 2024/25 didn't need extra seasons of its own, but all three share one plan, so it waits too. No real season has been fitted with the newer model, and this plan will never be used for one.
+
+**Next.** The search has to become more reliable without loosening its stopping rule. That changes the method, so we'll say what changed and run both schedules again before publishing a plan for the real seasons.
