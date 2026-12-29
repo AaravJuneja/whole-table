@@ -5,7 +5,7 @@ Whole Table compares football leagues by giving every club equal weight, from th
 **[See the ranking](https://league.squeakyfiddlepro.me/)** · [Compare two leagues](https://league.squeakyfiddlepro.me/versus/) or [two clubs](https://league.squeakyfiddlepro.me/clubs/) · [How it works](https://league.squeakyfiddlepro.me/method/) · [How each check went](https://league.squeakyfiddlepro.me/checks/)
 
 > [!NOTE]
-> This is an experiment. The ranking passed [every check we set](EXPERIMENTS.md#the-three-real-seasons-result-of-29-december-2026) on matches already played, but that doesn't prove the order is right.
+> This is an experiment. The ranking passed [our checks](EXPERIMENTS.md#the-three-real-seasons-result-of-29-december-2026) on matches already played, one of them on the second try, but that doesn't prove the order is right.
 
 ## The ranking so far
 

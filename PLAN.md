@@ -1,6 +1,6 @@
 # Plan
 
-**Status, 30 December 2026:** the [site](https://league.squeakyfiddlepro.me/) ranks nine divisions in three seasons with a model that has passed every check we set. The ranking stays experimental until forecasts made before kickoff have been tested. [EXPERIMENTS.md](EXPERIMENTS.md) has every rule and result.
+**Status, 30 December 2026:** the [site](https://league.squeakyfiddlepro.me/) ranks nine divisions in three seasons with a model that has passed our checks, one of them on the second try. The ranking stays experimental until forecasts made before kickoff have been tested. [EXPERIMENTS.md](EXPERIMENTS.md) has every rule and result.
 
 ## Done
 

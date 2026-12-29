@@ -36,7 +36,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   <Fragment slot="intro">
     {!isExample && logos[d.id] && <img class="label" src={`/art/logo-${d.id}.svg`} alt={`${d.name} logo`} />}
     <p>{d.country} · Tier {d.tier} · {d.clubs.length} clubs</p>
-    {placing ? <p><strong>Experimental rank: {position(placing.rank)} divisions compared.</strong> {partial && `This covers matches up to ${date(cutoff)}, so it can still move. `}{placing.unresolved ? <>One of <a href="#evidence">this league’s checks</a> failed after we added newer results, so treat its place with extra care.</> : <>It passed <a href="/checks/">every check we set</a>, but that doesn’t prove it’s right.</>}</p>
+    {placing ? <p><strong>Experimental rank: {position(placing.rank)} divisions compared.</strong> {partial && `This covers matches up to ${date(cutoff)}, so it can still move. `}{placing.unresolved ? <>One of <a href="#evidence">this league’s checks</a> failed after we added newer results, so treat its place with extra care.</> : <>It passed <a href="/checks/">our checks</a>, but that doesn’t prove it’s right.</>}</p>
       : d.state === 'placed' ? <p><strong>Estimated rank: {position(d.rank)} divisions compared.</strong> These estimates are still being tested, and the ranges show how uncertain they are.</p>
       : <p><strong>{d.state === 'domestic' ? 'Domestic profile' : `Not rated for ${label}`}.</strong> {d.reason}</p>}
     <nav class="jumps" aria-label="League links">{pairs.length > 0 && <a href="#pairs">Compare leagues</a>}<a href="#evidence">Match evidence</a><a href="#final">{partial ? 'Table so far' : 'Final table'}</a>{ratings && <a href={`/clubs/#${d.id}`}>Compare clubs in {ratings.season}</a>}</nav>

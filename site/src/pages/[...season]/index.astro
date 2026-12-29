@@ -2,7 +2,7 @@
 import Layout from '../../Layout.astro';
 import { isExample, isFindings, seasonPaths } from '../../data';
 import type { Season } from '../../export';
-import { date, divisionChecks, groups, olderChecks } from '../../format';
+import { closeCalls, date, divisionChecks, olderChecks } from '../../format';
 import Findings from '../../Findings.astro';
 import Ranges from '../../Ranges.astro';
 
@@ -17,13 +17,8 @@ const rows = (order
 const withheld = divisions.filter(d => d.state !== 'placed');
 const cleared = divisions.filter((_, i) => order && !order[i]!.unresolved).map(d => d.name);
 const open = divisions.filter((_, i) => order?.[i]!.unresolved).map(d => d.name);
-const tiers = order ? groups(rows, season.pairs) : [];
 const list = new Intl.ListFormat('en-GB');
-const called = (id: string) => (/^(premier-league|championship|bundesliga|eredivisie|primeira-liga)$/.test(id) ? 'the ' : '') + divisions.find(d => d.id === id)!.name;
-const sentence = ({ids, tied}: typeof tiers[number]) => {
-  const names = list.format(ids.map(called)), start = names[0]!.toUpperCase() + names.slice(1);
-  return ids.length === 1 ? `${start} stands alone.` : tied ? `${start} are too close to order.` : `Among ${names}, we can only separate some pairs.`;
-};
+const calls = order && closeCalls(rows, season.pairs);
 const played = divisions.map(({evidence: {domestic: d}}) => Math.round(100 * (d.expected - (d.remaining ?? 0)) / d.expected));
 ---
 <Layout title={isFindings ? 'Experimental ranking' : 'League strength'} cover="bend" season={season}>
@@ -31,20 +26,21 @@ const played = divisions.map(({evidence: {domestic: d}}) => Math.round(100 * (d.
     <p>How would each league fare against the same opponents? We give every club equal weight, from champions to last place.</p>
     {isFindings ? <>
       {season.partial && <p><strong>This is our estimate as of {date(season.cutoff)}, not a forecast of the final table.</strong> We’ve counted {Math.min(...played)}% to {Math.max(...played)}% of each division’s matches this season.</p>}
-      <p><strong>This ranking is experimental.</strong> It passed <a href="/checks/">every check we set</a> on matches already played{open.length > 0 && `, but ${list.format(open)} ${open.length === 1 ? 'has' : 'have'} failed one since we added newer results`}. That doesn’t prove the order is right.</p>
+      <p><strong>This ranking is experimental.</strong> It passed <a href="/checks/">our checks</a> on matches already played, one of them on the second try{open.length > 0 && `, but ${list.format(open)} ${open.length === 1 ? 'has' : 'have'} failed one since we added newer results`}. That doesn’t prove the order is right.</p>
     </>
       : <p>These estimates are still being tested, and the ranges show how uncertain they are.</p>}
     <p><a href={`${base}/versus/`}>Compare two leagues</a> or <a href={`${base}/versus/#meetings`}>see how the divisions connect</a>.</p>
   </Fragment>
   {rows.length > 0 && <section aria-label="League strength estimates">
-    <Ranges column="Division" rows={rows} caption={order ? `${season.label} · Experimental ranking` : `${isExample ? 'Example' : 'Europe'} · ${rows.length} of ${divisions.length} divisions compared`} />
-    {order && <>
-      <p class="note"><strong>{tiers.length > 1 ? `The results split the table into ${['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][tiers.length - 2]} groups.` : 'The results don’t split the table into clear groups.'}</strong> {tiers.map(sentence).join(' ')}</p>
-      <p class="note">We also check each division’s place in the table. {divisionChecks(cleared, divisions.length)}{season.checkedTo && ` ${olderChecks(season.checkedTo)}`} A better model could move any division.</p>
+    {calls && <>
+      <h2 class="ranking-headline">{calls.headline}</h2>
+      <p class="ranking-rule">Each row names the leagues we can’t separate from that division. We only call one league stronger if it comes out ahead in at least 95.5% of model runs.</p>
     </>}
-    <p class="note">A win counts as one point, a draw as half and a loss as zero. The middle line marks 50%, an even contest. Open a division to see which others the results can separate.</p>
+    <Ranges column="Division" rows={rows} close={calls?.names} caption={order ? `${season.label} · Experimental ranking` : `${isExample ? 'Example' : 'Europe'} · ${rows.length} of ${divisions.length} divisions compared`} />
+    <p class="note">We sort by estimated points share. A win counts as one point, a draw as half and a loss as zero. The middle line marks 50%, an even contest.</p>
+    {order && <p class="note">We also check each division’s place in the table. {divisionChecks(cleared, divisions.length)}{season.checkedTo && ` ${olderChecks(season.checkedTo)}`} A better model could move any division.</p>}
     <details><summary>Why can two divisions have the same rank range?</summary>
-      <p>Each model run gives a possible order. We show the central 90% of positions for each division. We only call one stronger if it comes out ahead in at least 95.5% of the same runs. Overlapping ranges alone cannot settle that question. <a href="/method/">Read the method</a>.</p>
+      <p>We show the middle 90% of positions for each division across all model runs. Two leagues can have the same range even if one usually finishes higher. To tell them apart, we compare their positions in each run. <a href="/method/">Read the method</a>.</p>
     </details>
   </section>}
   {isFindings && <Findings season={season} />}
