@@ -196,7 +196,7 @@ def collect(state, base, now):
 
 
 def fixture_lists(state):
-    """Football-Data.co.uk's fixture lists, oldest first: those behind our forecasts and every one we've seen here."""
+    """Football-Data.co.uk's fixture lists, oldest first. The ones behind our forecasts only cover the time before our first here."""
     with (live.STORE / 'running').open('a') as gate:
         fcntl.flock(gate, fcntl.LOCK_SH)  # wait for live.py to finish writing
         batches, _ = live.load_batches(live.BRANCH)
@@ -205,9 +205,9 @@ def fixture_lists(state):
     if body is not None:
         kept = [*kept, [datetime.now(timezone.utc).isoformat(), live.keep(body)]]
     state['lists'] = tag, kept
-    every = [(live.moment_of(batch['made']), batch['sources']['fixtures']) for batch in batches]
-    every += [(datetime.fromisoformat(time), name) for time, name in kept]
-    return [live.fixtures((live.STORE / f'{name}.csv').read_bytes()) for name in [*(name for _, name in sorted(every)), kept[-1][1]]]  # the last one is what the source has now
+    began = datetime.fromisoformat(kept[0][0])
+    names = [batch['sources']['fixtures'] for batch in batches if live.moment_of(batch['made']) < began] + [name for _, name in kept]
+    return [live.fixtures((live.STORE / f'{name}.csv').read_bytes()) for name in names]
 
 
 def assemble(base, state, matches):
