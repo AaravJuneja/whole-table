@@ -1,5 +1,7 @@
 from datetime import date
+import json
 import unittest
+from unittest import mock
 
 import numpy as np
 from scipy import sparse
@@ -100,6 +102,60 @@ class PlacingTests(unittest.TestCase):
         second = run(flipped)
         self.assertEqual((second['forecast'], second['variance']), (first['forecast'], first['variance']))
         self.assertGreaterEqual(second['points'], first['points'])
+
+    def test_a_whole_season_runs_and_can_be_saved(self):
+        small = lambda *args, **options: exact(*args, **options, points=8, draws=5)
+        exact = placing.exact
+        with mock.patch.object(placing, 'OURS', OURS), mock.patch.object(placing, 'PAIRS', {'A2': 'A1'}), mock.patch.object(placing, 'exact', small):
+            found = placing.run(self.rows, TIERS, self.x, .1 * np.eye(12), .01 * np.eye(12), 7, 2003)
+        saved = json.loads(json.dumps(placing.plain(found), allow_nan=False))
+        self.assertEqual(saved['limits'].keys(), set(OURS))
+        self.assertEqual(saved['passed'], all(all(v.values()) for v in saved['limits'].values()))
+        self.assertAlmostEqual(sum(saved['usual']['share']), 150)
+        self.assertEqual(saved['starting'].keys(), {f'{d}|{s}' for d in OURS for s in (1, -1)})
+
+    def result(self, **changes):
+        n = len(OURS)
+        cuts = {f'cut:club:{d}': dict(label=f'{d} most linked clubs', direct_after_cut={o: dict(matches=3) for o in OURS}) for d in OURS}
+        return dict(ledger=dict(divisions={d: dict(direct=dict(matches=5)) for d in OURS}, cuts=cuts), removed=dict(cut=(np.zeros(n), np.ones(n))),
+                    differences=dict(share=np.zeros(n), ends=np.zeros(n), places=np.zeros(n), claims=np.zeros(n, bool)),
+                    second_tiers=dict(A2=dict(matches=4, z=2.24)), starting={(d, s): 25. * s for d in OURS for s in (1, -1)}) | changes
+
+    def test_each_limit_stops_only_its_division(self):
+        broken = lambda key, value: dict(share=np.zeros(3), ends=np.zeros(3), places=np.zeros(3), claims=np.zeros(3, bool)) | {key: np.array(value)}
+        cases = {
+            'start': dict(starting={(d, s): (25.1 if d == 'A1' else 25) * s for d in OURS for s in (1, -1)}),
+            'evidence': dict(removed=dict(cut=(np.array([-15.1, 15., 30]), np.array([21., 1, 100])))),
+            'share': dict(differences=broken('share', [.76, .75, 0])),
+            'ends': dict(differences=broken('ends', [1.51, 1.5, 0])),
+            'places': dict(differences=broken('places', [2, 1, 0])),
+            'claims': dict(differences=broken('claims', [True, False, False])),
+        }
+        with mock.patch.object(placing, 'OURS', OURS):
+            self.assertTrue(all(all(v.values()) for v in placing.limits(self.result()).values()))
+            for name, change in cases.items():
+                with self.subTest(name=name):
+                    failed = {(d, k) for d, row in placing.limits(self.result(**change)).items() for k, v in row.items() if not v}
+                    self.assertEqual(failed, {('A1', name)})
+            for z, matches in ((-2.25, 4), (None, 0)):
+                found = placing.limits(self.result(second_tiers=dict(A2=dict(matches=matches, z=z))))
+                self.assertEqual({(d, k) for d, row in found.items() for k, v in row.items() if not v}, {('A2', 'cups')})
+            few = self.result()
+            few['ledger']['cuts']['cut:club:B1']['direct_after_cut']['B1']['matches'] = 0
+            self.assertEqual({(d, k) for d, row in placing.limits(few).items() for k, v in row.items() if not v}, {('B1', 'direct')})
+
+    def test_differences_ignore_claims_near_the_line(self):
+        rng = np.random.default_rng(8)
+        draws = rng.normal([.5, .52, .6], .02, (4000, 3))
+        first = placing.summary(draws, draws)
+        np.testing.assert_allclose(first['range'], 100 * np.quantile(draws, (.05, .95), axis=0))
+        same = placing.differences(first, first)
+        self.assertEqual((same['share'].max(), same['ends'].max(), same['places'].max(), same['claims'].any()), (0, 0, 0, False))
+        usual, exact = dict(first), dict(first)
+        for true, differs in ((.976, True), (.974, False)):
+            usual['ahead'], exact['ahead'] = np.zeros((3, 3)), np.zeros((3, 3))
+            exact['ahead'][2, 0] = true
+            np.testing.assert_array_equal(placing.differences(usual, exact)['claims'], [False, False, differs])
 
 
 if __name__ == '__main__':

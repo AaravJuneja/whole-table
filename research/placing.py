@@ -1,27 +1,43 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Additional term: see NOTICE
 
-"""Checks before the newer model may place a league: starting strength, removing evidence, second tiers and full sampling.
+"""Placing the leagues with the newer model, and the checks each division must pass first. EXPERIMENTS.md holds the limits.
 
-EXPERIMENTS.md holds the limits. A strength here is a division's average club minus the average of the other divisions, in Elo points.
+  python -m research.placing plan <seed>
+  python -m research.placing run <seed> <season>
+
+`plan` saves the plan and prints its hash, binding the code, input, solver versions and seed. `run` refuses until EXPERIMENTS.md
+holds that hash, then fits one season's comparison and its checks and saves them once.
+
+The input holds every match from 2020/21 with its capped margin and shot ratio, and the starting settings with their uncertainty.
+A strength here is a division's average club minus the average of the other divisions, in Elo points.
 """
 
 from collections import defaultdict
 from datetime import date, timedelta
+from hashlib import sha256
+import json
+import sys
 
 import numpy as np
 from scipy import sparse
 from scipy.special import expit, log_expit
 
-from model.inputs import CROSS_TIER
+from model.inputs import CROSS_TIER, Fixture
 from model.placement import cut_ledger
-from .domestic import Domestic
 from .europe import Europe
 from .fast_forecasts import Ordering, factorized_conditional
-from .known import ELO, members, own, places, roster_figures
+from .fresh import ROOT, published, write
+from .known import ELO, compare, figures, members, own, places, roster_figures, verdict
+from .worlds import EFFECT, OURS, commit, held, token, versions
 
 
-SHIFT = 200
+INPUT = ROOT / '.pilot-local' / 'placing' / 'matches.json'
+HOME = ROOT / '.pilot-local' / 'placing'
+PAIRS = {'E1': 'E0', 'SP2': 'SP1'}  # second tiers and their top flights
+YEARS = 5
+SHIFT = 200  # Elo points
+CLAIM = .955
 
 
 class Shifted(Europe):
@@ -169,3 +185,99 @@ def second_tiers(rows, pairs, tiers, x, spreads, rng, countries=True, draws=4000
         row['forecast'] += float(points(.5 + .5 * (home - away)).mean())
         row['variance'] += float(total.var())
     return {low: row | dict(z=(row['points'] - row['forecast']) / np.sqrt(row['variance']) if row['matches'] else None) for low, row in found.items()}
+
+
+def summary(*samples):
+    """What the comparison would publish from draws of the shares at each UEFA effect, in percentage points and places."""
+    found, ranks = verdict(*samples), [(s[:, :, None] < s[:, None]).sum(2) + 1 for s in samples]
+    ends = [np.quantile(r, (.05, .95), axis=0, method='nearest') for r in ranks]
+    return dict(share=100 * samples[0].mean(0), range=100 * found['share'], ahead=found['ahead'],
+                places=np.stack([np.min([e[0] for e in ends], 0), np.max([e[1] for e in ends], 0)]))
+
+
+def differences(usual, exact):
+    """The largest differences between the comparison and the exact draws, division by division."""
+    claims = (usual['ahead'] >= CLAIM) != (exact['ahead'] >= CLAIM)
+    return dict(share=abs(usual['share'] - exact['share']), ends=abs(usual['range'] - exact['range']).max(0),
+                places=abs(usual['places'] - exact['places']).max(0), claims=(claims & (abs(exact['ahead'] - CLAIM) > .02)).any(1))
+
+
+def limits(result):
+    """Every published limit for each division."""
+    found = {}
+    for i, division in enumerate(OURS):
+        direct = result['ledger']['divisions'][division]['direct']['matches']
+        alone = next(c['direct_after_cut'][division]['matches'] for c in result['ledger']['cuts'].values()
+                     if c['label'].startswith(f'{division} most linked'))
+        moves = [(abs(move[i]), move[i]**2 / max(more[i], 1e-9)) for move, more in result['removed'].values()]
+        apart, tier = result['differences'], result['second_tiers'].get(division)
+        found[division] = dict(start=max(abs(v) for (d, _), v in result['starting'].items() if d == division) <= 25,
+                               direct=direct > 0 and alone > 0,
+                               evidence=not any(size > 15 and ratio > 3.25**2 for size, ratio in moves),
+                               cups=tier is None or bool(tier['matches'] and abs(tier['z']) <= 2.24),
+                               share=apart['share'][i] <= .75, ends=apart['ends'][i] <= 1.5, places=apart['places'][i] <= 1, claims=not apart['claims'][i])
+    return {d: {k: bool(v) for k, v in row.items()} for d, row in found.items()}
+
+
+def read(expected, year):
+    body = INPUT.read_bytes()
+    if sha256(body).hexdigest() != expected:
+        raise RuntimeError('The input changed')
+    given = json.loads(body)
+    rows = [(Fixture(season, date.fromisoformat(day), *rest), margin, shot) for season, day, *rest, margin, shot in given['matches']
+            if year - YEARS < season <= year]
+    return rows, defaultdict(lambda: 1, given['tiers']), *(np.array(given[k]) for k in ('settings', 'curvature', 'cover'))
+
+
+def run(rows, tiers, start, curvature, cover, seed, year):
+    """One season's comparison and all its checks."""
+    fitting, large, sampling, cups = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, year]).spawn(4))
+    effect, draws = EFFECT / ELO, 20000
+    one, _, x, spreads = figures(rows, OURS, tiers, fitting, start=start, curvature=curvature, draws=draws, cover=cover, fast=True)
+    two = compare(rows, OURS, tiers, x, large, draws=draws, spreads=spreads, effect=effect, cover=cover, fast=True)[0]
+    membership = members(rows)
+    build = lambda kept: Shifted(kept, [], membership, year, tiers, spreads)
+    full = estimate(build(rows), OURS, x)
+    ledger, cut = removed(build, rows, OURS, x, full)
+    exactly = [exact(rows, OURS, tiers, x, cover, spreads, sampling, effect=e) for e in (None, effect)]
+    usual, true = summary(one, two), summary(*(e.reshape(-1, len(OURS)) for e, _ in exactly))
+    result = dict(season=year, settings=x, spreads=spreads, strength=full, usual=usual, exact=true, differences=differences(usual, true),
+                  error=[100 * e.mean(1).std(0, ddof=1) / len(e)**.5 for e, _ in exactly], accepted=[a for _, a in exactly],
+                  starting=starting(build, rows, OURS, x, full), ledger=ledger, removed=cut,
+                  second_tiers=second_tiers(rows, PAIRS, tiers, x, spreads, cups))
+    result['limits'] = limits(result)
+    result['passed'] = all(all(row.values()) for row in result['limits'].values())
+    return result
+
+
+def plain(value):
+    """The same value with only what JSON can hold."""
+    if isinstance(value, dict):
+        return {'|'.join(map(str, k)) if isinstance(k, tuple) else str(k): plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [plain(v) for v in value]
+    return value.tolist() if isinstance(value, (np.ndarray, np.generic)) else value
+
+
+def main():
+    step, seed, *rest = sys.argv[1:]
+    made = dict(commit=commit(), input=sha256(INPUT.read_bytes()).hexdigest(), seed=int(seed), versions=versions())
+    digest = token(made)
+    folder = HOME / digest[:12]
+    if step == 'plan':
+        with held(folder):
+            if not (folder / 'plan.json').exists():
+                write(folder / 'plan.json', made)
+        print(json.dumps(made), digest)
+        return
+    published(digest)
+    year = int(rest[0])
+    if (folder / f'{year}.json').exists():
+        raise ValueError(f'{year} has already run')
+    result = plain(run(*read(made['input'], year), made['seed'], year)) | dict(made=made)
+    write(folder / f'{year}.json', result)
+    print(json.dumps({k: result[k] for k in ('season', 'limits', 'passed')}, indent=1))
+
+
+if __name__ == '__main__':
+    main()
