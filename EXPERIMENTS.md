@@ -2861,3 +2861,23 @@ So the club pages can show ranges, places and which of two clubs is stronger. Ev
 **What we'd already seen.** Ten trial seasons with other random seeds, while writing the code. Eight used versions with the old way of moving the settings. In those, two of the four seasons with moved settings had 83% and 85% of strengths inside the ranges. The last two used this exact method, for 1 September, and both had 88%.
 
 Code: [`research/club_check.py`](https://github.com/AaravJuneja/whole-table/blob/f6ad641b88a63fdce6ac611bb42faa5ab08cb439/research/club_check.py) at commit `f6ad641`.
+
+### Second club check result, 29 December 2026
+
+**It passed every limit in all six groups.** It ran once, with the code and seed from the plan, on the match list of our newest forecast batch at the time. The club pages use the same method on newer results.
+
+| Seasons compared on | True settings | Strengths inside our 90% ranges | Worst season | Places inside our ranges | Wrong "stronger" claims |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 September | Ours | 90.9% | 86.0% | 95.7% | 0.7% |
+| 1 September | Others | 89.6% | 84.8% | 94.8% | 0.7% |
+| 29 December | Ours | 89.9% | 85.4% | 95.9% | 0.4% |
+| 29 December | Others | 90.6% | 87.1% | 95.6% | 0.5% |
+| 2 January | Ours | 90.2% | 86.0% | 95.2% | 0.8% |
+| 2 January | Others | 90.2% | 87.1% | 94.7% | 0.9% |
+| **Limit** | | **At least 85%** | Reported | **At least 85%** | **At most 5%** |
+
+So the club pages show ranges, places and which of two clubs is stronger. This replaces the first result as the evidence for them. Two limits remain. Everything here assumes that the model describes football correctly, which only real matches can test. The uncertainty of the settings is borrowed from the league model, which has the same twelve settings but was fitted on more leagues.
+
+One sentence in the first result went too far: the saved counts don't show how far apart the clubs in our claims were.
+
+Every season's counts are in [`research/club-check-2.json`](https://github.com/AaravJuneja/whole-table/blob/4758fa15ca57057006d9cff6c58fac7bfac2a8df/research/club-check-2.json).
