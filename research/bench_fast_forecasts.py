@@ -6,6 +6,7 @@ import argparse
 from collections import defaultdict
 from datetime import date
 from functools import partial
+import os
 from pathlib import Path
 from statistics import median
 from time import perf_counter, process_time
@@ -40,6 +41,12 @@ def measure(seasons, year, repeats, divisions):
 
     def fit():
         return domestic.fit(domestic.Domestic(train, fixtures, members, year, TIERS, 'clue'))[2]
+
+    warmup = domestic.Domestic(train, fixtures, members, year, TIERS, 'clue')
+    x0 = np.zeros(len(warmup.location))
+    domestic.conditional(warmup, x0)
+    fast_forecasts.conditional(warmup, x0)
+    del warmup
 
     weeks = {(f.day - date(year, 7, 1)).days // 7 for f in targets}
     print(year, 'settings rows, wide history rows, season rows, targets, updates:',
@@ -87,6 +94,10 @@ def main():
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error('repeats must be positive')
+    threads = {name: os.environ.get(name) for name in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'FLEXIBLAS_NUM_THREADS')}
+    if any(value != '1' for value in threads.values()):
+        parser.error('set OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 FLEXIBLAS_NUM_THREADS=1 before starting Python')
+    print('Thread limits:', threads, '| Warm-up: one untimed settings conditional per path', flush=True)
     measure(Seasons(args.development), args.year, args.repeats, args.divisions)
 
 

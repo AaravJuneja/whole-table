@@ -33,8 +33,10 @@ def library():
     size = ctypes.c_size_t
     integers = np.ctypeslib.ndpointer(np.int32, ndim=1, flags='C_CONTIGUOUS')
     reals = np.ctypeslib.ndpointer(np.float64, ndim=1, flags='C_CONTIGUOUS')
-    loaded.forecast_positions.argtypes = [size, integers, integers, integers, integers, size, integers]
-    loaded.forecast_add.argtypes = [size, integers, reals, reals, size, integers, size, reals]
+    positions = np.ctypeslib.ndpointer(np.int32, ndim=1, flags=('C_CONTIGUOUS', 'WRITEABLE'))
+    out = np.ctypeslib.ndpointer(np.float64, ndim=1, flags=('C_CONTIGUOUS', 'WRITEABLE'))
+    loaded.forecast_positions.argtypes = [size, integers, integers, integers, integers, size, positions]
+    loaded.forecast_add.argtypes = [size, integers, reals, reals, size, integers, size, out]
     loaded.forecast_positions.restype = loaded.forecast_add.restype = ctypes.c_int
     return loaded
 

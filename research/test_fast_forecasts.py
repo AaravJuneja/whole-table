@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Additional term: see NOTICE
+from ctypes import ArgumentError
 import unittest
 from unittest.mock import patch
 import warnings
@@ -9,7 +10,7 @@ from scipy import sparse
 from scipy.sparse.linalg import splu
 from sksparse import cholmod
 
-from research import domestic, europe, fast_forecasts, weekly
+from research import domestic, europe, fast_forecasts, forecast_assembly, weekly
 from research.europe import Europe
 from research.known import members
 from research.test_europe import TIERS, season
@@ -23,6 +24,15 @@ class PrecisionTests(unittest.TestCase):
         expected = np.diag(design.toarray() @ np.linalg.solve(hessian.toarray(), design.T.toarray()))
         factor = fast_forecasts.Precision(hessian)
         np.testing.assert_allclose(factor.row_variances(design), expected, rtol=0, atol=1e-12)
+
+    def test_variances_span_multiple_blocks(self):
+        size, rows = 2000, 600
+        precision = sparse.diags((-.5, np.linspace(2., 5., size), -.5), (-1, 0, 1), shape=(size, size), format='csc')
+        i = np.arange(rows)
+        design = sparse.csr_matrix((np.linspace(1., 2., rows), (i, 3 * i)), shape=(rows, size))
+        solved = splu(precision).solve(design.T.toarray())
+        expected = np.asarray(design.multiply(solved.T).sum(1)).ravel()
+        np.testing.assert_allclose(fast_forecasts.Precision(precision).row_variances(design), expected, rtol=0, atol=1e-12)
 
     def test_cached_order_survives_changes_in_values_and_structure(self):
         ordering = fast_forecasts.Ordering()
@@ -102,6 +112,19 @@ class PrecisionTests(unittest.TestCase):
             np.testing.assert_allclose(assembly.matrix(values).toarray(), expected.toarray(), rtol=0, atol=1e-12)
         self.assertIsNot(ordering.assembly, first)
 
+    def test_assembly_rejects_read_only_outputs(self):
+        design = sparse.csr_matrix([[1., 2.]])
+        assembly = forecast_assembly.Assembly((design,))
+        out = np.zeros(assembly.size)
+        out.flags.writeable = False
+        with self.assertRaisesRegex(ArgumentError, 'WRITEABLE'):
+            assembly.add(0, design.data, np.ones(1), out)
+        positions = np.empty(3, dtype=np.int32)
+        positions.flags.writeable = False
+        with self.assertRaisesRegex(ArgumentError, 'WRITEABLE'):
+            assembly.kernel.forecast_positions(1, design.indptr, design.indices, assembly.indptr,
+                                               assembly.indices, positions.size, positions)
+
 
 class ForecastTests(unittest.TestCase):
     def setUp(self):
@@ -141,6 +164,21 @@ class ForecastTests(unittest.TestCase):
         net = domestic.Domestic(self.past, targets, self.members, 2003, TIERS, 'base')
         x = np.zeros(len(net.location))
         np.testing.assert_allclose(fast_forecasts.probabilities(net, x), weekly.probabilities(net, x), rtol=0, atol=1e-9)
+
+    def test_ordering_across_networks_and_changing_settings(self):
+        targets = [f for f, *_ in self.now]
+        changed_shots = [(f, y, None if shot is None else shot + .4) for f, y, shot in self.past]
+        first = domestic.Domestic(self.past, targets, self.members, 2003, TIERS, 'clue')
+        second = domestic.Domestic(changed_shots, targets, self.members, 2003, TIERS, 'clue')
+        ordering = fast_forecasts.Ordering()
+        varied = np.linspace(-.8, .7, len(first.location))
+        for i, net in enumerate((first, second, first)):
+            for x in (np.zeros_like(varied), varied, -varied):
+                with self.subTest(network=i, settings=x):
+                    state, _, evidence = domestic.conditional(net, x)
+                    found, _, value = fast_forecasts.conditional(net, x, ordering=ordering)
+                    np.testing.assert_allclose(found, state, rtol=0, atol=1e-9)
+                    self.assertAlmostEqual(value, evidence, delta=1e-8)
 
     def test_spread_updates_at_fixed_settings(self):
         for countries in (True, False):

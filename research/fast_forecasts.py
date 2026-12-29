@@ -104,7 +104,12 @@ class Precision:
 
 
 class Ordering:
-    """Cache symbolic analysis and assembly for the current sparsity pattern."""
+    """Cache symbolic analysis and assembly for the current sparsity pattern.
+
+    Use only one accelerator thread per process (CHOLMOD warning handling also
+    requires this on Python 3.13), and keep cached network arrays and topology
+    unchanged after first use. Settings and spread estimates may still vary.
+    """
 
     def __init__(self):
         self.pattern = None

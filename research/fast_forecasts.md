@@ -2,6 +2,15 @@
 
 The accelerator uses scikit-sparse 0.5.1 with SuiteSparse CHOLMOD. Production entry points still use the reference SciPy routines.
 
+## Limits
+
+- The invented-world peak rose from 321 to 719 MiB. A rerun without the extra projection probe peaked at 731 MiB during the existing SuperLU factorization for covariance. Reusing the final Newton factor in a private follow-up cut that to 288 MiB. Run worlds in separate processes; the accelerator and its warning handling are single-threaded within each process.
+- Agreement degrades as the precision becomes ill-conditioned. On one small synthetic network the mode differed by `2.71e-9` at a settings vector norm of `13.5`. At some near-singular settings CHOLMOD raises `ArithmeticError` while SciPy returns a number that may be inaccurate. One such trial aborts the fit. Live use would need to retry the fit with SciPy.
+
+## Licence
+
+[scikit-sparse](https://github.com/scikit-sparse/scikit-sparse/blob/v0.5.1/LICENSE.txt) is BSD 2-Clause. [CHOLMOD's Supernodal module](https://github.com/DrTimothyAldenDavis/SuiteSparse/blob/v7.11.0/CHOLMOD/Doc/License.txt) is GPL 2.0 or later; the GPL 3.0 option is compatible with our AGPL 3.0 code. This repository bundles neither dependency. If you distribute a build that contains them, include the applicable licences and notices and provide the corresponding source or a valid offer for it.
+
 ## Run the tests
 
 On Ubuntu 26.04, install `libsuitesparse-dev` and a C/C++ toolchain. The GitHub Actions job builds the pinned scikit-sparse release against Ubuntu's SuiteSparse. Use Python 3.13 and the CPU form of the existing fit requirements:
@@ -19,7 +28,7 @@ uv run --python 3.13 --with-requirements "$TMPDIR/forecast-requirements.txt" \
 
 Keep the test environments separate. SciPy can import the optional wrapper during import, which loads the system BLAS alongside the bundled BLAS libraries checked by the model's production tests.
 
-The assembly kernel compiles with `gcc` on first use. Builds are cached under `${XDG_CACHE_HOME:-$HOME/.cache}/football-league-rankings`.
+Each process needs `gcc` on the first accelerator call to check its version, even if the kernel is already cached. Builds are cached under `${XDG_CACHE_HOME:-$HOME/.cache}/football-league-rankings`.
 
 ## Rebuild the wheel without root on Fedora
 
@@ -46,6 +55,8 @@ If the RPM's unversioned linker symlinks point to files outside the extracted SD
 
 ## Measure on development data
 
+On Fedora, building from `requirements-fast-forecasts.txt` requires the matching SuiteSparse development headers. With a saved wheel, replace that `--with-requirements` argument with `--with /absolute/path/to/the.whl`; the installed SuiteSparse runtime is still required.
+
 ```sh
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 FLEXIBLAS_NUM_THREADS=1 \
   uv run --python 3.13 --with-requirements "$TMPDIR/forecast-requirements.txt" \
@@ -53,4 +64,4 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 FLEXIBLAS_NUM_THREADS=1 \
   python -m research.bench_fast_forecasts /path/to/development.json 2008 --repeats 2
 ```
 
-The benchmark alternates the reference and accelerator in one process. It prints timings and maximum absolute differences between their results.
+The benchmark checks and prints the three one-thread settings, warms up each solver with an untimed settings conditional fit, then alternates the reference and accelerator in one process. It prints timings and maximum absolute differences. The reported full-season run was about four times faster and used a private wrapper for timestamps, peak RSS and settings tracking, before the explicit warm-up was added. The solver and assembly comparisons, prior ablation, fixed-settings and stress probes, and invented-world timing, memory and covariance probes also used private one-off scripts.
