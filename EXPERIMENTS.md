@@ -2988,3 +2988,11 @@ A failed season counts as nine misses in the ranges. The lowest pair and the wro
 - **What it means for the tables:** all three seasons keep their provisional tables. 2024/25 didn't need extra seasons of its own, but all three share one plan, so it waits too. No real season has been fitted with the newer model, and this plan will never be used for one.
 
 **Next.** The search has to become more reliable without loosening its stopping rule. That changes the method, so we'll say what changed and run both schedules again before publishing a plan for the real seasons.
+
+### Change before the second set of extra invented seasons, 29 December 2026
+
+We replayed the three failed searches. Each had practically found its settings, but one of the 12 is so much more sensitive than the others that the search stalled just short of its stopping rule, with a slope of 0.55 to 0.86 where at most 0.5 is allowed. Starting it again stalled in the same place.
+
+**What changed:** if the four existing attempts all fail, up to four Newton steps now finish the search. The stopping rule is the same, and a point that isn't at a minimum still fails. All three searches now finish, after moving no setting by more than 0.02 prior standard deviations. A search that finished before gives exactly the same settings, so the counted simulations, where none failed, aren't affected. Nothing else in the method changed, and neither did any limit.
+
+**Next:** both schedules run again in full, 60 new invented seasons each, with seed 2026122909, commit `7653580` and plan `08714d5d7791b0f6f072245c45c5caccd92695e2a52d1d31b4c15cebb82b78af`. They're judged once, and only when all 120 are done. If both pass, the three real seasons run under this same plan.
