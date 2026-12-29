@@ -30,7 +30,7 @@ const asOf = props.league?.matrix.asOf ?? ratings!.asOf;
         {division && <><a href="/clubs/">All clubs</a><a href={`${seasons[0].base}/leagues/${division.id}/#final`}>{division.name}</a></>}
         <span>{season}</span>
       </nav>
-      <span>Experimental · Matches to {date(asOf)}</span>
+      <span>Experimental · Estimates use matches to {date(asOf)}</span>
     </div>
     {props.league ? props.b ? <ClubMatch league={props.league} a={props.a} b={props.b} /> : <ClubProfile league={props.league} club={props.a} /> : <>
       <div class="cover-line">
@@ -46,6 +46,6 @@ const asOf = props.league?.matrix.asOf ?? ratings!.asOf;
         <a class="back" href={`${seasons[0].base}/leagues/${d.id}/#final`}>See the {d.name} table</a>
       </section>)}
     </>}
-    {!isExample && <p class="note">These estimates are experimental. Our weekly model passed a one-time test on past matches. Its <a href="/predictions/#test">live test</a> counts matches from 1 January 2027. <a href="/method/#clubs">How we checked the club estimates</a>.</p>}
+    {!isExample && <p class="note">These estimates are experimental. Our match chances passed a one-time test on past matches, and their <a href="/predictions/#test">live test</a> counts matches from 1 January 2027. We’ve only checked the strength ranges on <a href="/method/#clubs">invented results</a>.</p>}
   </div>
 </Layout>

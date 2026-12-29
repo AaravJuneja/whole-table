@@ -38,6 +38,11 @@ for (const [reason, change] of Object.entries({
   'impossible total': (_,l) => l.chances[0][1] = [.5,.25,.251],
   'negative chance': (_,l) => l.chances[0][1] = [.5,-.1,.6],
   'inconsistent shares': (_,l) => l.ahead[1][0] = l.ahead[0][1] = .6,
+  'nobody ahead': (_,l) => l.ahead = l.ahead.map(row => row.map(v => v === null ? null : 0)),
+  'reversed leads': (_,l) => l.ahead = l.ahead.map((row,i) => row.map((_,j) => l.ahead[j][i])),
+  'too many decimals': (_,l) => [l.ahead[0][1], l.ahead[1][0]] = [.9549996,.0450004],
+  'date in the future': data => data.asOf = data.leagues[0].asOf = '2099-01-01',
+  'date no division has': data => data.asOf = '2026-01-01',
 })) test(`reject club export: ${reason}`, () => {
   const input = exampleClubs(current);
   change(input,input.leagues[0]);

@@ -32,8 +32,8 @@ const current = history[0].row;
 <section class="block first">
   <h2>How strong are {name}?</h2>
   <div class="strength">
-    <p>We estimate that {name} would take <strong>{share(strength.value)}</strong> of the points across all their home and away games in this division. A win counts as one point and a draw as half.</p>
-    <p>The middle 90% of model runs put {name} <strong>{position(rank)}</strong> by strength. That’s different from predicting where they’ll finish.</p>
+    <p>We estimate that {name} would take <strong>{share(strength.value)}</strong> of the points across all their home and away games in this division. A win counts as one point and a draw as half, so 50% is average for the division.</p>
+    <p>In at least nine out of ten model runs, {name} rank <strong>{position(rank)}</strong> by strength. That’s different from predicting where they’ll finish.</p>
   </div>
   <Ranges column="Club" domestic={false} caption="Closest clubs by strength" rows={nearby.map(c => ({name:c.name, estimate:c.strength, href:c.id === id ? undefined : `/clubs/${c.id}/`, own:c.id === id}))} />
 </section>
@@ -53,7 +53,7 @@ const current = history[0].row;
 </section>
 <section class="block" id="record">
   <h2>Season record</h2>
-  <p>Results to {date(seasons[0].cutoff)}. Pick a season to see the full table.</p>
+  <p>Results to {date(seasons[0].cutoff)}. Pick a season to see the full table.{history.length < seasons.length && ' We only show seasons in the nine divisions we cover.'}</p>
   <table class="records">
     <thead><tr>{['Season','Place','Played','Won','Drawn','Lost','Points'].map(h => <th scope="col">{h}</th>)}</tr></thead>
     <tbody>{history.map(({year, division, row}) => <tr>

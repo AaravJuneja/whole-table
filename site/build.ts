@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional term: see NOTICE
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { asSeason, checkAddresses, load, loadClubs, loadPredictions, loadProvisional, loadSeason } from './src/export.ts';
 import { example, exampleClubs, examplePredictions } from './example.ts';
@@ -67,7 +67,7 @@ try {
     'fonts/barlowcondensed0.woff2', 'fonts/barlowcondensed.txt',
     'fonts/dmsans0.woff2', 'fonts/dmsans1.woff2', 'fonts/dmsans.txt']);
   for (const path of readdirSync('dist', {recursive: true, encoding: 'utf8'})) {
-    if (/^(?:_astro|fonts|data|method|checks|art|predictions|clubs(?:\/[\w-]+){0,2}|posters(?:\/[\w-]+)?|(?:\d{4}-\d\d\/?)?(?:versus(?:\/[\w-]+){0,2}|leagues(?:\/[\w-]+)?)?)$/.test(path)) continue;
+    if (statSync(`dist/${path}`).isDirectory() && /^(?:_astro|fonts|data|method|checks|art|predictions|clubs(?:\/[\w-]+){0,2}|posters(?:\/[\w-]+)?|(?:\d{4}-\d\d\/?)?(?:versus(?:\/[\w-]+){0,2}|leagues(?:\/[\w-]+)?)?)$/.test(path)) continue;
     if (!required.delete(path) && !/^_astro\/[\w.-]+\.[\w-]+\.(woff2|css)$/.test(path) && !/^(?:fonts\/[\w-]+\.txt|art\/(?:scarf-[\w-]+|knit\d)\.(?:avif|webp)|art\/logo-[\w-]+\.svg)$/.test(path)) {
       throw new Error(`Unexpected public file: ${path}`);
     }

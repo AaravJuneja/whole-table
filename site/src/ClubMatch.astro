@@ -1,6 +1,6 @@
 ---
 import { type Club, type League, meetings } from './clubs';
-import { clubPair, runShare } from './format';
+import { clubPair, runShares, shownGap } from './format';
 import Ranges from './Ranges.astro';
 
 interface Props { league: League; a: Club; b: Club }
@@ -11,7 +11,8 @@ const alternatives = league.clubs.filter(c => c.id !== a.id && c.id !== b.id);
 const {ahead} = league.matrix;
 const left = ahead[a.index][b.index]!, right = ahead[b.index][a.index]!;
 const stronger = left >= .955 ? a : right >= .955 ? b : null;
-const gap = Math.abs(a.strength.value - b.strength.value) * 100;
+const [leftRuns, rightRuns] = runShares(left);
+const gap = shownGap(a.strength.value, b.strength.value);
 ---
 <h1 class:list={['duel',{broad}]}>
   <a href={`/clubs/${a.id}/`}>{a.name}</a><span>v</span><a href={`/clubs/${b.id}/`}>{b.name}</a>
@@ -31,8 +32,8 @@ const gap = Math.abs(a.strength.value - b.strength.value) * 100;
 </details>)}</nav>
 <section class="block comparison">
   <h2>{stronger ? `${stronger.name} are stronger` : 'Too close to call'}</h2>
-  <p>{a.name} came out ahead in <strong>{runShare(left)}</strong> of model runs and {b.name} in <strong>{runShare(right)}</strong>. We need at least <strong>95.5%</strong> to call one club stronger.</p>
-  <p>The gap between their estimates is <strong>{gap > 0 && gap < .05 ? 'less than 0.1' : gap.toFixed(1)} percentage points</strong>. We measure strength by the share of points each club would take against the rest of the division, home and away. A win counts as one point and a draw as half.</p>
+  <p>{a.name} came out ahead in <strong>{leftRuns}</strong> of model runs and {b.name} in <strong>{rightRuns}</strong>. We need at least <strong>95.5%</strong> to call one club stronger.</p>
+  <p>{gap === '0.0' ? 'Their estimates are the same to one decimal place.' : <>The gap between their estimates is <strong>{gap} percentage points</strong>.</>} We measure strength by the share of points each club would take against the rest of the division, home and away. A win counts as one point and a draw as half, so 50% is average for the division.</p>
   <Ranges column="Club" caption="Strength in this division" domestic={false} rows={clubs.map(c => ({name:c.name, href:`/clubs/${c.id}/`, estimate:c.strength}))} />
 </section>
 <a class="back" href={`/clubs/#${league.division.id}`}>All {league.division.name} clubs</a>

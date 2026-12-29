@@ -241,12 +241,12 @@ function validateFindings({checks, divisions, accuracy: {scores, differences, ca
 export function loadClubs(value: unknown, current: Season): ClubRatings {
   const result = clubRatings.parse(value);
   requireValid(result.season === current.season, 'Club estimates for the wrong season');
+  requireValid(result.asOf === result.leagues.map(l => l.asOf).sort().at(-1) && Date.parse(result.asOf) < Date.now() + 864e5, 'Club estimates: wrong date');
   unique(result.leagues.map(d => d.id), 'club league');
   requireValid(result.leagues.length === current.divisions.length, 'Incomplete club leagues');
-  for (const {id, asOf, clubs, chances, ahead} of result.leagues) {
+  for (const {id, clubs, chances, ahead} of result.leagues) {
     const division = current.divisions.find(d => d.id === id);
     const n = clubs.length;
-    requireValid(asOf <= result.asOf, `${id}: later than the whole file`);
     unique(clubs.map(c => c.id), 'rated club');
     requireValid(division && n === division.clubs.length && clubs.every(c => division.clubs.some(d => d.id === c.id)), `${id}: wrong club roster`);
     for (const matrix of [chances, ahead]) {
@@ -256,7 +256,10 @@ export function loadClubs(value: unknown, current: Season): ClubRatings {
     for (const [i, {rank}] of clubs.entries()) {
       requireValid(rank.of === n && rank.best <= rank.worst && rank.worst <= n, `${id}: invalid club rank`);
       for (let j = 0; j < i; j++) {
-        requireValid(ahead[i][j]! + ahead[j][i]! <= 1 + 1e-12, `${id}: inconsistent shares ahead`);
+        const gap = clubs[i].strength.value - clubs[j].strength.value, lead = ahead[i][j]!;
+        requireValid(Math.abs(lead + ahead[j][i]! - 1) < 1e-9 && Number(lead.toFixed(4)) === lead, `${id}: inconsistent shares ahead`);
+        // Rounding can level two estimates, but it can't turn a clear lead round.
+        requireValid(lead > .045 && lead < .955 || lead > .5 === gap > 0, `${id}: the stronger club has the lower estimate`);
       }
     }
   }

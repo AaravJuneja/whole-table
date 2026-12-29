@@ -5,8 +5,17 @@ import type { Estimate, Export, Placed } from './export';
 const percent = new Intl.NumberFormat('en-GB', {style: 'percent', minimumFractionDigits: 1});
 export const share = (v: number) => percent.format(v);
 // Whole numbers read best, but not where rounding could cross 95.5% or turn "nearly all" into 100%.
-export const runShare = (v: number) => v.toLocaleString('en-GB', {style: 'percent',
-  maximumFractionDigits: v < .01 || v > .99 || Math.abs(v - .955) < .01 ? 3 : 0});
+const fine = (v: number) => v < .01 || v > .99 || Math.abs(v - .955) < .01;
+const runs = (v: number, digits: number) => v.toLocaleString('en-GB', {style: 'percent', maximumFractionDigits: digits});
+export const runShare = (v: number) => runs(v, fine(v) ? 3 : 0);
+// Both shares of one comparison, equally precise, so they add up to 100% as shown.
+export function runShares(a: number) {
+  const digits = fine(a) || fine(1 - a) ? 3 : 0;
+  const left = Number(a.toFixed(digits + 2));
+  return [runs(left, digits), runs(1 - left, digits)];
+}
+// The gap between two shares as shown, in percentage points.
+export const shownGap = (a: number, b: number) => Math.abs(parseFloat(share(a)) - parseFloat(share(b))).toFixed(1);
 export const points = (v: number) => `${(v * 100).toFixed(1)} pp`;
 export const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', {dateStyle: 'long', timeZone: 'UTC'});
 export const versus = (a: string, b: string, base = '') => `${base}/versus/${[a,b].sort().join('/')}/#reading`;
@@ -14,10 +23,10 @@ export const clubPair = (a: string, b: string) => `/clubs/${[a,b].sort().join('/
 
 // Give the leftover points to the largest remainders, in home, draw, away order for ties.
 export function percentages(chances: number[]) {
-  const exact = chances.map(p => p * 100);
+  const exact = chances.map(p => Number((p * 100).toFixed(6)));  // without the error of multiplying
   const whole = exact.map(Math.floor);
   const remaining = 100 - whole.reduce((sum, n) => sum + n, 0);
-  const order = exact.map((n, i) => ({i, remainder:n - whole[i]})).sort((a, b) => b.remainder - a.remainder);
+  const order = exact.map((n, i) => ({i, remainder:Number((n - whole[i]).toFixed(6))})).sort((a, b) => b.remainder - a.remainder);
   for (const {i} of order.slice(0, remaining)) whole[i]++;
   return whole;
 }

@@ -1,11 +1,17 @@
 import {test, expect} from 'bun:test';
-import {clubPair, divisionChecks, groups, olderChecks, percentages, position, runShare, rangeScale, ticket, verdict, versus} from './src/format.ts';
+import {clubPair, divisionChecks, groups, olderChecks, percentages, position, runShare, runShares, rangeScale, shownGap, ticket, verdict, versus} from './src/format.ts';
 
 test('club comparisons keep one address and round each match to 100%', () => {
   expect(clubPair('eng-chelsea','eng-arsenal')).toBe('/clubs/eng-arsenal/eng-chelsea/');
   expect(percentages([.5701,.2397,.1903])).toEqual([57,24,19]);
   expect(percentages([.2974,.2776,.425])).toEqual([30,28,42]);
   expect(percentages([.3333,.3333,.3333])).toEqual([34,33,33]);
+  expect(percentages([.1855,.2443,.5702])).toEqual([19,24,57]);
+  expect(percentages([.555,.225,.22])).toEqual([56,22,22]);
+  expect(runShares(.0455)).toEqual(['4.55%','95.45%']);
+  expect(runShares(.045)).toEqual(['4.5%','95.5%']);
+  expect(runShares(.625)).toEqual(['63%','37%']);
+  expect(shownGap(.4934,.3666)).toBe('12.6');
   expect(position({best:13,worst:22,of:24})).toBe('13th to 22nd of 24');
 });
 

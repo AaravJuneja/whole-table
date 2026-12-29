@@ -36,7 +36,8 @@ import { date } from '../format';
     {isFindings && ratings && <section id="clubs">
       <h2>Clubs in the same division</h2>
       <p>The <a href="/clubs/">club pages</a> use our weekly match model. We give each club a home and an away match against every other club in its division. Its strength is the share of points we expect it to take. We use the same 95.5% rule to call one club stronger.</p>
-      <p>We <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#club-check-result-29-december-2026">checked this on 40 sets of invented results</a> where we knew the true strengths. In half of them, we changed the settings without telling the model. The ranges were a little too narrow in that test. The 90% ranges covered 87.5% of true strengths. When we called one club stronger, we were wrong 0.6% of the time.</p>
+      <p>We <a href="https://github.com/AaravJuneja/whole-table/blob/main/EXPERIMENTS.md#second-club-check-result-29-december-2026">checked this on 90 sets of invented results</a> where we knew the true strengths. In half of them, the model’s settings were a little wrong, as they may be in real life. Our 90% ranges held the true strength about 90% of the time. When we called one club stronger, we were wrong less than 1% of the time.</p>
+      <p>In January the ranges get wider. The model lets every club change at the new year, and it takes a few matches to see how.</p>
       <p>Real football can differ from these simulations. Our <a href="/predictions/#test">live test</a> follows match chances from 1 January 2027.</p>
     </section>}
     <p><a href="/checks/">See how the forecasts performed</a> or <a href="/data/">inspect the sources</a>.</p>

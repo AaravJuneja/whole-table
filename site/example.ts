@@ -116,7 +116,7 @@ export function exampleClubs(current: Season) {
           const draw = .29 - .29 * Math.abs(edge);
           return [(1 - draw) / 2 + edge, draw, (1 - draw) / 2 - edge];
         })),
-        ahead: values.map((a, i) => values.map((b, j) => i === j ? null : 1 / (1 + Math.exp(26 * (b - a))))),
+        ahead: values.map((a, i) => values.map((b, j) => i === j ? null : Math.round(1e4 / (1 + Math.exp(26 * (b - a)))) / 1e4)),
       };
     })};
 }
