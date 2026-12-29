@@ -146,17 +146,22 @@ def settings(net, start=None, curvature=None, *, fast=False):
             return x
     # Where one setting is far more sensitive than the rest, the line search can stall just short of the rule.
     # Newton steps on the same slope finish the job, under the same rule. The point they reach must be a minimum too.
+    # The slope is measured across .05, so its zero lies slightly off the lowest cost. A rise of .01 allows for that,
+    # and is well inside what a slope of .5 can leave.
     def curvature_root(x):
         bend = np.array([slope(x + d) - slope(x - d) for d in .01 * np.eye(len(x))]) / .02
-        return np.linalg.cholesky((bend + bend.T) / 2)  # fails unless every direction curves upwards
+        root = np.linalg.cholesky((bend + bend.T) / 2)  # fails unless every direction curves upwards
+        if not np.isfinite(root).all():
+            raise ArithmeticError('Fit failed the curvature check')
+        return root
 
-    root, before = curvature_root(x), cost(x)
+    root, stalled = curvature_root(x), cost(x)
     for _ in range(4):
         x = x - np.linalg.solve(root.T, np.linalg.solve(root, slope(x)))
         value = cost(x)
-        if not np.isfinite(value) or value > before + 1e-6:
+        if not (np.isfinite([value, stalled]).all() and value <= stalled + .01):
             break
-        root, before = curvature_root(x), value
+        root = curvature_root(x)
         if abs(slope(x)).max() <= .5:
             return x
     raise ArithmeticError('Fit failed the gradient check')
