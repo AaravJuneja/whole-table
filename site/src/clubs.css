@@ -74,8 +74,17 @@
 .grounds thead th { border-color:var(--ink) }
 .grounds .mobile { display:none }
 .grounds td { font:var(--display); font-size:clamp(28px,3.8vw,54px) }
-.grounds td:nth-child(2),.grounds td:last-child { color:var(--blue); background:#2618ec0b }
-.grounds td:last-child { background:#ff511816; color:#bc3105 }
+.grounds td[data-body] {
+  --accent:var(--a);
+  background:color-mix(in srgb,var(--a) 24%,white);
+  color:color-mix(in srgb,var(--accent) 72%,black);
+  box-shadow:inset 5px 0 var(--accent);
+}
+.grounds td:last-child { box-shadow:inset -5px 0 var(--accent) }
+.grounds td[data-body=white] { --accent:var(--b) }
+.grounds td:is([data-body=sky],[data-body=yellow],[data-body=orange],[data-body=azure],[data-body=white][data-trim=sky]) {
+  color:color-mix(in srgb,var(--accent) 48%,black);
+}
 .change { display:grid; grid-template-columns:1fr 1fr; gap:4%; align-items:start }
 .change details { border-top:none; border-bottom:1px solid var(--line) }
 .change .club-list { columns:2 }
