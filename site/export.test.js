@@ -374,10 +374,6 @@ test('no ordinary set of model runs is refused', () => {
     expect(() => loadSeason(summarise(data, runs), data)).not.toThrow();
   }
 });
-  const season = summarise(data, runs), [a, b] = season.divisions, pair = season.pairs.find(p => p.a === a.id && p.b === b.id);
-  expect([pair.status, a.whole.value < b.whole.value]).toEqual(['a_stronger', true]);
-  expect(() => loadSeason(season, data)).not.toThrow();
-});
 
 test('either league of a pair can be the stronger one', () => {
   const data = findings(), season = structuredClone(later(data)), [a, b] = second(season);
