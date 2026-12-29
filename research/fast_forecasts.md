@@ -1,11 +1,11 @@
 # Experimental forecast accelerator
 
-The accelerator uses scikit-sparse 0.5.1 with SuiteSparse CHOLMOD. Production entry points still use the reference SciPy routines.
+This is a faster way to calculate the weekly league forecasts. On the 2008/09 season it took 105 seconds instead of 424, and the probabilities matched to 11 decimal places. It's experimental: the live forecasts still use the original SciPy code in `domestic.py`, `europe.py` and `weekly.py`. It uses scikit-sparse 0.5.1, a Python wrapper for the CHOLMOD solver in SuiteSparse.
 
 ## Limits
 
-- The invented-world peak rose from 321 to 719 MiB. A rerun without the extra projection probe peaked at 731 MiB during the existing SuperLU factorization for covariance. Reusing the final Newton factor in a private follow-up cut that to 288 MiB. Run worlds in separate processes; the accelerator and its warning handling are single-threaded within each process.
-- Agreement degrades as the precision becomes ill-conditioned. On one small synthetic network the mode differed by `2.71e-9` at a settings vector norm of `13.5`. At some near-singular settings CHOLMOD raises `ArithmeticError` while SciPy returns a number that may be inaccurate. One such trial aborts the fit. Live use would need to retry the fit with SciPy.
+- **Memory:** in a test on a made-up set of leagues (`worlds.py`), peak memory rose from 321 to 719 MiB. The peak comes when the comparison between leagues factors the matrix again with SciPy. Reusing the accelerator's own factor cut it to 288 MiB in a private test, but that change isn't in this code. Run each world in its own process, with one accelerator thread.
+- **Extreme settings:** the two methods agree less closely as the settings move far from zero, their starting point. The accelerator can also stop with an `ArithmeticError` where SciPy returns a number, though that number may be inaccurate. One such error ends the whole fit, so live use would need to retry it with SciPy.
 
 ## Licence
 
@@ -54,6 +54,8 @@ SUITESPARSE_LIBRARY_DIR="$sdk/usr/lib64" \
 If the RPM's unversioned linker symlinks point to files outside the extracted SDK, point them to the corresponding versioned libraries from the installed SuiteSparse RPM. The source release's SHA-256 is `4adece3f378ac9185d17ba93482ea19ba87e55b1088d385f0c24bca8984afc08`. To use a wheel from a linked worktree, pass its absolute path with `uv run --with /path/to/scikit_sparse-0.5.1-cp313-cp313-linux_x86_64.whl` alongside the usual Python requirements.
 
 ## Measure on development data
+
+This needs our private match file, which isn't in the repository. The tests above don't need it. Run the first three commands under [Run the tests](#run-the-tests) first, because they create the requirements file used here.
 
 On Fedora, building from `requirements-fast-forecasts.txt` requires the matching SuiteSparse development headers. With a saved wheel, replace that `--with-requirements` argument with `--with /absolute/path/to/the.whl`; the installed SuiteSparse runtime is still required.
 
