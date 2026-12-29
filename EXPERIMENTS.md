@@ -2906,3 +2906,51 @@ Every season's counts are in [`research/club-check-2.json`](https://github.com/A
 One pair in the second column held the true gap in 15 of 20 worlds, below the floor of 80%. Four pilot worlds in the third are too few to judge. With 20 worlds and 36 pairs, a dip like that turns up in about one pilot in seven even if every pair is really covered 94% of the time. We change nothing because of it. The same limit applies to the counted run, where each pair has 200 worlds.
 
 **Counted run.** 200, 200 and 100 worlds with seed 2026122905, from the same commit `f647743`. Its plan has the hash `2db81b354a108f46500a310402902670ae42f6f5019100c89c400ca57ebb6321`. None of its worlds has been run yet. We run it once and publish the result either way.
+
+### Placing leagues with the new model, rule of 29 December 2026
+
+*Written before the new model has been fitted to rank any league. It fills in the limits promised in [Before a league is placed](#before-a-league-is-placed).*
+
+**What it decides.** Whether the new model's comparison replaces the provisional one, separately for 2024/25, 2025/26 and 2026/27 so far. A season's table is replaced only if the counted simulations passed, the extra invented seasons below passed for its schedule (2025/26 and 2026/27), and all nine divisions pass every check. Otherwise that season keeps its provisional table, and we publish which check failed.
+
+**One try.** We publish one plan hash, after the counted simulations have passed, and fit nothing real before that. Each season runs once. Whatever the three seasons show, there's no second hash. If a fit stops with a numerical error, that counts as its one run, and the season keeps its provisional table.
+
+**Matches.** Five seasons, ending with the one being ranked: every league match of the nine divisions and of the other leagues we have, UEFA matches, and cup matches between the top two divisions in England and in Spain. The first window is the simulations' own schedule with its real results. Matches go up to 28 December 2026.
+
+- **Other leagues are thinner later on.** We have 52 of 54 top flights in 2025/26, 31 of them only until September 2025, and 21 so far in 2026/27.
+- **A club in UEFA whose league has no results in 2026/27 still belongs to that league.** That keeps its strength from earlier seasons. It covers 26 clubs, each checked. Torreense, in Portugal's second tier, is the only UEFA club without a league in 2026/27.
+- **UEFA qualifiers** are missing for 2023/24, 2025/26 and 2026/27.
+
+**Fits.** The comparison is the simulations' own, with the fitted UEFA effect and with 50 Elo. The settings are fitted for each season, starting from zero. Their uncertainty is the one the simulations use, from the 2024/25 schedule. We publish the average with the fitted effect, the widest range across both effects, and the lower of the two chances for "clearly stronger".
+
+**One change since the simulations started.** They average over eight settings around the fitted ones. While they ran, an invented season showed that eight leave too much to chance: one of four repeats moved the end of a range by 2 points. The real fits use 64 settings and about 20,000 draws instead of 2,000. No real result was involved, and the counted simulations keep eight.
+
+**Extra invented seasons.** The simulations cover the 2024/25 schedule. The two later schedules have fewer leagues, so the final method, exactly as it will run on the real results, also has to pass on 60 invented seasons for each of them. They use the simulations' first scenario. Each schedule needs a lower bound of coverage of at least 85%, an upper bound of wrong claims within 50 Elo of at most 5%, and no failed fit. The lowest pair is only reported, because 60 seasons say little about 36 pairs. Sixty is the fewest that can keep the upper bound at 5% when none turns up. We publish every full set of these seasons, including any that failed. If the method changes after one, we say what changed and run both schedules again.
+
+| Check, for each division | Limit |
+| --- | --- |
+| Starting strength: move its first-season level by 200 Elo up, then down, and fit again | Its final estimate moves by at most 25 Elo |
+| Direct matches against the other eight divisions in the five seasons | At least one left without its most-linked club |
+| Removing evidence: take out the most-linked club of each division, the main rounds of each UEFA competition, and all domestic cups, one at a time | No shift that is both above 15 Elo and above 3.25 times its expected size |
+| Second tiers only: cup matches against its top flight, forecast one match week at a time | Points minus forecast within 2.24 standard deviations |
+
+- **Estimate** here means the average strength of a division's clubs minus the average of the other eight divisions, in Elo points. The settings and spreads stay at the fitted ones.
+- **Most-linked club** is the one with the most direct matches. Clubs that tie are removed together, which can take out many matches: nine Segunda clubs tie in 2026/27, with 27 of its 46. Only matches against other divisions or against UEFA opponents from elsewhere are taken out. Qualifiers always stay in, and don't count as direct matches.
+- **Expected size of a shift** is the square root of the variance with the evidence removed minus the variance with it. If that isn't positive, only the 15 Elo limit counts.
+- **How we chose the removal limit:** on 100 invented seasons on the 2024/25 schedule, whose true settings differed a little from ours. A limit of 3 without a minimum shift would have stopped 79 of them, because it checks 13 removals for nine divisions at once. The limit above stops 2 of the same 100. No real result was involved.
+- **2.24** would give about 5% false alarms across the two second tiers if the forecasts were made with settings and spreads known at the time. They use the season's own, which have seen every match. Only the clubs' strengths come from earlier matches alone. So we take it as a rule of thumb: with the 2024/25 settings and equal club spreads, it would have stopped none of 40 invented seasons on the 2024/25 schedule. The standard deviation holds both match luck and what the model didn't know before that week.
+
+**The approximation.** The new model describes the clubs' strengths with a normal distribution at each setting. For each season and both UEFA effects we also sample the exact distribution with Hamiltonian Monte Carlo, at 400 settings drawn from the same uncertainty, and compare what each would publish. The differences include the luck of both simulations, which can push them either way, so we publish the size of that luck too. The sampler has to accept at least 80% of its moves on average, and fewer than 3 in 10 at no more than 1% of the settings.
+
+| Largest difference allowed | Limit |
+| --- | ---: |
+| Any division's estimated share | 0.75 percentage points |
+| Either end of any division's 90% range | 1.5 percentage points |
+| Either end of any range of places | One place |
+| Any "clearly stronger" verdict | The same, unless the exact samples are within 2 percentage points of the 95.5% line |
+
+Differences in the ranges of gaps between two divisions are published, but decide nothing.
+
+**After a pass.** The comparison stays "experimental", because only future matches can test it. The after-match updates of 2026/27 move to the new model, with the same rules for new scores. The four checks in the first table run again with new matches. If one later fails, the site says so next to that league. These repeats use a new input and hash. They can only add that warning, never place a season that failed.
+
+The program is `research/placing.py` at commit `080b7d1`. The hash of its plan follows after the counted simulations.
