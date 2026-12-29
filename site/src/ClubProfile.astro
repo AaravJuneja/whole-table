@@ -1,0 +1,66 @@
+---
+import { type Club, type League, meetings } from './clubs';
+import { seasons } from './data';
+import { clubPair, date, position, share } from './format';
+import Ranges from './Ranges.astro';
+
+interface Props { league: League; club: Club }
+const {league, club} = Astro.props;
+const {id, name, strength, rank} = club;
+const others = league.clubs.filter(c => c.id !== id);
+const distance = (c: Club) => Math.abs(c.strength.value - strength.value);
+const nearby = [club, ...others.toSorted((a,b) => distance(a) - distance(b)).slice(0,4)]
+  .sort((a,b) => b.strength.value - a.strength.value);
+const history = seasons.flatMap(year => {
+  const division = year.divisions.find(d => d.clubs.some(c => c.id === id));
+  if (!division) return [];
+  const table = division.finalTable;
+  const row = table.status === 'verified' ? table.rows.find(r => r.club === id) : undefined;
+  return [{year, division, row}];
+});
+const current = history[0].row;
+---
+<div class="cover-line">
+  <div>
+    <h1>{name}</h1>
+    {current && <p class="record"><b>{current.points} points</b> · {current.won} won, {current.drawn} drawn, {current.lost} lost
+      <small>Table position: {current.position} of {league.clubs.length} on {date(seasons[0].cutoff)}</small></p>}
+    <nav class="jumps" aria-label="On this page"><a href="#opponents">Choose an opponent</a><a href="#record">Season record</a></nav>
+  </div>
+  <div class="pitch solo" aria-hidden="true"><i></i></div>
+</div>
+<section class="block first">
+  <h2>How strong are {name}?</h2>
+  <div class="strength">
+    <p>We estimate that {name} would take <strong>{share(strength.value)}</strong> of the points across all their home and away games in this division. A win counts as one point and a draw as half, so 50% is average for the division.</p>
+    <p>In at least nine out of ten model runs, {name} rank <strong>{position(rank)}</strong> by strength. That’s different from predicting where they’ll finish.</p>
+  </div>
+  <Ranges column="Club" domestic={false} caption="Closest clubs by strength" rows={nearby.map(c => ({name:c.name, estimate:c.strength, href:c.id === id ? undefined : `/clubs/${c.id}/`, own:c.id === id}))} />
+</section>
+<section class="block" id="opponents">
+  <h2>Home and away</h2>
+  <p>{name}’s chances after 90 minutes, if they played each club today. Pick an opponent to see the two clubs side by side.</p>
+  <table class="opponents">
+    <thead><tr><th scope="col">Opponent</th><th scope="col">Ground</th><th scope="col">Win</th><th scope="col">Draw</th><th scope="col">Loss</th></tr></thead>
+    {others.map(c => {
+      const [home, away] = meetings(league, club, c);
+      return <tbody>
+        <tr><th scope="rowgroup" rowspan="2"><a href={clubPair(id,c.id)}>{c.name}</a></th><th scope="row">Home</th>{home.map(p => <td>{p}%</td>)}</tr>
+        <tr><th scope="row">Away</th>{away.map(p => <td>{p}%</td>)}</tr>
+      </tbody>;
+    })}
+  </table>
+</section>
+<section class="block" id="record">
+  <h2>Season record</h2>
+  <p>Results to {date(seasons[0].cutoff)}. Pick a season to see the full table.{history.length < seasons.length && ' We only show seasons in the nine divisions we cover.'}</p>
+  <table class="records">
+    <thead><tr>{['Season','Place','Played','Won','Drawn','Lost','Points'].map(h => <th scope="col">{h}</th>)}</tr></thead>
+    <tbody>{history.map(({year, division, row}) => <tr>
+      <th scope="row"><a href={`${year.base}/leagues/${division.id}/#final`}>{year.label}<small>{division.name}</small></a></th>
+      {row ? <>{[row.position, row.played, row.won, row.drawn, row.lost, row.points].map(n => <td>{n}</td>)}</> : <td colspan="6">Table unavailable</td>}
+    </tr>)}</tbody>
+  </table>
+  {history.map(({year,row}) => row?.adjustment ? <p>{year.season} points adjustment: {row.adjustment}.</p> : null)}
+</section>
+<a class="back" href={`/clubs/#${league.division.id}`}>All {league.division.name} clubs</a>

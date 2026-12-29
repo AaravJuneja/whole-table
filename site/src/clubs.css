@@ -1,0 +1,112 @@
+.club-page { overflow-wrap:anywhere }
+.byline,.byline nav { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 18px }
+.byline { justify-content:space-between; margin:18px 0 24px; font-size:16px }
+.byline nav { font-weight:700 }
+.cover-line { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:4%; margin-bottom:36px }
+.club-page h1 { font:var(--display); font-size:min(6.6vw,86px); letter-spacing:-.025em; margin:0; text-wrap:balance }
+.cover-line p,.strength p,.comparison p { font-size:clamp(17px,1.5vw,21px); line-height:1.35 }
+.cover-line p { margin:16px 0 }
+.cover-line .record { font-variant-numeric:tabular-nums }
+.strength { display:grid; grid-template-columns:1fr 1fr; gap:4% }
+.strength p { margin:0 0 26px }
+.comparison .ranges { margin-top:28px }
+.own { background:#efedff }
+.own th { font-weight:800 }
+.club-page>.note { margin-top:34px; border-top:1px solid var(--line); padding-top:16px }
+.club-list { columns:3; column-gap:32px }
+.club-list a { display:block; padding:10px 0; border-top:1px solid var(--line); break-inside:avoid; font-weight:700 }
+.club-page .duel { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:3%; margin:0 0 26px; font-size:min(5.7vw,82px) }
+.duel a { color:inherit; text-decoration-color:var(--blue); text-decoration-thickness:2px; text-underline-offset:.08em; text-decoration-skip-ink:auto }
+.duel a:first-child { text-align:right }
+.duel a:hover { color:var(--blue); text-decoration:underline; text-decoration-thickness:3px }
+.duel span { font-size:.72em; color:var(--blue) }
+
+/* The players pivot around the bolts on two rods. The boots meet at the centre spot. */
+.pitch {
+  position:relative; height:clamp(148px,24vw,262px); container-type:size; isolation:isolate; overflow:hidden;
+  --paint:#d1ffe1; --chalk:clamp(2px,.24vw,4px); --shadow:#003b3ca8;
+  background:url('/art/leather-96.webp') center 91%/auto 20% no-repeat,
+    linear-gradient(90deg,transparent calc(50% - 1px),var(--paint) 0 calc(50% + 1px),transparent 0),
+    repeating-linear-gradient(90deg,#00a878 0 10%,#009767 10% 20%);
+}
+.pitch:before,.pitch:after,.pitch i,.pitch i:before,.pitch i:after { content:''; position:absolute }
+.pitch:before { width:80cqh; height:80cqh; left:50%; top:50%; translate:-50% -50%; border:var(--chalk) solid var(--paint); border-radius:50%; background:radial-gradient(circle,var(--paint) 0 2.5cqh,transparent 2.7cqh) }
+.pitch:after { inset:0; background:url('/art/dust.webp'); opacity:.24; mix-blend-mode:overlay }
+.pitch i { --pivot:calc(50cqw - 54cqh); top:15%; left:0; width:14%; height:70%; border:var(--chalk) solid var(--paint); border-left:0 }
+.pitch i+i { left:auto; right:0; transform:scaleX(-1) }
+.pitch i:before { width:var(--pivot); height:8cqh; top:calc(20cqh - var(--chalk)); left:0; background:linear-gradient(#161334 4%,#8f8ca9 9%,white 26%,#c7d4e5 40%,#161334 56%,#726d8e 80%,#161334); box-shadow:0 3cqh var(--shadow) }
+.pitch i:after { left:calc(var(--pivot) - 13cqh); top:calc(-9cqh - var(--chalk)); height:89cqh; width:38cqh; transform-origin:35% 32%; transform:rotate(-22deg); animation:swing .9s cubic-bezier(.3,0,.2,1) backwards; background:url('/art/striker.svg') no-repeat center/contain; filter:drop-shadow(-3cqh 4cqh var(--shadow)) }
+.pitch i+i:after { background-image:url('/art/keeper.svg'); transform:rotate(-16deg) }
+@keyframes swing { 0% { transform:rotate(38deg) } 62% { transform:rotate(-31deg) } }
+.cover-line .pitch { height:clamp(176px,23vw,320px) }
+.solo i:after { transform:rotate(-27deg) }
+.grounds { table-layout:fixed }
+.grounds caption { text-align:center; background:var(--ink); color:var(--paper) }
+.grounds :is(td,th) { width:25%; text-align:center; padding:12px 8px; overflow-wrap:anywhere }
+.grounds :is(td,th):first-child { text-align:left; padding-left:18px }
+.grounds thead { background:var(--paper); color:var(--ink); font-size:17px }
+.grounds thead th { border-color:var(--ink) }
+.grounds .mobile { display:none }
+.grounds td { font:var(--display); font-size:clamp(28px,3.8vw,54px) }
+.grounds td:nth-child(2),.grounds td:last-child { color:var(--blue); background:#2618ec0b }
+.grounds td:last-child { background:#ff511816; color:#bc3105 }
+.change { display:grid; grid-template-columns:1fr 1fr; gap:4%; align-items:start }
+.change details { border-top:none; border-bottom:1px solid var(--line) }
+.change .club-list { columns:2 }
+.opponents { table-layout:fixed }
+.opponents th:first-child[scope=col],.opponents th[rowspan] { width:38%; text-align:left }
+.opponents th[scope=col]:nth-child(2) { text-align:left }
+.opponents tbody :is(th,td) { padding-block:8px }
+.opponents tr:first-child :is(th[scope=row],td) { border:0; padding-bottom:2px }
+.opponents tr:nth-child(2) :is(th,td) { padding-top:2px }
+.opponents tbody:hover tr,.opponents tbody:focus-within tr { background:#efedff }
+.opponents td:nth-last-child(3),.records td:last-child { color:var(--blue); font-weight:700 }
+@media (max-width:1000px) {
+  .club-list { columns:2 }
+  .change .club-list { columns:1 }
+  .cover-line .pitch { height:21vw }
+}
+@media (max-width:740px) {
+  .byline { font-size:14px; margin:12px 0 18px }
+  .cover-line,.strength { display:block }
+  .cover-line { margin-bottom:24px }
+  .cover-line .pitch { margin-top:20px; height:clamp(155px,47vw,230px) }
+  .club-page h1 { font-size:clamp(44px,12vw,68px) }
+  .cover-line .jumps { font-size:15px; gap:12px }
+  .strength p { margin-bottom:14px }
+  .club-page .ranges { margin-top:24px }
+  .club-page .duel { font-size:clamp(32px,8.9vw,54px); margin-bottom:18px }
+  .club-page .duel.broad { display:block; text-align:center; font-size:clamp(32px,8vw,48px) }
+  .duel.broad span { display:block; line-height:1.1; margin-bottom:3px }
+  .grounds,.grounds :is(thead,tbody,caption) { display:block }
+  .grounds tr { display:grid; grid-template-columns:41% 18% 41%; align-items:stretch }
+  .grounds :is(td,th),.grounds :is(td,th):first-child { padding:9px 3px; width:auto; text-align:center }
+  .grounds :is(th,caption) { font-size:14px }
+  .grounds thead th { display:grid; align-items:center; text-wrap:balance }
+  .grounds thead th:first-child { position:absolute; clip-path:inset(50%) }
+  .grounds tbody th:first-child { grid-column:1/-1; padding-block:6px }
+  .grounds .mobile { display:inline }
+  .change { font-size:15px }
+  .change summary { gap:6px }
+  .change summary:after { width:16px; height:16px }
+  .comparison { margin-top:28px }
+  .opponents :is(th,td) { padding-inline:4px }
+  .opponents th:first-child[scope=col],.opponents th[rowspan] { width:40% }
+  .opponents th[scope=col]:nth-child(2) { width:19% }
+  .opponents th[rowspan] a { display:block; padding:9px 0 }
+  .records :is(th,td) { padding-inline:4px }
+}
+@media (max-width:560px) {
+  .broad~.change { display:block }
+  .club-list { columns:1 }
+  .records,.records :is(thead,tbody) { display:block }
+  .records tr { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); text-align:center }
+  .records tr>* { padding:8px 0 }
+  .records th:first-child { grid-column:1/-1; text-align:center; border-bottom:none }
+  .records th small { margin:0 }
+  .records thead th:first-child { position:absolute; clip-path:inset(50%) }
+  .records td[colspan] { grid-column:1/-1 }
+}
+@media (max-width:380px) {
+  .opponents th[rowspan],.grounds thead th { font-size:13px }
+}

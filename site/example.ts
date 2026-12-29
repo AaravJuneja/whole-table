@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional term: see NOTICE
+import type { Season } from './src/export';
 // All names, results, checks and estimates are invented. No model runs here.
 const panel = [
   ['aster', 'Aster League', 'Asterune', 18, .561, 1, 4],
   ['bells', 'Bellflower Division', 'Belloria', 20, .492, 2, 7],
-  ['cloud', 'Cloudberry League', 'Nimboria', 20, .475, 3, 8],
+  ['cloud', 'Cloudberry League', 'Nimboria', 18, .475, 3, 8],
   ['dusk', 'Duskvale First', 'Duskvale', 22, .523, 1, 6],
   ['feather', 'Featherlight League of the Thousand Floating Meadows', 'Plumerelle', 18, .509, 3, 6],
   ['glass', 'Glasswing Division', 'Glassaria', 20, .432, 5, 8],
@@ -100,6 +101,25 @@ export function example() {
 }
 
 if (import.meta.main) console.log(JSON.stringify(example(), null, 2));
+
+export function exampleClubs(current: Season) {
+  return {version: 1, season: current.season, asOf: current.cutoff,
+    leagues: current.divisions.map(({id, clubs}) => {
+      const n = clubs.length;
+      const scores = clubs.map((_, i) => (i * 7) % n);
+      const values = scores.map(s => .67 - .34 * s / (n - 1));
+      return {id, asOf: current.cutoff, clubs: clubs.map(({id}, i) => ({id, strength: estimate(values[i], .065 + .01 * (i % 3)),
+        rank: {best: Math.max(1, scores[i] - 3), worst: Math.min(n, scores[i] + 5), of: n}})),
+        chances: values.map((home, i) => values.map((away, j) => {
+          if (i === j) return null;
+          const edge = (home - away) * (n - 1) / n + .055;
+          const draw = .29 - .29 * Math.abs(edge);
+          return [(1 - draw) / 2 + edge, draw, (1 - draw) / 2 - edge];
+        })),
+        ahead: values.map((a, i) => values.map((b, j) => i === j ? null : Math.round(1e4 / (1 + Math.exp(26 * (b - a)))) / 1e4)),
+      };
+    })};
+}
 
 export function examplePredictions() {
   const {divisions} = example();

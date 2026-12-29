@@ -97,9 +97,16 @@ const later = object({
 });
 
 const day = z.iso.datetime({precision: -1});
+const chances = (tolerance: number) => z.tuple([share, share, share]).refine(p => Math.abs(p[0] + p[1] + p[2] - 1) < tolerance, 'Chances must add up to 1');
+const clubRatings = object({version: z.literal(1), season, asOf: date, inputs: z.string().regex(/^[a-f0-9]{64}$/).optional(), leagues: z.array(object({
+  id, asOf: date, clubs: z.array(object({id, strength: absolute, rank: object({best: positive, worst: positive, of: positive})})),
+  // Each of the three probabilities is rounded to four decimal places.
+  chances: z.array(z.array(chances(.00015).nullable())), ahead: z.array(z.array(share.nullable())),
+}))});
+export type ClubRatings = z.infer<typeof clubRatings>;
 const predictions = object({updated: day, goal: positive, counted: count, missed: count,
   matches: z.array(object({league: id, date, time: z.string().regex(/^\d\d:\d\d$/).optional(), batch: positive, home: text, away: text,
-    chances: z.tuple([share, share, share]).refine(p => Math.abs(p[0] + p[1] + p[2] - 1) < 1e-6, 'Chances must add up to 1'),
+    chances: chances(1e-6),
     outcome: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional()}))});
 
 export type Predictions = z.infer<typeof predictions>;
@@ -229,6 +236,36 @@ function validateFindings({checks, divisions, accuracy: {scores, differences, ca
   }
   requireValid(checks.find(c => c.id === 'known-answers')!.status === 'pass', 'known-answers did not pass');
   requireValid(checks.some(c => c.status === 'fail'), 'No failed check: build a release');
+}
+
+export function loadClubs(value: unknown, current: Season): ClubRatings {
+  const result = clubRatings.parse(value);
+  requireValid(result.season === current.season, 'Club estimates for the wrong season');
+  requireValid(result.asOf === result.leagues.map(l => l.asOf).sort().at(-1) && Date.parse(result.asOf) < Date.now() + 864e5
+    && result.leagues.every(l => l.asOf >= `${result.season.slice(0, 4)}-07-01`), 'Club estimates: wrong date');
+  unique(result.leagues.map(d => d.id), 'club league');
+  requireValid(result.leagues.length === current.divisions.length, 'Incomplete club leagues');
+  for (const {id, clubs, chances, ahead} of result.leagues) {
+    const division = current.divisions.find(d => d.id === id);
+    const n = clubs.length;
+    unique(clubs.map(c => c.id), 'rated club');
+    requireValid(division && n === division.clubs.length && clubs.every(c => division.clubs.some(d => d.id === c.id)), `${id}: wrong club roster`);
+    for (const matrix of [chances, ahead]) {
+      requireValid(matrix.length === n && matrix.every((row, i) => row.length === n &&
+        row.every((v, j) => (v === null) === (i === j))), `${id}: invalid club matrix`);
+    }
+    for (const [i, {rank, strength}] of clubs.entries()) {
+      requireValid(rank.of === n && rank.best <= rank.worst && rank.worst <= n, `${id}: invalid club rank`);
+      for (const [j, rival] of clubs.entries()) {
+        if (i === j) continue;
+        const lead = ahead[i][j]!;
+        requireValid(Math.abs(lead + ahead[j][i]! - 1) < 1e-9 && Number(lead.toFixed(4)) === lead, `${id}: inconsistent shares ahead`);
+        // A clear leader can share a rounded estimate, but can't have the lower one or rank wholly below.
+        requireValid(lead < .955 || strength.value >= rival.strength.value && rank.best <= rival.rank.worst, `${id}: the stronger club is placed lower`);
+      }
+    }
+  }
+  return result;
 }
 
 export function loadPredictions(value: unknown, data: Export): Predictions {

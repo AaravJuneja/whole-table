@@ -11,6 +11,7 @@ This is the full record of our plans, tests and results, roughly in date order. 
 | [Newer model: simulations](#known-answer-simulations) | Pilot runs only. The counted run hasn't started |
 | [Newer model: checks on each league's place](#before-a-league-is-placed) | Limits not published yet |
 | [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
+| [Clubs inside their own division: ranges and claims](#second-club-check-result-29-december-2026) | Passed on invented seasons |
 | [Shortcut for updating 2026/27 after matches](#quick-update-result-29-december-2026) | Failed, so we refit in full instead |
 
 The [post-hoc review](#post-hoc-review-22-december-2026) reinterprets the league-effects comparison without changing its frozen rules or verdict.

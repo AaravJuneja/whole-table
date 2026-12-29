@@ -3,10 +3,58 @@ import {mkdtempSync, writeFileSync, rmSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {asSeason, checkAddresses, load, loadPredictions, loadProvisional, loadSeason} from './src/export.ts';
-import {example} from './example.ts';
+import {asSeason, checkAddresses, load, loadClubs, loadPredictions, loadProvisional, loadSeason} from './src/export.ts';
+import {example, exampleClubs} from './example.ts';
 
 const release = () => ({...example(), kind: 'release'});
+
+const current = asSeason(load(example(), 'example'), null, '');
+test('club matrices use their own order and allow four-place rounding', () => {
+  const input = exampleClubs(current);
+  input.inputs = 'a'.repeat(64);
+  input.leagues.reverse();
+  input.leagues[0].chances[0][1] = [.5701,.2397,.1903];
+  const {leagues} = loadClubs(input, current);
+  expect(leagues[0].chances[0][1]).toEqual([.5701,.2397,.1903]);
+  expect(leagues.flatMap(l => l.clubs)).toHaveLength(178);
+  expect(leagues.reduce((n,l) => n+l.clubs.length*(l.clubs.length-1)/2,0)).toBe(1689);
+});
+
+for (const [reason, change] of Object.entries({
+  'wrong season': data => data.season = '2025/26',
+  'late league': (_,l) => l.asOf = '2099-01-01',
+  'invalid checksum': data => data.inputs = '123',
+  'missing division': data => data.leagues.pop(),
+  'duplicate division': data => data.leagues[1] = data.leagues[0],
+  'duplicate club': (_,l) => l.clubs[0] = l.clubs[1],
+  'different division': (data,l) => l.clubs[0].id = data.leagues[1].clubs[0].id,
+  'wrong rank count': (_,l) => l.clubs[0].rank.of++,
+  'reversed positions': (_,l) => l.clubs[0].rank.best = 9,
+  'invalid strength': (_,l) => l.clubs[0].strength.low = .99,
+  'short row': (_,l) => l.chances[0].pop(),
+  'missing row': (_,l) => l.ahead.pop(),
+  'missing meeting': (_,l) => l.chances[0][1] = null,
+  'self comparison': (_,l) => l.ahead[1][1] = 0,
+  'impossible total': (_,l) => l.chances[0][1] = [.5,.25,.251],
+  'negative chance': (_,l) => l.chances[0][1] = [.5,-.1,.6],
+  'inconsistent shares': (_,l) => l.ahead[1][0] = l.ahead[0][1] = .6,
+  'nobody ahead': (_,l) => l.ahead = l.ahead.map(row => row.map(v => v === null ? null : 0)),
+  'reversed leads': (_,l) => l.ahead = l.ahead.map((row,i) => row.map((_,j) => l.ahead[j][i])),
+  'too many decimals': (_,l) => [l.ahead[0][1], l.ahead[1][0]] = [.9549996,.0450004],
+  'date in the future': data => data.asOf = data.leagues[0].asOf = '2099-01-01',
+  'decimals on one side': (_,l) => l.ahead[0][1] = .9549999999,
+  'date before the season': data => data.leagues[0].asOf = '2020-01-01',
+  'leader ranked last': (_,l) => {
+    const n = l.clubs.length, a = l.ahead.findIndex(row => row.some(v => v >= .955)), b = l.ahead[a].findIndex(v => v >= .955);
+    l.clubs[a].rank = {best: n, worst: n, of: n};
+    l.clubs[b].rank = {best: 1, worst: 1, of: n};
+  },
+  'date no division has': data => data.asOf = '2026-01-01',
+})) test(`reject club export: ${reason}`, () => {
+  const input = exampleClubs(current);
+  change(input,input.leagues[0]);
+  expect(() => loadClubs(input,current)).toThrow();
+});
 
 test('fixture round trips, including domestic profile, withheld table and deduction', () => {
   const input = JSON.parse(JSON.stringify(example()));

@@ -18,6 +18,6 @@ test('nested rules are found', () => {
   expect(nested('@media print { .a { color:red } .b { color:blue } }')).toBeUndefined();
 });
 
-for (const file of ['src/site.css', ...readdirSync('public/art').filter(f => f.endsWith('.css')).map(f => `public/art/${f}`)]) {
+for (const file of ['src/site.css', 'src/clubs.css', ...readdirSync('public/art').filter(f => f.endsWith('.css')).map(f => `public/art/${f}`)]) {
   test(`${file} has no nested rules`, () => expect(nested(readFileSync(file, 'utf8'))).toBeUndefined());
 }
