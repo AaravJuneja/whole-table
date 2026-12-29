@@ -1,9 +1,13 @@
 import contextlib
 from datetime import date, timedelta
+import fcntl
 from hashlib import sha256
 import io
 import json
+from os import environ
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -19,6 +23,7 @@ from research.europe import Europe
 from research.known import ELO, compare, members
 from research.test_europe import TIERS, season
 from research.weekly import probabilities
+from research.worlds import THREADS
 
 
 OURS = 'A1', 'A2', 'B1'
@@ -202,10 +207,19 @@ class PlacingTests(unittest.TestCase):
         self.assertEqual({given[c].call_args.kwargs[k] for c in ('figures', 'compare') for k in ('points', 'draws')}, {64, 640})
         self.assertEqual(placing.DRAWS, 19968)
         np.testing.assert_array_equal(given['figures'].call_args.kwargs['start'], np.zeros(12))
+        for c in ('figures', 'compare'):
+            np.testing.assert_array_equal(given[c].call_args.kwargs['cover'], np.eye(12))
+        self.assertIs(given['compare'].call_args.kwargs['spreads'], given['figures'].return_value[3])
         for side in ('usual', 'exact'):
             np.testing.assert_allclose(found[side]['share'], 100 * one.mean((0, 1)))
             np.testing.assert_array_equal(found[side]['places'], [[1, 2, 1], [3, 2, 3]])
         self.assertEqual(found['checks_passed'], all(all(v.values()) for v in found['limits'].values()))
+
+    def test_the_comparison_and_the_exact_draws_are_not_swapped(self):
+        other = np.random.default_rng(2).normal([.7, .4, .3], .01, (64, 10, 3))
+        found, *_, one = self.fake_run(exact=lambda *args, effect: (other, np.ones(64)))
+        np.testing.assert_allclose(found['usual']['share'], 100 * one.mean((0, 1)))
+        np.testing.assert_allclose(found['exact']['share'], 100 * other.mean((0, 1)))
 
     def test_one_failing_division_stops_the_season(self):
         row = dict(start=True)
@@ -258,6 +272,40 @@ class PlacingTests(unittest.TestCase):
             saved, = Path(home).glob('*/2025.json')
             self.assertEqual({k: v for k, v in json.loads(saved.read_text()).items() if k != 'made'}, dict(error='Bad fit', checks_passed=False))
 
+    def test_importing_the_program_keeps_one_thread(self):
+        subprocess.run([sys.executable, '-c', 'from research import placing; placing.versions()'], check=True, capture_output=True,
+                       cwd=Path(placing.__file__).parents[1], env={**environ, **dict.fromkeys(THREADS, '1')})
+
+    def test_a_changed_input_stops(self):
+        with mock.patch.object(placing, 'INPUT', Path(__file__)), self.assertRaisesRegex(RuntimeError, 'changed'):
+            placing.read('another', 2025)
+
+    def test_draws_that_are_not_numbers_stop(self):
+        with self.assertRaisesRegex(ArithmeticError, 'Non-finite'):
+            self.fake_run(compare=mock.Mock(return_value=(np.full((640, 3), np.nan),)))
+
+    def test_invented_seasons_are_saved_once_for_their_own_schedule(self):
+        def command(*words):
+            with mock.patch('sys.argv', ['placing', *words]), contextlib.redirect_stdout(io.StringIO()) as out:
+                placing.main()
+            return out.getvalue()
+        with (tempfile.TemporaryDirectory() as home, mock.patch.object(placing, 'HOME', Path(home)), mock.patch.object(placing, 'INPUT', Path(__file__)),
+              mock.patch.object(placing, 'commit', return_value='abc'), mock.patch.object(placing, 'versions', return_value={}), mock.patch.object(placing, 'read', return_value=(None,) * 5),
+              mock.patch.object(placing, 'OURS', OURS), mock.patch.object(placing, 'attempt', side_effect=self.invented() + [ArithmeticError('Bad fit')]) as attempt):
+            command('plan', '7')
+            command('try', '7', '2025', '0', '59')
+            self.assertFalse(json.loads(command('tried', '7', '2025'))['passed'])
+            command('try', '7', '2025', '59', '60')
+            self.assertTrue(json.loads(command('tried', '7', '2025'))['passed'])
+            self.assertEqual([c.args[-3:] for c in attempt.call_args_list], [(7, 2025, n) for n in range(60)])
+            command('try', '7', '2026', '0', '1')
+            self.assertEqual(json.loads(command('tried', '7', '2026')), dict(seasons=1, lost=['Bad fit'], passed=False))
+            folder, = (p for p in Path(home).iterdir() if p.is_dir())
+            with (folder / '2026-1.lock').open('a') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                with self.assertRaises(BlockingIOError):
+                    command('try', '7', '2026', '1', '2')
+
     def test_places_count_from_the_strongest(self):
         draws = np.random.default_rng(9).normal([.6, .5, .4], .001, (100, 3))
         np.testing.assert_array_equal(placing.summary(draws, draws)['places'], [[1, 2, 3], [1, 2, 3]])
@@ -283,6 +331,12 @@ class PlacingTests(unittest.TestCase):
         self.assertEqual([f for f, *_ in seen[0]], [f for f, *_ in self.rows])
         self.assertEqual(comparison.call_args.args[0], ['invented'])
         self.assertEqual(found.keys(), {'share', 'means', 'range', 'gap', 'ahead'})
+        draws = []
+        with mock.patch.object(placing, 'invent', lambda rows, ours, tiers, x, *rest: draws.append(x) or 1 / 0):
+            for year, number in ((2025, 0), (2025, 1), (2026, 0)):
+                with self.assertRaises(ZeroDivisionError):
+                    placing.attempt(self.rows, TIERS, np.zeros(12), np.eye(12), None, 7, year, number)
+        self.assertEqual(len({x[0] for x in draws}), 3)
 
     def invented(self, wrong=0, uncovered=0, lost=0):
         """Three divisions in 60 seasons, the first two close together and the second truly better."""
@@ -301,8 +355,17 @@ class PlacingTests(unittest.TestCase):
             for change, passed in cases:
                 with self.subTest(change=change):
                     self.assertEqual(placing.tried(self.invented(**change))['passed'], passed)
-            self.assertFalse(placing.tried(self.invented()[1:])['passed'])
+            # One wrong claim keeps its own limit passed, so only the missing or failed season can stop these.
+            self.assertFalse(placing.tried(self.invented(wrong=1)[:-1])['passed'])
+            found = placing.tried(self.invented(wrong=2, lost=1))
+            self.assertLess(found['wrong_bound'], .05)
+            self.assertFalse(found['passed'])
+            self.assertAlmostEqual(found['coverage'], 59 / 60)
             self.assertEqual(placing.tried(self.invented(wrong=2))['wrong'], 2)
+            far = self.invented(wrong=2)
+            for f in far:
+                f['means'] = [0, 60, 200]
+            self.assertEqual(placing.tried(far)['wrong'], 0)
 
 
 if __name__ == '__main__':

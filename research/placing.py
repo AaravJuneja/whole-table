@@ -151,7 +151,7 @@ def sample(net, x, design, rng, draws, warmup=10, steps=3, start=None, ordering=
 
 
 def exact(rows, ours, tiers, x, cover, spreads, rng, points=400, draws=10, effect=None):
-    """The comparison without the normal approximation: `points` settings instead of eight, and exact draws at each one.
+    """The comparison without the normal approximation: `points` settings chosen afresh, and exact draws at each one.
 
     Returns draws of the shares by setting, and the share of moves accepted at each. Setting i and i + points / 2 are opposites."""
     year = max(f.season for f, *_ in rows)
@@ -307,7 +307,7 @@ def plain(value):
 
 def attempt(rows, tiers, real, cover, centers, seed, year, number):
     """The comparison on invented results for this season's schedule, with everything the limits in `tried` need."""
-    truth, fitting = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, year, number]).spawn(2))
+    truth, fitting = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, year, 1 + number]).spawn(2))
     x = real + np.linalg.cholesky(cover) @ truth.standard_normal(len(real))
     blank = [(f, 0, None if shot is None else 0.) for f, _, shot in rows]
     results, share, means = invent(blank, OURS, tiers, x, {}, truth, None, centers, LEVEL)
