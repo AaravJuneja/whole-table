@@ -8,8 +8,8 @@ This is the full record of our plans, tests and results, roughly in date order. 
 | [Newer model: league forecasts made once in July](#july-confirmation-result-of-27-december-2026) | Failed |
 | [Newer model: league forecasts updated weekly](#result-passed-28-december-2026) | Passed |
 | [Newer model: UEFA matches](#sealed-test-result-29-december-2026) | Passed |
-| [Newer model: simulations](#known-answer-simulations) | Pilot runs only. The counted run hasn't started |
-| [Newer model: checks on each league's place](#before-a-league-is-placed) | Limits not published yet |
+| [Newer model: simulations](#known-answer-simulations-counted-result-29-december-2026) | Passed on invented seasons |
+| [Newer model: checks on each league's place](#placing-leagues-with-the-new-model-rule-of-29-december-2026) | Limits published. No real season has been fitted yet |
 | [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
 | [Clubs inside their own division: ranges and claims](#second-club-check-result-29-december-2026) | Passed on invented seasons |
 | [Shortcut for updating 2026/27 after matches](#quick-update-result-29-december-2026) | Failed, so we refit in full instead |
@@ -2954,3 +2954,19 @@ Differences in the ranges of gaps between two divisions are published, but decid
 **After a pass.** The comparison stays "experimental", because only future matches can test it. The after-match updates of 2026/27 move to the new model, with the same rules for new scores. The four checks in the first table run again with new matches. If one later fails, the site says so next to that league. These repeats use a new input and hash. They can only add that warning, never place a season that failed.
 
 The program is `research/placing.py` at commit `080b7d1`. The hash of its plan follows after the counted simulations.
+
+### Known-answer simulations, counted result, 29 December 2026
+
+**Passed.** The new model met every limit in all three scenarios. All 500 invented seasons finished, none failed, and none needed the slower SciPy solver. They were judged once, with seed 2026122905 and plan `2db81b354a108f46500a310402902670ae42f6f5019100c89c400ca57ebb6321`.
+
+| Invented seasons | Count | 90% ranges that held the true value | Lower bound (limit 85%) | Lowest pair (limit 80%) | Wrong claims within 50 Elo | Upper bound (limit 5%) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Our assumptions are right | 200 | 93.7% | 92.6% | 91.0% | 1.6% | 2.2% |
+| Several of them are wrong at once | 200 | 92.2% | 91.0% | 88.5% | 1.4% | 1.8% |
+| English clubs play 50 Elo better in UEFA matches (reported, decides nothing) | 100 | 99.1% | 98.5% | 89.0% | 0.1% | 0.3% |
+
+- **The ranges are a little too wide.** A 90% range should hold the true value 90% of the time, and these did so more often. That was expected, because we publish the widest range across two UEFA effects.
+- **Close leagues are rarely separated.** Among pairs within 50 Elo of each other, the model called one side clearly stronger in 156 of 2,073 cases in the first scenario, and 34 of those named the wrong league. In the second it was 170 of 1,987, with 27 wrong.
+- **What this doesn't show.** These seasons were invented from a model like ours, on the 2024/25 schedule. They show that the method recovers answers it could know, not that real leagues behave this way.
+
+**Next.** The provisional tables stay for now. The 120 extra invented seasons on the 2025/26 and 2026/27 schedules are still running, and no real season has been fitted. We publish the plan hash for the real seasons once those have been judged.
