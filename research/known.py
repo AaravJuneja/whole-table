@@ -145,12 +145,19 @@ def settings(net, start=None, curvature=None, *, fast=False):
         if np.isfinite(found.fun) and abs(found.jac).max() <= .5:
             return x
     # Where one setting is far more sensitive than the rest, the line search can stall just short of the rule.
-    # Newton steps on the same slope finish the job, under the same rule.
-    for _ in range(4):
+    # Newton steps on the same slope finish the job, under the same rule. The point they reach must be a minimum too.
+    def curvature_root(x):
         bend = np.array([slope(x + d) - slope(x - d) for d in .01 * np.eye(len(x))]) / .02
-        root = np.linalg.cholesky((bend + bend.T) / 2)
+        return np.linalg.cholesky((bend + bend.T) / 2)  # fails unless every direction curves upwards
+
+    root, before = curvature_root(x), cost(x)
+    for _ in range(4):
         x = x - np.linalg.solve(root.T, np.linalg.solve(root, slope(x)))
-        if np.isfinite(cost(x)) and abs(slope(x)).max() <= .5:
+        value = cost(x)
+        if not np.isfinite(value) or value > before + 1e-6:
+            break
+        root, before = curvature_root(x), value
+        if abs(slope(x)).max() <= .5:
             return x
     raise ArithmeticError('Fit failed the gradient check')
 
