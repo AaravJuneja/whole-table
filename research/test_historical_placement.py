@@ -3,10 +3,12 @@
 
 from datetime import date
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from model.inputs import Fixture
-from .historical_placement import audit, load, placing
+from .historical_placement import audit, load, placing, read_result, save
 
 
 def fixture(year, home, away, number, competition, *, phase='main'):
@@ -45,3 +47,23 @@ class HistoricalSchedule(TestCase):
         summer[0] = 2021
         with self.assertRaisesRegex(ValueError, 'Unexpected fixture date'):
             load(json.dumps(data))
+
+    def test_copied_world_cannot_fill_another_slot(self):
+        with TemporaryDirectory() as folder:
+            first = Path(folder) / 'world-0.json'
+            copy = Path(folder) / 'world-1.json'
+            made = dict(seed=1, world=0)
+            save(first, made, lambda: {'value': 1})
+            copy.write_bytes(first.read_bytes())
+            self.assertEqual(read_result(first, made), {'value': 1})
+            with self.assertRaisesRegex(ValueError, 'Result belongs to another plan'):
+                read_result(copy, made | {'world': 1})
+
+    def test_non_finite_real_result_is_saved_and_cannot_be_rerun(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'real.json'
+            made = dict(seed=1)
+            save(path, made, lambda: {'result': [float('nan')]})
+            self.assertEqual(read_result(path, made), {'error': 'Non-finite placement result', 'checks_passed': False})
+            with self.assertRaisesRegex(ValueError, 'has already run'):
+                save(path, made, lambda: {'result': [0.]})

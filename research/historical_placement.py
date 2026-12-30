@@ -75,8 +75,21 @@ def audit(rows):
 def read_result(path, made):
     found = json.loads(path.read_bytes())
     if found.pop('made') != made:
-        raise ValueError(f'Result belongs to another plan: {path.name}')
+        raise ValueError(f'Result belongs to another plan or world: {path.name}')
     return found
+
+
+def save(path, made, work):
+    """Count non-finite numerical output as a failed attempt before saving."""
+    def checked():
+        result = placing.plain(work())
+        try:
+            json.dumps(result, allow_nan=False)
+        except ValueError as error:
+            raise ArithmeticError('Non-finite placement result') from error
+        return result
+
+    return placing.save(path, made, checked)
 
 
 def main():
@@ -112,16 +125,16 @@ def main():
         raise ValueError('The saved plan changed')
     published(key)
     if args.step == 'try':
-        placing.save(folder / f'world-{args.world}.json', made,
-                     lambda: placing.attempt(rows, tiers, settings, cover, centers, SEED, YEAR, args.world))
+        save(folder / f'world-{args.world}.json', made | {'world': args.world},
+             lambda: placing.attempt(rows, tiers, settings, cover, centers, SEED, YEAR, args.world))
     elif args.step == 'judge':
-        worlds = [read_result(folder / f'world-{n}.json', made) for n in range(placing.TRIES)]
-        found = placing.save(folder / 'invented.json', made, lambda: placing.tried(worlds))
+        worlds = [read_result(folder / f'world-{n}.json', made | {'world': n}) for n in range(placing.TRIES)]
+        found = save(folder / 'invented.json', made, lambda: placing.tried(worlds))
         print(json.dumps(found, indent=2))
     elif args.step == 'run':
         if not read_result(folder / 'invented.json', made)['passed']:
             raise ValueError('The invented seasons did not pass')
-        found = placing.save(folder / 'real.json', made, lambda: placing.run(rows, tiers, cover, SEED, YEAR))
+        found = save(folder / 'real.json', made, lambda: placing.run(rows, tiers, cover, SEED, YEAR))
         print(json.dumps({k: v for k, v in found.items() if k in ('limits', 'checks_passed', 'error')}, indent=2))
 
 
