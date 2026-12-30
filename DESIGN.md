@@ -6,6 +6,7 @@
 
 ### Kickoff specifications
 
+- **Motion.** Use one motion treatment for the scroll openings. Add a presentation mode only when it directly improves the design.
 - **Type and colour.** Barlow Condensed Black for headlines and estimates, DM Sans for reading and tables. Cream `#fff6da` paper, ink `#161334`, cobalt `#2618ec` for the range, orange `#ff5118` for the estimate. Each scarf follows the alphabetical roster independently of the ranking. The same pattern identifies the division in the opening, on the index and in pair comparisons.
 - **Reading the chart.** Keep the scale visible as the rows scroll. The index zooms in around 50% to fit the widest interval. Placed profiles use 0% to 100% for both group and club estimates. A domestic profile centres on its own median in percentage points. Every mark has a written value and range.
 - **Navigation.** The opening links directly to the content. On league pages readers can jump to comparisons, evidence and standings. Returning to all divisions highlights the division they came from. On phones, the final table puts club and points above the match record. Only the observed standings show numbered rows.
@@ -193,7 +194,7 @@ Leagues awaiting a fully rated roster sit in a closing group within their regist
 
 Sorting never mixes registers. A domestic profile is never drawn below the last placed league, because position on the page would then read as strength.
 
-**Ordering control.** "Order by: whole table, top third, middle third, bottom third". Re-ordering is the product's one animated moment: rows slide to their new positions over about 400 ms so the reader sees which leagues swap when the measure changes. The research shows this happens in practice (Brazil and the Netherlands reverse between Opta's all-club and top-ten summaries; Italy has more strong clubs than Spain despite a lower median; see [FINDINGS.md section G](FINDINGS.md#g-major-league-comparisons)). With reduced motion the rows swap instantly and the changed ranges are briefly outlined.
+**Ordering control.** "Order by: whole table, top third, middle third, bottom third". Re-ordering is the product's one animated moment: rows slide to their new positions over about 400 ms so the reader sees which leagues swap when the measure changes. The research shows this happens in practice (Brazil and the Netherlands reverse between Opta's all-club and top-ten summaries; Italy has more strong clubs than Spain despite a lower median; see [FINDINGS.md section G](FINDINGS.md#g-major-league-comparisons)).
 
 ### Head-to-head comparisons
 
