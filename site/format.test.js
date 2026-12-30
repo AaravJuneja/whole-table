@@ -1,5 +1,5 @@
 import {test, expect} from 'bun:test';
-import {closeCalls, clubPair, divisionChecks, olderChecks, percentages, position, runShare, runShares, rangeScale, shownGap, ticket, verdict, versus} from './src/format.ts';
+import {closeCalls, clubPair, divisionChecks, olderChecks, percentages, position, runShare, runShares, rangeScale, seasonLink, shownGap, ticket, verdict, versus} from './src/format.ts';
 
 test('club comparisons keep one address and round each match to 100%', () => {
   expect(clubPair('eng-chelsea','eng-arsenal')).toBe('/clubs/eng-arsenal/eng-chelsea/');
@@ -96,6 +96,16 @@ test('the headline checks every pair in a run and the lists can skip rows', () =
 test('every pair can be clear or every pair can be too close', () => {
   expect(closeCalls(ranked, pairs())).toEqual({names: [[], [], [], []], headline: 'We can separate every pair of leagues'});
   expect(closeCalls(ranked, pairs('ab', 'ac', 'ad', 'bc', 'bd', 'cd')).headline).toBe('All four leagues are too close to order');
+});
+
+test('season tickets keep the page and skip the opening, including at the plain address', () => {
+  const bases = ['/2026-27', '', '/2024-25', '/2023-24'];
+  for (const path of ['/', '/leagues/premier-league/', '/versus/', '/versus/la-liga/premier-league/']) {
+    for (const base of bases) {
+      expect(bases.map(target => seasonLink(base + path, base, target)))
+        .toEqual(bases.map(target => target === base ? undefined : `${target}${path}#reading`));
+    }
+  }
 });
 
 test('each season gets the right ticket', () => {

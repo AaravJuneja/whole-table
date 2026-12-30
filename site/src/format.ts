@@ -36,6 +36,10 @@ export function percentages(chances: number[]) {
   return whole;
 }
 
+// Only the season prefix changes. The latest full season has an empty prefix.
+export const seasonLink = (path: string, base: string, target: string) =>
+  base === target ? undefined : `${target}${path.slice(base.length)}#reading`;
+
 export const ticket = ({season, partial}: {season: string; partial?: boolean}, latest: string) =>
   partial ? 'Season so far' : season < latest ? 'Past season' : 'Latest full season';
 

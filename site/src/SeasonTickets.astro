@@ -1,0 +1,93 @@
+---
+import { latest, seasons } from './data';
+import type { Season } from './export';
+import { seasonLink, ticket } from './format';
+
+interface Props { season: Season }
+const {season} = Astro.props;
+const {pathname} = Astro.url;
+---
+<nav class:list={['editions', {archive: seasons.length > 4}]} aria-label="Season">
+  <a class="skip" href="#summary">Skip seasons</a>
+  <div class="tickets">
+    {seasons.map(s => {
+      const href = seasonLink(pathname, season.base, s.base);
+      return href ? <a href={href}><b>{s.season}</b> {s.partial && <small>so far</small>}</a> :
+        <span aria-current="page" class:list={{partial:s.partial, past:s.season < latest.season}}>
+          <b>{s.season}</b> <small>{ticket(s, latest.season)}</small>
+          <img src="/art/leather-96.webp" alt="" width="30" height="30" />
+        </span>;
+    })}
+  </div>
+</nav>
+
+<style>
+  .editions { display:block; position:relative; margin:10px auto 40px; max-width:690px }
+  .skip:focus { position:absolute; left:0; top:0; background:var(--sheet); z-index:5 }
+  .tickets {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+    background:var(--sheet); border:2px solid var(--ink); border-radius:5px;
+    box-shadow:0 3px var(--paper),0 5px var(--ink);
+  }
+  .tickets > * {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    position:relative; gap:3px; min-height:86px; padding:8px 2px;
+    text-decoration:none; font:700 14px/1.08 DM,sans-serif;
+  }
+  .tickets > :not(:nth-child(4n)) { border-right:2px dashed #16133460 }
+  .tickets > :nth-child(n+5) { border-top:2px dashed #16133460 }
+  b { font:var(--display); font-size:clamp(18px,5.6vw,40px); letter-spacing:-.025em; white-space:nowrap }
+  small { font:inherit; margin:0 }
+  .tickets a:is(:hover,:focus-visible) { color:var(--ink); background:#d5ff57 }
+  .tickets a:focus-visible { outline:3px solid var(--ink); outline-offset:-3px; z-index:3 }
+  .tickets a:active { background:var(--ink); color:var(--paper) }
+  .tickets a:before,.tickets a:after {
+    content:''; position:absolute; right:-7px; width:10px; height:5px;
+    border:2px solid var(--ink); background:var(--paper);
+  }
+  .tickets a:before { top:-2px; border-top:0; border-radius:0 0 12px 12px }
+  .tickets a:after { bottom:-2px; border-bottom:0; border-radius:12px 12px 0 0 }
+  .tickets a:last-child:before,.tickets a:last-child:after { display:none }
+  .tickets [aria-current] {
+    --face:var(--orange);
+    background:var(--face); color:var(--ink); border:0; border-radius:3px; padding-top:14px;
+    rotate:-3deg; z-index:1; box-shadow:0 0 0 2px var(--ink),0 4px var(--face),0 6px var(--ink);
+    print-color-adjust:exact;
+  }
+  [aria-current]:before { content:''; position:absolute; inset:4px; border:3px double }
+  img {
+    position:absolute; top:0; translate:0 -65%; width:29px; height:auto; border-radius:50%;
+    filter:grayscale(1) contrast(2.4); outline:2px solid black; outline-offset:1px; background:white;
+  }
+  .tickets .partial { --face:#70f8da }
+  .tickets .past { --face:var(--ink); color:var(--paper) }
+  .past img { filter:grayscale(1) contrast(2.4) invert(1); background:black }
+
+  /* Keep the rows in place when the longer label moves to another ticket. */
+  .archive { max-width:900px; margin-top:20px }
+  .archive .tickets > * { min-height:72px; font-size:13px }
+  .archive b { font-size:clamp(18px,5.6vw,32px) }
+  .archive [aria-current] { padding-block:12px 10px }
+  .archive a:before,.archive a:after { display:none }
+  .archive img { max-width:19px }
+  @media (min-width:850px) {
+    .archive .tickets { grid-template-columns:repeat(6,minmax(0,1fr)) }
+    .archive .tickets > * { border-right:2px dashed #16133460; border-top:0 }
+    .archive .tickets > :nth-child(6n) { border-right:0 }
+    .archive .tickets > :nth-child(n+7) { border-top:2px dashed #16133460 }
+  }
+  @media (max-width:620px) {
+    .editions { margin-bottom:28px }
+    .editions .tickets > * { min-height:76px; font-size:12px; gap:2px }
+    .editions [aria-current] { padding-block:12px 8px }
+    .editions b { font-size:clamp(18px,5.6vw,28px) }
+    .archive .tickets > :nth-child(n+5) { min-height:54px }
+    .tickets > :nth-child(n+5) b { font-size:clamp(18px,5.6vw,22px) }
+    .tickets .past:nth-child(n+5) { padding-block:10px 6px }
+    .past:nth-child(n+5) img { max-width:15px }
+    small { max-width:calc(100% - 6px); text-wrap:balance }
+    .past small { font-size:clamp(11px,3.2vw,12px); white-space:nowrap; letter-spacing:-.04em }
+    [aria-current]:before { inset:3px; border:1px solid }
+    .tickets img { max-width:18px }
+  }
+</style>
