@@ -85,7 +85,7 @@ const placing = {whole: absolute, rank: object({best: positive, worst: positive,
 // The historical schedule checks need private match data. Only the reviewed export of the one passing run can be built.
 const historicalArchives: Partial<Record<string, string>> = {
   '2023/24': 'ae122597b3cf36531d52b25b998ee393312c61bbe32cc55461c13e4b6b2fa7ee',
-  '2022/23': '83e57c4b833dc304144099f46c60e1fd7c7c2eefd4582f6e9e90d4ac54874548',
+  '2022/23': 'e87afb59b2c02b678f894e78df00eb5113bdc77bbd1b67fa75e18af14e3d1098',
 };
 const ranked = object({
   version: z.literal(1), kind: z.literal('experimental'), season: z.enum(['2022/23', '2023/24', '2024/25', '2025/26', '2026/27']),
