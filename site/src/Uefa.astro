@@ -3,7 +3,7 @@ import type { Season } from './export';
 import { date } from './format';
 import { uefa } from './uefa';
 const {season: {season, base, divisions, order}} = Astro.props as {season: Season};
-const {asOf, places} = uefa[season]!;
+const {asOf, archive, places} = uefa[season]!;
 const rows = Object.entries(places).map(([id, [place, points]]) => {
   const {country, name} = divisions.find(d => d.id === id)!;
   const {rank} = order!.find(p => p.id === id)!;
@@ -29,7 +29,7 @@ const rows = Object.entries(places).map(([id, [place, points]]) => {
     </tr>)}</tbody>
   </table>
   <p class="note">Our range shows where each top division ranks among all nine leagues. We include two second divisions that UEFA doesn’t rank separately, and we leave out countries outside our nine leagues, so UEFA’s ranks can skip a number. The model doesn’t use UEFA’s points, because it already counts most of the matches behind them.</p>
-  <p class="note">Source: <a href="https://www.uefa.com/nationalassociations/uefarankings/country/">UEFA’s association club coefficients</a>.</p>
+  <p class="note">Source: <a href="https://www.uefa.com/nationalassociations/uefarankings/country/">UEFA’s association club coefficients</a>.{archive && <> Season-end figures from <a href={archive}>Bert Kassies’s archive</a>.</>}</p>
 </section>
 
 <style>

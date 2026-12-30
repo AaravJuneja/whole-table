@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional term: see NOTICE
 // UEFA's five-season country ranking at the end of each season, or at `asOf` while one is being played.
-// Read from uefa.com on 28 December 2026. The model never sees these.
-interface Ranking { asOf?: string; places: Record<string, [position: number, points: number]> }
+// Sources: UEFA and, for 2023/24, Bert Kassies's end-of-season table.
+// The model never sees these.
+interface Ranking { asOf?: string; archive?: string; places: Record<string, [position: number, points: number]> }
 export const uefa: Record<string, Ranking> = {
+  '2023/24': {archive: 'https://kassiesa.net/uefa/data/method5/crank2024.html', places: {'premier-league': [1, 104.303], 'serie-a': [2, 90.284], 'la-liga': [3, 89.489], 'bundesliga': [4, 86.624],
+    'ligue-1': [5, 66.831], 'eredivisie': [6, 61.3], 'primeira-liga': [7, 56.316]}},
   '2024/25': {places: {'premier-league': [1, 115.196], 'serie-a': [2, 97.231], 'la-liga': [3, 94.453], 'bundesliga': [4, 86.331],
     'ligue-1': [5, 73.093], 'eredivisie': [6, 67.15], 'primeira-liga': [7, 62.266]}},
   '2025/26': {places: {'premier-league': [1, 119.519], 'serie-a': [2, 99.946], 'la-liga': [3, 97.046], 'bundesliga': [4, 92.902],

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional term: see NOTICE
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
 const object = z.strictObject;
@@ -81,8 +82,10 @@ const schema = object({
 });
 
 const placing = {whole: absolute, rank: object({best: positive, worst: positive, of: positive}), unresolved: z.boolean()};
+// The historical schedule checks need private match data. Only the reviewed export of the one passing run can be built.
+const historicalArchive = 'ae122597b3cf36531d52b25b998ee393312c61bbe32cc55461c13e4b6b2fa7ee';
 const ranked = object({
-  version: z.literal(1), kind: z.literal('experimental'), season: z.enum(['2024/25', '2025/26', '2026/27']),
+  version: z.literal(1), kind: z.literal('experimental'), season: z.enum(['2023/24', '2024/25', '2025/26', '2026/27']),
   inputsFrom: date, cutoff: date, computedOn: date,
   // The season's own matches. League scores are unconfirmed until Football-Data.co.uk has them.
   counted: object({leagues: positive, uefa: count, cups: count, unconfirmed: positive.optional()}).optional(),
@@ -304,7 +307,11 @@ export function loadSeason(raw: unknown, findings: Export, base = ''): Season {
   const {divisions: rows, version, kind, ...data} = ranked.parse(raw);
   const divisions = rows.map(({whole, rank, unresolved, ...division}): Division => ({...division, state: 'not_rated', reason: findings.divisions[0]!.reason!}));
   const order = rows.map(({id, whole, rank, unresolved}) => ({id, whole, rank, unresolved}));
-  requireValid(data.inputsFrom <= data.cutoff && data.cutoff <= data.computedOn && findings.season <= data.season, 'Invalid season order');
+  requireValid(data.inputsFrom <= data.cutoff && data.cutoff <= data.computedOn, 'Invalid season order');
+  if (data.season === '2023/24') {
+    requireValid(createHash('sha256').update(JSON.stringify(raw)).digest('hex') === historicalArchive,
+      'The 2023/24 comparison must match the reviewed archive');
+  }
   requireValid(!data.counted || data.counted.leagues === rows.reduce((sum, d) => sum + d.evidence.domestic.used, 0) &&
     (data.counted.unconfirmed ?? 0) <= data.counted.leagues, 'The match counts disagree');
   requireValid(rows.map(d => d.id).join() === findings.divisions.map(d => d.id).join(), 'The seasons cover different divisions');

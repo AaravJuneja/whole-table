@@ -1,5 +1,5 @@
 import {test, expect} from 'bun:test';
-import {mkdtempSync, writeFileSync, rmSync, existsSync} from 'node:fs';
+import {mkdtempSync, writeFileSync, rmSync, existsSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -272,6 +272,39 @@ test('a later season lists the same divisions with its own order', () => {
   const data = findings(), season = loadSeason(later(data), data);
   expect([season.base, season.season, season.divisions.length, season.pairs.length]).toEqual(['', '2025/26', 9, 36]);
   expect(season.order.map(d => d.id)).toEqual(data.divisions.map(d => d.id));
+});
+
+const historicalArchive = () => JSON.parse(readFileSync(new URL('./season-2023.json', import.meta.url), 'utf8'));
+function historicalFindings() {
+  const {divisions, pairs} = JSON.parse(readFileSync(new URL('./season-2024.json', import.meta.url), 'utf8'));
+  return {...findings(), divisions, pairs};
+}
+
+test('the validated 2023/24 archive has all nine divisions and 36 comparisons', () => {
+  const season = loadSeason(historicalArchive(), historicalFindings(), '/2023-24');
+  expect([season.base, season.label, season.partial, season.divisions.length, season.pairs.length])
+    .toEqual(['/2023-24', '2023/24', false, 9, 36]);
+});
+
+for (const [reason, change] of Object.entries({
+  'all direct matches on one club': (_, d) => {
+    const {direct, largest} = d.evidence;
+    direct.ownClubs = 1;
+    largest.clubs = largest.clubs.slice(0, 1);
+    largest.matches = direct.matches;
+    largest.share = 1;
+  },
+  'a withheld final table': (_, d) => d.finalTable = {status: 'withheld', reason: 'Incomplete'},
+  'a missing league match': (_, d) => {
+    d.evidence.domestic.used--;
+    d.evidence.domestic.notes.push('One match was not played.');
+  },
+  'a different fit': season => season.model.inputManifest = '0'.repeat(64),
+  'a failed check': (_, d) => { d.checks[0].status = 'fail'; d.unresolved = true; },
+})) test(`the historical archive refuses ${reason}`, () => {
+  const archive = historicalArchive();
+  change(archive, archive.divisions[0]);
+  expect(() => loadSeason(archive, historicalFindings(), '/2023-24')).toThrow('must match the reviewed archive');
 });
 
 // One division has played a single round of goalless draws.

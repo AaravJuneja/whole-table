@@ -110,6 +110,8 @@ The match list stays private for the same reason.
 - **As a comparison.** Each season's page shows UEFA's country rank and points beside our rank range.
 - **As a check.** We compared the matches and points of every club in our UEFA matches from 2020/21 to 22 December 2026, after pairing the clubs by country and name. They agree for 664 of 692 club seasons. The other 28 fit known differences: 22 fit extra time, which we leave out, 4 fit awarded matches (Villarreal v Qarabağ and Tottenham v Rennes), and 2 clubs hadn't yet received UEFA's minimum points.
 
+For the 2023/24 comparison, we use [Bert Kassies's archive of the final UEFA country ranking](https://kassiesa.net/uefa/data/method5/crank2024.html) and cross-check the top five against [UEFA's association page](https://www.uefa.com/nationalassociations/).
+
 We don't share the downloaded files.
 
 ### Current-season OpenLigaDB snapshots

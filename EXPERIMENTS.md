@@ -12,6 +12,7 @@ This is the full record of our plans, tests and results, roughly in date order. 
 | [Newer model: extra simulations for 2025/26 and 2026/27](#extra-invented-seasons-second-result-29-december-2026) | Passed on the second set, after a fix. In the [first](#extra-invented-seasons-first-result-29-december-2026), three of 120 fits stopped with a numerical error |
 | [Review of the settings search](#review-of-the-settings-search-30-december-2026) | One search failed with the first revision. The final revision kept the decisions and coverage of the second set |
 | [Newer model: checks on each league's place](#the-three-real-seasons-result-of-29-december-2026) | Passed in 2024/25, 2025/26 and 2026/27 so far |
+| [Historical placement: 2023/24](#historical-placement-202324-result-of-30-december-2026) | Schedule, invented seasons and real placement checks passed |
 | [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
 | [Clubs inside their own division: ranges and claims](#second-club-check-result-29-december-2026) | Passed on invented seasons |
 | [Shortcut for updating 2026/27 after matches](#quick-update-result-29-december-2026) | Failed, so we refit in full instead |
@@ -3107,3 +3108,28 @@ The 2019/20 UEFA main rounds have 119 Champions League and 197 Europa League mat
 **Invented seasons and the real fit.** Run the first scenario of the [placement rule](#placing-leagues-with-the-new-model-rule-of-29-december-2026) 60 times on this exact schedule and shot availability, using the registered starting settings and covariance for the generator and starting every fit from zero. Judge all 60 once. Require the same lower coverage bound of 85%, upper wrong-claim bound of 5% within 50 Elo, and zero failed fits. If that passes, fit the real results once with the same 64 settings and 19,968 draws per UEFA effect, and run all the placement checks, including the exact sampler, from that rule. The real fit uses the revised search documented immediately above. Publish the outcome of the attempt either way; a failure withholds the entire season's comparison. A numerical failure counts. An interrupted job with no written result may resume under its original plan. These rules cover only 2023/24.
 
 **Registration.** Seed `2026123010`, code `b76fbe894478c38988254f611b6c81ee1a891747`, input SHA-256 `0caf16d9656a59d8a61c0e501c8dd5f7c9ef4add471e1fad8541eba9cbd1f8d3`, plan `b2a1fa5dcf6db83a0c9b8786f2d70835debf54674c3b3777f0e19b6b05653c9d`. The plan also binds the solver and compiler versions and one BLAS thread per process. Run `python -m research.historical_placement audit <folder>` and `plan <folder>` at the registered code commit. After publication, `try <folder> <world>` saves each invented season with its number from 0 to 59; `judge <folder>` checks all 60 numbers and saves one decision. `run <folder>` requires a passing decision under the same plan and saves one real result. Non-finite output counts as a numerical failure. The mixed data and raw source files stay private.
+
+### Historical placement: 2023/24, result of 30 December 2026
+
+**Schedule: passed.** All nine divisions stayed connected after every most-linked-club cut. At least 52 direct matches remained for the division whose clubs were removed. The 2023/24 cups provided 31 Championship versus Premier League matches and 10 Segunda versus La Liga matches.
+
+**Invented seasons: passed.** All 60 fits finished. The nominal 90% share ranges contained the true share 95.9% of the time. The lower bound was 94.4%, above the required 85%. There was one wrong firm claim between divisions less than 50 Elo apart, with an upper bound of 0.40% against the 5% limit. The least-covered pair's gap range contained the true gap in 90% of the simulations.
+
+**Real checks: passed in all nine divisions.** We fitted the season once after judging the invented seasons. The 2023/24 part of the input has 3,378 league matches, 806 UEFA matches including qualifiers, and 41 cup matches between tiers. All 3,378 domestic match dates, club pairs and capped goal differences agree with the independently checked scores. The final league tables use the checked domestic records, including points deductions.
+
+| Check | Limit | Result |
+| --- | ---: | ---: |
+| Largest shift after changing the starting strength | 25 Elo | 7.95 Elo |
+| Direct matches left after removing the most-linked club or tied clubs | At least 1 | 52 |
+| Largest relative shift from removing evidence, among shifts above 15 Elo | 3.25 times expected | 2.42 times expected |
+| Cup calibration for the Championship and Segunda | 2.24 standard deviations | 0.80 and 1.03 |
+| Exact sampler average acceptance, lower of the two effects | At least 80% | 93.45% |
+| Settings at which exact sampler acceptance falls below 30% | At most 1% | None |
+| Largest difference from the exact samples: expected points share | 0.75 points | 0.19 points |
+| Largest difference: ends of the 90% share range | 1.5 points | 0.43 points |
+| Largest difference: ends of the rank range | 1 place | 1 place |
+| Different firm verdicts, where the exact samples are more than two points from the line | None | None |
+
+The biggest removal shift was 36.59 Elo for the Bundesliga after removing Bayern München and Borussia Dortmund, tied as its most-linked clubs. That was 2.42 times the expected size. The cup checks use all five seasons: 144 English and 58 Spanish cross-tier matches. The exact samples agreed with every pair verdict, including those close to the line. The largest difference in a gap-range endpoint was 0.63 points. The largest standard error in a share-range endpoint was 0.09 points in the published samples and 0.24 in the exact ones.
+
+**What we can say about 2023/24.** Sixteen of 36 pairs clear the 95.5% rule. The Premier League has the highest estimated share at 63.8% (90% range: 56.4% to 70.8%). La Liga is next at 61.1% (53.0% to 68.7%). The Premier League is ahead of La Liga in 64.2% of runs under the less favourable UEFA assumption, so the two aren't separated. These results don't test whether a league strengthened or weakened between seasons.

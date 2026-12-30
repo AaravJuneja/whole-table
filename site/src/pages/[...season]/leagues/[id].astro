@@ -45,7 +45,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
     <h2>Points share by season</h2>
     <p>We give every club in that season’s league equal weight. Each faces a mix of opponents from all nine divisions.</p>
     <Ranges column="Season" domestic={false} rows={history} caption={`${d.name} · Experimental estimates`} />
-    <p class="note">The seasons share most of their results, so these aren’t separate measurements. We haven’t tested whether the league got stronger or weaker.</p>
+    <p class="note">Neighbouring seasons share most of their results, so these aren’t independent measurements. We haven’t tested whether the league got stronger or weaker.</p>
   </section>}
   {d.state !== 'not_rated' && <section class="block first">
     <h2>{d.state === 'placed' ? 'Whole table' : 'Within this division'}</h2>

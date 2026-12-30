@@ -101,7 +101,7 @@ The site uses these findings for the first model's record on the Checks page.
 
 ## Seasons
 
-`site/season-2024.json`, `site/season-2025.json` and `site/season-2026.json` hold the rankings. [`research/ranking.py`](../research/ranking.py) writes them from the saved result of each season, and their `kind` is `"experimental"`. Each has the top-level fields of the findings file, without `checks`, `accuracy` and `sources`. Each division has its `clubs`, `finalTable`, `evidence` and `checks`: `starting-strength`, `direct-links`, `link-removal` and, in the second tier, `calibration-cup`. It also has:
+`site/season-2023.json` through `site/season-2026.json` hold the rankings. The exporter in [`research/ranking.py`](../research/ranking.py) uses the saved result of each season, and their `kind` is `"experimental"`. Each has the top-level fields of the findings file, without `checks`, `accuracy` and `sources`. Each division has its `clubs`, `finalTable`, `evidence` and `checks`: `starting-strength`, `direct-links`, `link-removal` and, in the second tier, `calibration-cup`. It also has:
 
 - `whole`: the average share of points with the fitted UEFA effect, and the widest 90% range across both effects.
 - `rank`: the widest range of places across both effects.
@@ -112,6 +112,8 @@ In a pair, `gap` is the difference between the two averages with its widest rang
 `counted` holds the number of league, UEFA and cup matches from that season, and `unconfirmed` the league scores Football-Data.co.uk doesn't have yet. [`research/latest.py`](../research/latest.py) writes a newer 2026/27 file after matches, and the build takes it as its third file: `bun run findings <findings.json> <predictions.json> <season-2026.json>`. When only the comparison was made again, `checkedTo` is the last match its checks cover, apart from direct links. If an update withdraws or changes inputs used by the last set of checks, we fall back to the checks from the original release until the next complete run. Adding previously unavailable shots to an unchanged result preserves the last checks.
 
 The findings build stops if the divisions differ from the findings, or if a table or the match evidence doesn't add up. It stops if a division's `expected` matches aren't home and away against every other club. It also stops if a pair is withheld, if the stronger league of a pair has a rank range wholly below the other's, if a pair's gap contradicts its two estimates or its shares, or if a division's `unresolved` flag contradicts its checks. It doesn't recalculate the checks. It puts the latest full season at the usual addresses and the others under their own, such as `/2024-25/`. A season with matches still to come is labelled “so far” and can't take the usual addresses.
+
+Under its [separate registered rule](../EXPERIMENTS.md#historical-placement-202324-rule-of-30-december-2026), 2023/24 needs all nine divisions complete with passing checks. The site verifies the SHA-256 of the reviewed export's JSON content before it builds that archive. The export comes from the single saved historical fit and the independently checked domestic tables; public builds don't have the private match data needed to repeat the schedule checks.
 
 ## Current clubs
 
