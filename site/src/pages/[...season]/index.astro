@@ -26,8 +26,8 @@ const played = divisions.map(({evidence: {domestic: d}}) => Math.round(100 * (d.
     <p>How would each league fare against the same opponents? We give every club equal weight, from champions to last place.</p>
     {isFindings ? <>
       {season.partial && <p><strong>This is our estimate as of {date(season.cutoff)}, not a forecast of the final table.</strong> We’ve counted {Math.min(...played)}% to {Math.max(...played)}% of each division’s matches this season.</p>}
-      {season.season === '2023/24'
-        ? <p><strong>This ranking is experimental.</strong> Its <a href="/checks/#historical">own checks</a> passed on the 2023/24 schedule and results. That doesn’t prove the order is right.</p>
+      {season.season < '2024/25'
+        ? <p><strong>This ranking is experimental.</strong> Its <a href={season.season === '2022/23' ? '/checks/#historical-2022' : '/checks/#historical'}>own checks</a> passed on the {season.season} schedule and results. That doesn’t prove the order is right.</p>
         : <p><strong>This ranking is experimental.</strong> It passed <a href="/checks/">our release checks</a>, one of them on the second try.{open.length ? ` At least one later check failed for ${list.format(open)}.` : ' That doesn’t prove the order is right.'}</p>}
     </>
       : <p>These estimates are still being tested, and the ranges show how uncertain they are.</p>}

@@ -1,0 +1,4700 @@
+{
+  "version": 1,
+  "kind": "experimental",
+  "season": "2022/23",
+  "inputsFrom": "2018-06-26",
+  "cutoff": "2023-06-10",
+  "computedOn": "2026-12-30",
+  "counted": {
+    "leagues": 3452,
+    "uefa": 804,
+    "cups": 30
+  },
+  "model": {
+    "commit": "06918f0824a2c48197b7b221d883b8d4e2cd4f55",
+    "inputManifest": "48b5e6515d09bcfe8d39d62aa2b7ef1e998dead4a9d96e20daf9b43a6cec0cec",
+    "draws": 39936
+  },
+  "divisions": [
+    {
+      "id": "bundesliga",
+      "name": "Bundesliga",
+      "country": "Germany",
+      "tier": 1,
+      "clubs": [
+        {
+          "id": "ger-augsburg",
+          "name": "Augsburg",
+          "newcomer": false
+        },
+        {
+          "id": "ger-bayerleverkusen",
+          "name": "Bayer Leverkusen",
+          "newcomer": false
+        },
+        {
+          "id": "ger-bayernmunchen",
+          "name": "Bayern M\u00fcnchen",
+          "newcomer": false
+        },
+        {
+          "id": "ger-vflbochum1848",
+          "name": "Bochum",
+          "newcomer": false
+        },
+        {
+          "id": "ger-borussiadortmund",
+          "name": "Borussia Dortmund",
+          "newcomer": false
+        },
+        {
+          "id": "ger-bormonchengladbach",
+          "name": "Borussia M\u00f6nchengladbach",
+          "newcomer": false
+        },
+        {
+          "id": "ger-eintrachtfrankfurt",
+          "name": "Eintracht Frankfurt",
+          "newcomer": false
+        },
+        {
+          "id": "ger-freiburg",
+          "name": "Freiburg",
+          "newcomer": false
+        },
+        {
+          "id": "ger-herthabsc",
+          "name": "Hertha BSC",
+          "newcomer": false
+        },
+        {
+          "id": "ger-1899hoffenheim",
+          "name": "Hoffenheim",
+          "newcomer": false
+        },
+        {
+          "id": "ger-1koln",
+          "name": "K\u00f6ln",
+          "newcomer": false
+        },
+        {
+          "id": "ger-1fsvmainz05",
+          "name": "Mainz 05",
+          "newcomer": false
+        },
+        {
+          "id": "ger-rbleipzig",
+          "name": "RB Leipzig",
+          "newcomer": false
+        },
+        {
+          "id": "ger-schalke04",
+          "name": "Schalke 04",
+          "newcomer": true
+        },
+        {
+          "id": "ger-1unionberlin",
+          "name": "Union Berlin",
+          "newcomer": false
+        },
+        {
+          "id": "ger-vfbstuttgart",
+          "name": "VfB Stuttgart",
+          "newcomer": false
+        },
+        {
+          "id": "ger-werderbremen",
+          "name": "Werder Bremen",
+          "newcomer": true
+        },
+        {
+          "id": "ger-vflwolfsburg",
+          "name": "Wolfsburg",
+          "newcomer": false
+        }
+      ],
+      "whole": {
+        "value": 0.5750364512209966,
+        "low": 0.4806183917821575,
+        "high": 0.6635167926884726
+      },
+      "rank": {
+        "best": 1,
+        "worst": 5,
+        "of": 9
+      },
+      "unresolved": false,
+      "checks": [
+        {
+          "id": "starting-strength",
+          "name": "Starting strength",
+          "status": "pass",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
+          "values": [
+            {
+              "label": "Largest shift in its final strength",
+              "value": "7.6 Elo",
+              "limit": "25 Elo"
+            }
+          ]
+        },
+        {
+          "id": "direct-links",
+          "name": "Direct links",
+          "status": "pass",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
+          "values": [
+            {
+              "label": "Matches left",
+              "value": "137",
+              "limit": "At least 1"
+            }
+          ]
+        },
+        {
+          "id": "link-removal",
+          "name": "Link removal",
+          "status": "pass",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
+          "values": [
+            {
+              "label": "Shift closest to the limit, without Bayern M\u00fcnchen",
+              "value": "\u221227.1 Elo, 2.9 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
+            }
+          ]
+        }
+      ],
+      "finalTable": {
+        "status": "verified",
+        "source": {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_Bundesliga"
+        },
+        "notes": [],
+        "rows": [
+          {
+            "position": 1,
+            "club": "ger-bayernmunchen",
+            "played": 34,
+            "won": 21,
+            "drawn": 8,
+            "lost": 5,
+            "goalsFor": 92,
+            "goalsAgainst": 38,
+            "adjustment": 0,
+            "points": 71
+          },
+          {
+            "position": 2,
+            "club": "ger-borussiadortmund",
+            "played": 34,
+            "won": 22,
+            "drawn": 5,
+            "lost": 7,
+            "goalsFor": 83,
+            "goalsAgainst": 44,
+            "adjustment": 0,
+            "points": 71
+          },
+          {
+            "position": 3,
+            "club": "ger-rbleipzig",
+            "played": 34,
+            "won": 20,
+            "drawn": 6,
+            "lost": 8,
+            "goalsFor": 64,
+            "goalsAgainst": 41,
+            "adjustment": 0,
+            "points": 66
+          },
+          {
+            "position": 4,
+            "club": "ger-1unionberlin",
+            "played": 34,
+            "won": 18,
+            "drawn": 8,
+            "lost": 8,
+            "goalsFor": 51,
+            "goalsAgainst": 38,
+            "adjustment": 0,
+            "points": 62
+          },
+          {
+            "position": 5,
+            "club": "ger-freiburg",
+            "played": 34,
+            "won": 17,
+            "drawn": 8,
+            "lost": 9,
+            "goalsFor": 51,
+            "goalsAgainst": 44,
+            "adjustment": 0,
+            "points": 59
+          },
+          {
+            "position": 6,
+            "club": "ger-bayerleverkusen",
+            "played": 34,
+            "won": 14,
+            "drawn": 8,
+            "lost": 12,
+            "goalsFor": 57,
+            "goalsAgainst": 49,
+            "adjustment": 0,
+            "points": 50
+          },
+          {
+            "position": 7,
+            "club": "ger-eintrachtfrankfurt",
+            "played": 34,
+            "won": 13,
+            "drawn": 11,
+            "lost": 10,
+            "goalsFor": 58,
+            "goalsAgainst": 52,
+            "adjustment": 0,
+            "points": 50
+          },
+          {
+            "position": 8,
+            "club": "ger-vflwolfsburg",
+            "played": 34,
+            "won": 13,
+            "drawn": 10,
+            "lost": 11,
+            "goalsFor": 57,
+            "goalsAgainst": 48,
+            "adjustment": 0,
+            "points": 49
+          },
+          {
+            "position": 9,
+            "club": "ger-1fsvmainz05",
+            "played": 34,
+            "won": 12,
+            "drawn": 10,
+            "lost": 12,
+            "goalsFor": 54,
+            "goalsAgainst": 55,
+            "adjustment": 0,
+            "points": 46
+          },
+          {
+            "position": 10,
+            "club": "ger-bormonchengladbach",
+            "played": 34,
+            "won": 11,
+            "drawn": 10,
+            "lost": 13,
+            "goalsFor": 52,
+            "goalsAgainst": 55,
+            "adjustment": 0,
+            "points": 43
+          },
+          {
+            "position": 11,
+            "club": "ger-1koln",
+            "played": 34,
+            "won": 10,
+            "drawn": 12,
+            "lost": 12,
+            "goalsFor": 49,
+            "goalsAgainst": 54,
+            "adjustment": 0,
+            "points": 42
+          },
+          {
+            "position": 12,
+            "club": "ger-1899hoffenheim",
+            "played": 34,
+            "won": 10,
+            "drawn": 6,
+            "lost": 18,
+            "goalsFor": 48,
+            "goalsAgainst": 57,
+            "adjustment": 0,
+            "points": 36
+          },
+          {
+            "position": 13,
+            "club": "ger-werderbremen",
+            "played": 34,
+            "won": 10,
+            "drawn": 6,
+            "lost": 18,
+            "goalsFor": 51,
+            "goalsAgainst": 64,
+            "adjustment": 0,
+            "points": 36
+          },
+          {
+            "position": 14,
+            "club": "ger-vflbochum1848",
+            "played": 34,
+            "won": 10,
+            "drawn": 5,
+            "lost": 19,
+            "goalsFor": 40,
+            "goalsAgainst": 72,
+            "adjustment": 0,
+            "points": 35
+          },
+          {
+            "position": 15,
+            "club": "ger-augsburg",
+            "played": 34,
+            "won": 9,
+            "drawn": 7,
+            "lost": 18,
+            "goalsFor": 42,
+            "goalsAgainst": 63,
+            "adjustment": 0,
+            "points": 34
+          },
+          {
+            "position": 16,
+            "club": "ger-vfbstuttgart",
+            "played": 34,
+            "won": 7,
+            "drawn": 12,
+            "lost": 15,
+            "goalsFor": 45,
+            "goalsAgainst": 57,
+            "adjustment": 0,
+            "points": 33
+          },
+          {
+            "position": 17,
+            "club": "ger-schalke04",
+            "played": 34,
+            "won": 7,
+            "drawn": 10,
+            "lost": 17,
+            "goalsFor": 35,
+            "goalsAgainst": 71,
+            "adjustment": 0,
+            "points": 31
+          },
+          {
+            "position": 18,
+            "club": "ger-herthabsc",
+            "played": 34,
+            "won": 7,
+            "drawn": 8,
+            "lost": 19,
+            "goalsFor": 42,
+            "goalsAgainst": 69,
+            "adjustment": 0,
+            "points": 29
+          }
+        ]
+      },
+      "evidence": {
+        "domestic": {
+          "expected": 306,
+          "used": 306,
+          "notes": []
+        },
+        "window": {
+          "from": "2018/19",
+          "to": "2022/23"
+        },
+        "direct": {
+          "latest": "2023-05-18",
+          "matches": 170,
+          "ownClubs": 12
+        },
+        "opponents": [
+          {
+            "cup": 0,
+            "division": "eredivisie",
+            "name": "Eredivisie",
+            "uefa": 8
+          },
+          {
+            "cup": 0,
+            "division": "la-liga",
+            "name": "La Liga",
+            "uefa": 36
+          },
+          {
+            "cup": 0,
+            "division": "ligue-1",
+            "name": "Ligue 1",
+            "uefa": 35
+          },
+          {
+            "cup": 0,
+            "division": "premier-league",
+            "name": "Premier League",
+            "uefa": 40
+          },
+          {
+            "cup": 0,
+            "division": "primeira-liga",
+            "name": "Primeira Liga",
+            "uefa": 22
+          },
+          {
+            "cup": 0,
+            "division": "serie-a",
+            "name": "Serie A",
+            "uefa": 29
+          }
+        ],
+        "outside": 141,
+        "largest": {
+          "clubs": [
+            "Bayern M\u00fcnchen"
+          ],
+          "matches": 33,
+          "share": 0.19411764705882353
+        }
+      }
+    },
+    {
+      "id": "championship",
+      "name": "Championship",
+      "country": "England",
+      "tier": 2,
+      "clubs": [
+        {
+          "id": "eng-birminghamcity",
+          "name": "Birmingham City",
+          "newcomer": false
+        },
+        {
+          "id": "eng-blackburnrovers",
+          "name": "Blackburn Rovers",
+          "newcomer": false
+        },
+        {
+          "id": "eng-blackpool",
+          "name": "Blackpool",
+          "newcomer": false
+        },
+        {
+          "id": "eng-bristolcity",
+          "name": "Bristol City",
+          "newcomer": false
+        },
+        {
+          "id": "eng-burnley",
+          "name": "Burnley",
+          "newcomer": false
+        },
+        {
+          "id": "eng-cardiffcity",
+          "name": "Cardiff City",
+          "newcomer": false
+        },
+        {
+          "id": "eng-coventrycity",
+          "name": "Coventry City",
+          "newcomer": false
+        },
+        {
+          "id": "eng-huddersfieldtown",
+          "name": "Huddersfield Town",
+          "newcomer": false
+        },
+        {
+          "id": "eng-hullcity",
+          "name": "Hull City",
+          "newcomer": false
+        },
+        {
+          "id": "eng-lutontown",
+          "name": "Luton Town",
+          "newcomer": false
+        },
+        {
+          "id": "eng-middlesbrough",
+          "name": "Middlesbrough",
+          "newcomer": false
+        },
+        {
+          "id": "eng-millwall",
+          "name": "Millwall",
+          "newcomer": false
+        },
+        {
+          "id": "eng-norwichcity",
+          "name": "Norwich City",
+          "newcomer": false
+        },
+        {
+          "id": "eng-prestonnorthend",
+          "name": "Preston North End",
+          "newcomer": false
+        },
+        {
+          "id": "eng-queensparkrangers",
+          "name": "Queens Park Rangers",
+          "newcomer": false
+        },
+        {
+          "id": "eng-reading",
+          "name": "Reading",
+          "newcomer": false
+        },
+        {
+          "id": "eng-rotherhamunited",
+          "name": "Rotherham United",
+          "newcomer": true
+        },
+        {
+          "id": "eng-sheffieldunited",
+          "name": "Sheffield United",
+          "newcomer": false
+        },
+        {
+          "id": "eng-stokecity",
+          "name": "Stoke City",
+          "newcomer": false
+        },
+        {
+          "id": "eng-sunderland",
+          "name": "Sunderland",
+          "newcomer": true
+        },
+        {
+          "id": "eng-swanseacity",
+          "name": "Swansea City",
+          "newcomer": false
+        },
+        {
+          "id": "eng-watford",
+          "name": "Watford",
+          "newcomer": false
+        },
+        {
+          "id": "eng-westbromwichalbion",
+          "name": "West Bromwich Albion",
+          "newcomer": false
+        },
+        {
+          "id": "eng-wiganathletic",
+          "name": "Wigan Athletic",
+          "newcomer": true
+        }
+      ],
+      "whole": {
+        "value": 0.37932988684196434,
+        "low": 0.2998723241749863,
+        "high": 0.4624732251498043
+      },
+      "rank": {
+        "best": 6,
+        "worst": 9,
+        "of": 9
+      },
+      "unresolved": false,
+      "checks": [
+        {
+          "id": "starting-strength",
+          "name": "Starting strength",
+          "status": "pass",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
+          "values": [
+            {
+              "label": "Largest shift in its final strength",
+              "value": "6.1 Elo",
+              "limit": "25 Elo"
+            }
+          ]
+        },
+        {
+          "id": "direct-links",
+          "name": "Direct links",
+          "status": "pass",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
+          "values": [
+            {
+              "label": "Matches left",
+              "value": "137",
+              "limit": "At least 1"
+            }
+          ]
+        },
+        {
+          "id": "link-removal",
+          "name": "Link removal",
+          "status": "pass",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
+          "values": [
+            {
+              "label": "Shift closest to the limit, without the Champions League",
+              "value": "+18.2 Elo, 1.2 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
+            }
+          ]
+        },
+        {
+          "id": "calibration-cup",
+          "name": "Cup calibration",
+          "status": "pass",
+          "summary": "We forecast its cup matches against the Premier League, one week at a time, and compare the points it won.",
+          "values": [
+            {
+              "label": "Matches",
+              "value": "146"
+            },
+            {
+              "label": "Points won, with a draw as half",
+              "value": "38, against 39.3 forecast"
+            },
+            {
+              "label": "Distance from the forecast",
+              "value": "0.29 standard deviations",
+              "limit": "2.24 standard deviations"
+            }
+          ]
+        }
+      ],
+      "finalTable": {
+        "status": "verified",
+        "source": {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_EFL_Championship"
+        },
+        "notes": [
+          "Reading and Wigan Athletic each lost six points. Wigan\u2019s deduction came in two separate three-point penalties."
+        ],
+        "rows": [
+          {
+            "position": 1,
+            "club": "eng-burnley",
+            "played": 46,
+            "won": 29,
+            "drawn": 14,
+            "lost": 3,
+            "goalsFor": 87,
+            "goalsAgainst": 35,
+            "adjustment": 0,
+            "points": 101
+          },
+          {
+            "position": 2,
+            "club": "eng-sheffieldunited",
+            "played": 46,
+            "won": 28,
+            "drawn": 7,
+            "lost": 11,
+            "goalsFor": 73,
+            "goalsAgainst": 39,
+            "adjustment": 0,
+            "points": 91
+          },
+          {
+            "position": 3,
+            "club": "eng-lutontown",
+            "played": 46,
+            "won": 21,
+            "drawn": 17,
+            "lost": 8,
+            "goalsFor": 57,
+            "goalsAgainst": 39,
+            "adjustment": 0,
+            "points": 80
+          },
+          {
+            "position": 4,
+            "club": "eng-middlesbrough",
+            "played": 46,
+            "won": 22,
+            "drawn": 9,
+            "lost": 15,
+            "goalsFor": 84,
+            "goalsAgainst": 56,
+            "adjustment": 0,
+            "points": 75
+          },
+          {
+            "position": 5,
+            "club": "eng-coventrycity",
+            "played": 46,
+            "won": 18,
+            "drawn": 16,
+            "lost": 12,
+            "goalsFor": 58,
+            "goalsAgainst": 46,
+            "adjustment": 0,
+            "points": 70
+          },
+          {
+            "position": 6,
+            "club": "eng-sunderland",
+            "played": 46,
+            "won": 18,
+            "drawn": 15,
+            "lost": 13,
+            "goalsFor": 68,
+            "goalsAgainst": 55,
+            "adjustment": 0,
+            "points": 69
+          },
+          {
+            "position": 7,
+            "club": "eng-blackburnrovers",
+            "played": 46,
+            "won": 20,
+            "drawn": 9,
+            "lost": 17,
+            "goalsFor": 52,
+            "goalsAgainst": 54,
+            "adjustment": 0,
+            "points": 69
+          },
+          {
+            "position": 8,
+            "club": "eng-millwall",
+            "played": 46,
+            "won": 19,
+            "drawn": 11,
+            "lost": 16,
+            "goalsFor": 57,
+            "goalsAgainst": 50,
+            "adjustment": 0,
+            "points": 68
+          },
+          {
+            "position": 9,
+            "club": "eng-westbromwichalbion",
+            "played": 46,
+            "won": 18,
+            "drawn": 12,
+            "lost": 16,
+            "goalsFor": 59,
+            "goalsAgainst": 53,
+            "adjustment": 0,
+            "points": 66
+          },
+          {
+            "position": 10,
+            "club": "eng-swanseacity",
+            "played": 46,
+            "won": 18,
+            "drawn": 12,
+            "lost": 16,
+            "goalsFor": 68,
+            "goalsAgainst": 64,
+            "adjustment": 0,
+            "points": 66
+          },
+          {
+            "position": 11,
+            "club": "eng-watford",
+            "played": 46,
+            "won": 16,
+            "drawn": 15,
+            "lost": 15,
+            "goalsFor": 56,
+            "goalsAgainst": 53,
+            "adjustment": 0,
+            "points": 63
+          },
+          {
+            "position": 12,
+            "club": "eng-prestonnorthend",
+            "played": 46,
+            "won": 17,
+            "drawn": 12,
+            "lost": 17,
+            "goalsFor": 45,
+            "goalsAgainst": 59,
+            "adjustment": 0,
+            "points": 63
+          },
+          {
+            "position": 13,
+            "club": "eng-norwichcity",
+            "played": 46,
+            "won": 17,
+            "drawn": 11,
+            "lost": 18,
+            "goalsFor": 57,
+            "goalsAgainst": 54,
+            "adjustment": 0,
+            "points": 62
+          },
+          {
+            "position": 14,
+            "club": "eng-bristolcity",
+            "played": 46,
+            "won": 15,
+            "drawn": 14,
+            "lost": 17,
+            "goalsFor": 55,
+            "goalsAgainst": 56,
+            "adjustment": 0,
+            "points": 59
+          },
+          {
+            "position": 15,
+            "club": "eng-hullcity",
+            "played": 46,
+            "won": 14,
+            "drawn": 16,
+            "lost": 16,
+            "goalsFor": 51,
+            "goalsAgainst": 61,
+            "adjustment": 0,
+            "points": 58
+          },
+          {
+            "position": 16,
+            "club": "eng-stokecity",
+            "played": 46,
+            "won": 14,
+            "drawn": 11,
+            "lost": 21,
+            "goalsFor": 55,
+            "goalsAgainst": 54,
+            "adjustment": 0,
+            "points": 53
+          },
+          {
+            "position": 17,
+            "club": "eng-birminghamcity",
+            "played": 46,
+            "won": 14,
+            "drawn": 11,
+            "lost": 21,
+            "goalsFor": 47,
+            "goalsAgainst": 58,
+            "adjustment": 0,
+            "points": 53
+          },
+          {
+            "position": 18,
+            "club": "eng-huddersfieldtown",
+            "played": 46,
+            "won": 14,
+            "drawn": 11,
+            "lost": 21,
+            "goalsFor": 47,
+            "goalsAgainst": 62,
+            "adjustment": 0,
+            "points": 53
+          },
+          {
+            "position": 19,
+            "club": "eng-rotherhamunited",
+            "played": 46,
+            "won": 11,
+            "drawn": 17,
+            "lost": 18,
+            "goalsFor": 49,
+            "goalsAgainst": 60,
+            "adjustment": 0,
+            "points": 50
+          },
+          {
+            "position": 20,
+            "club": "eng-queensparkrangers",
+            "played": 46,
+            "won": 13,
+            "drawn": 11,
+            "lost": 22,
+            "goalsFor": 44,
+            "goalsAgainst": 71,
+            "adjustment": 0,
+            "points": 50
+          },
+          {
+            "position": 21,
+            "club": "eng-cardiffcity",
+            "played": 46,
+            "won": 13,
+            "drawn": 10,
+            "lost": 23,
+            "goalsFor": 41,
+            "goalsAgainst": 58,
+            "adjustment": 0,
+            "points": 49
+          },
+          {
+            "position": 22,
+            "club": "eng-reading",
+            "played": 46,
+            "won": 13,
+            "drawn": 11,
+            "lost": 22,
+            "goalsFor": 46,
+            "goalsAgainst": 68,
+            "adjustment": -6,
+            "points": 44
+          },
+          {
+            "position": 23,
+            "club": "eng-blackpool",
+            "played": 46,
+            "won": 11,
+            "drawn": 11,
+            "lost": 24,
+            "goalsFor": 48,
+            "goalsAgainst": 72,
+            "adjustment": 0,
+            "points": 44
+          },
+          {
+            "position": 24,
+            "club": "eng-wiganathletic",
+            "played": 46,
+            "won": 10,
+            "drawn": 15,
+            "lost": 21,
+            "goalsFor": 38,
+            "goalsAgainst": 65,
+            "adjustment": -6,
+            "points": 39
+          }
+        ]
+      },
+      "evidence": {
+        "domestic": {
+          "expected": 552,
+          "used": 552,
+          "notes": []
+        },
+        "window": {
+          "from": "2018/19",
+          "to": "2022/23"
+        },
+        "direct": {
+          "latest": "2023-04-22",
+          "matches": 146,
+          "ownClubs": 34
+        },
+        "opponents": [
+          {
+            "cup": 146,
+            "division": "premier-league",
+            "name": "Premier League",
+            "uefa": 0
+          }
+        ],
+        "outside": 0,
+        "largest": {
+          "clubs": [
+            "Stoke City"
+          ],
+          "matches": 9,
+          "share": 0.06164383561643835
+        }
+      }
+    },
+    {
+      "id": "eredivisie",
+      "name": "Eredivisie",
+      "country": "Netherlands",
+      "tier": 1,
+      "clubs": [
+        {
+          "id": "ned-ajax",
+          "name": "Ajax",
+          "newcomer": false
+        },
+        {
+          "id": "ned-azalkmaar",
+          "name": "AZ",
+          "newcomer": false
+        },
+        {
+          "id": "ned-cambuur",
+          "name": "Cambuur",
+          "newcomer": false
+        },
+        {
+          "id": "ned-emmen",
+          "name": "Emmen",
+          "newcomer": true
+        },
+        {
+          "id": "ned-sbvexcelsior",
+          "name": "Excelsior",
+          "newcomer": true
+        },
+        {
+          "id": "ned-feyenoord",
+          "name": "Feyenoord",
+          "newcomer": false
+        },
+        {
+          "id": "ned-fortunasittard",
+          "name": "Fortuna Sittard",
+          "newcomer": false
+        },
+        {
+          "id": "ned-goaheadeagles",
+          "name": "Go Ahead Eagles",
+          "newcomer": false
+        },
+        {
+          "id": "ned-groningen",
+          "name": "Groningen",
+          "newcomer": false
+        },
+        {
+          "id": "ned-heerenveen",
+          "name": "Heerenveen",
+          "newcomer": false
+        },
+        {
+          "id": "ned-necnijmegen",
+          "name": "NEC Nijmegen",
+          "newcomer": false
+        },
+        {
+          "id": "ned-psv",
+          "name": "PSV",
+          "newcomer": false
+        },
+        {
+          "id": "ned-rkcwaalwijk",
+          "name": "RKC Waalwijk",
+          "newcomer": false
+        },
+        {
+          "id": "ned-spartarotterdam",
+          "name": "Sparta Rotterdam",
+          "newcomer": false
+        },
+        {
+          "id": "ned-twente",
+          "name": "Twente",
+          "newcomer": false
+        },
+        {
+          "id": "ned-utrecht",
+          "name": "Utrecht",
+          "newcomer": false
+        },
+        {
+          "id": "ned-sbvvitesse",
+          "name": "Vitesse",
+          "newcomer": false
+        },
+        {
+          "id": "ned-volendam",
+          "name": "Volendam",
+          "newcomer": true
+        }
+      ],
+      "whole": {
+        "value": 0.39927093041082595,
+        "low": 0.31026247176097443,
+        "high": 0.4939539707552399
+      },
+      "rank": {
+        "best": 5,
+        "worst": 9,
+        "of": 9
+      },
+      "unresolved": false,
+      "checks": [
+        {
+          "id": "starting-strength",
+          "name": "Starting strength",
+          "status": "pass",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
+          "values": [
+            {
+              "label": "Largest shift in its final strength",
+              "value": "8.8 Elo",
+              "limit": "25 Elo"
+            }
+          ]
+        },
+        {
+          "id": "direct-links",
+          "name": "Direct links",
+          "status": "pass",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
+          "values": [
+            {
+              "label": "Matches left",
+              "value": "47",
+              "limit": "At least 1"
+            }
+          ]
+        },
+        {
+          "id": "link-removal",
+          "name": "Link removal",
+          "status": "pass",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
+          "values": [
+            {
+              "label": "Shift closest to the limit, without the Conference League",
+              "value": "\u221221.7 Elo, 1.4 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
+            }
+          ]
+        }
+      ],
+      "finalTable": {
+        "status": "verified",
+        "source": {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_Eredivisie"
+        },
+        "notes": [],
+        "rows": [
+          {
+            "position": 1,
+            "club": "ned-feyenoord",
+            "played": 34,
+            "won": 25,
+            "drawn": 7,
+            "lost": 2,
+            "goalsFor": 81,
+            "goalsAgainst": 30,
+            "adjustment": 0,
+            "points": 82
+          },
+          {
+            "position": 2,
+            "club": "ned-psv",
+            "played": 34,
+            "won": 23,
+            "drawn": 6,
+            "lost": 5,
+            "goalsFor": 89,
+            "goalsAgainst": 40,
+            "adjustment": 0,
+            "points": 75
+          },
+          {
+            "position": 3,
+            "club": "ned-ajax",
+            "played": 34,
+            "won": 20,
+            "drawn": 9,
+            "lost": 5,
+            "goalsFor": 86,
+            "goalsAgainst": 38,
+            "adjustment": 0,
+            "points": 69
+          },
+          {
+            "position": 4,
+            "club": "ned-azalkmaar",
+            "played": 34,
+            "won": 20,
+            "drawn": 7,
+            "lost": 7,
+            "goalsFor": 68,
+            "goalsAgainst": 35,
+            "adjustment": 0,
+            "points": 67
+          },
+          {
+            "position": 5,
+            "club": "ned-twente",
+            "played": 34,
+            "won": 18,
+            "drawn": 10,
+            "lost": 6,
+            "goalsFor": 66,
+            "goalsAgainst": 27,
+            "adjustment": 0,
+            "points": 64
+          },
+          {
+            "position": 6,
+            "club": "ned-spartarotterdam",
+            "played": 34,
+            "won": 17,
+            "drawn": 8,
+            "lost": 9,
+            "goalsFor": 60,
+            "goalsAgainst": 37,
+            "adjustment": 0,
+            "points": 59
+          },
+          {
+            "position": 7,
+            "club": "ned-utrecht",
+            "played": 34,
+            "won": 15,
+            "drawn": 9,
+            "lost": 10,
+            "goalsFor": 55,
+            "goalsAgainst": 50,
+            "adjustment": 0,
+            "points": 54
+          },
+          {
+            "position": 8,
+            "club": "ned-heerenveen",
+            "played": 34,
+            "won": 12,
+            "drawn": 10,
+            "lost": 12,
+            "goalsFor": 44,
+            "goalsAgainst": 50,
+            "adjustment": 0,
+            "points": 46
+          },
+          {
+            "position": 9,
+            "club": "ned-rkcwaalwijk",
+            "played": 34,
+            "won": 11,
+            "drawn": 8,
+            "lost": 15,
+            "goalsFor": 50,
+            "goalsAgainst": 64,
+            "adjustment": 0,
+            "points": 41
+          },
+          {
+            "position": 10,
+            "club": "ned-sbvvitesse",
+            "played": 34,
+            "won": 10,
+            "drawn": 10,
+            "lost": 14,
+            "goalsFor": 45,
+            "goalsAgainst": 50,
+            "adjustment": 0,
+            "points": 40
+          },
+          {
+            "position": 11,
+            "club": "ned-goaheadeagles",
+            "played": 34,
+            "won": 10,
+            "drawn": 10,
+            "lost": 14,
+            "goalsFor": 46,
+            "goalsAgainst": 56,
+            "adjustment": 0,
+            "points": 40
+          },
+          {
+            "position": 12,
+            "club": "ned-necnijmegen",
+            "played": 34,
+            "won": 8,
+            "drawn": 15,
+            "lost": 11,
+            "goalsFor": 42,
+            "goalsAgainst": 45,
+            "adjustment": 0,
+            "points": 39
+          },
+          {
+            "position": 13,
+            "club": "ned-fortunasittard",
+            "played": 34,
+            "won": 10,
+            "drawn": 6,
+            "lost": 18,
+            "goalsFor": 39,
+            "goalsAgainst": 62,
+            "adjustment": 0,
+            "points": 36
+          },
+          {
+            "position": 14,
+            "club": "ned-volendam",
+            "played": 34,
+            "won": 10,
+            "drawn": 6,
+            "lost": 18,
+            "goalsFor": 42,
+            "goalsAgainst": 71,
+            "adjustment": 0,
+            "points": 36
+          },
+          {
+            "position": 15,
+            "club": "ned-sbvexcelsior",
+            "played": 34,
+            "won": 9,
+            "drawn": 5,
+            "lost": 20,
+            "goalsFor": 32,
+            "goalsAgainst": 71,
+            "adjustment": 0,
+            "points": 32
+          },
+          {
+            "position": 16,
+            "club": "ned-emmen",
+            "played": 34,
+            "won": 6,
+            "drawn": 10,
+            "lost": 18,
+            "goalsFor": 33,
+            "goalsAgainst": 65,
+            "adjustment": 0,
+            "points": 28
+          },
+          {
+            "position": 17,
+            "club": "ned-cambuur",
+            "played": 34,
+            "won": 5,
+            "drawn": 4,
+            "lost": 25,
+            "goalsFor": 26,
+            "goalsAgainst": 69,
+            "adjustment": 0,
+            "points": 19
+          },
+          {
+            "position": 18,
+            "club": "ned-groningen",
+            "played": 34,
+            "won": 4,
+            "drawn": 6,
+            "lost": 24,
+            "goalsFor": 31,
+            "goalsAgainst": 75,
+            "adjustment": 0,
+            "points": 18
+          }
+        ]
+      },
+      "evidence": {
+        "domestic": {
+          "expected": 306,
+          "used": 306,
+          "notes": []
+        },
+        "window": {
+          "from": "2018/19",
+          "to": "2022/23"
+        },
+        "direct": {
+          "latest": "2023-05-18",
+          "matches": 85,
+          "ownClubs": 5
+        },
+        "opponents": [
+          {
+            "cup": 0,
+            "division": "bundesliga",
+            "name": "Bundesliga",
+            "uefa": 8
+          },
+          {
+            "cup": 0,
+            "division": "la-liga",
+            "name": "La Liga",
+            "uefa": 16
+          },
+          {
+            "cup": 0,
+            "division": "ligue-1",
+            "name": "Ligue 1",
+            "uefa": 10
+          },
+          {
+            "cup": 0,
+            "division": "premier-league",
+            "name": "Premier League",
+            "uefa": 20
+          },
+          {
+            "cup": 0,
+            "division": "primeira-liga",
+            "name": "Primeira Liga",
+            "uefa": 10
+          },
+          {
+            "cup": 0,
+            "division": "serie-a",
+            "name": "Serie A",
+            "uefa": 21
+          }
+        ],
+        "outside": 82,
+        "largest": {
+          "clubs": [
+            "Ajax"
+          ],
+          "matches": 38,
+          "share": 0.4470588235294118
+        }
+      }
+    },
+    {
+      "id": "la-liga",
+      "name": "La Liga",
+      "country": "Spain",
+      "tier": 1,
+      "clubs": [
+        {
+          "id": "esp-almeria",
+          "name": "Almer\u00eda",
+          "newcomer": false
+        },
+        {
+          "id": "esp-athleticbilbao",
+          "name": "Athletic Club",
+          "newcomer": false
+        },
+        {
+          "id": "esp-clubatleticodemadrid",
+          "name": "Atl\u00e9tico de Madrid",
+          "newcomer": false
+        },
+        {
+          "id": "esp-barcelona",
+          "name": "Barcelona",
+          "newcomer": false
+        },
+        {
+          "id": "esp-cadiz",
+          "name": "C\u00e1diz",
+          "newcomer": false
+        },
+        {
+          "id": "esp-rccelta",
+          "name": "Celta Vigo",
+          "newcomer": false
+        },
+        {
+          "id": "esp-elche",
+          "name": "Elche",
+          "newcomer": false
+        },
+        {
+          "id": "esp-rcdespanyoldebarcelona",
+          "name": "Espanyol",
+          "newcomer": false
+        },
+        {
+          "id": "esp-getafe",
+          "name": "Getafe",
+          "newcomer": false
+        },
+        {
+          "id": "esp-girona",
+          "name": "Girona",
+          "newcomer": false
+        },
+        {
+          "id": "esp-rcdmallorca",
+          "name": "Mallorca",
+          "newcomer": false
+        },
+        {
+          "id": "esp-caosasuna",
+          "name": "Osasuna",
+          "newcomer": false
+        },
+        {
+          "id": "esp-rayovallecano",
+          "name": "Rayo Vallecano",
+          "newcomer": false
+        },
+        {
+          "id": "esp-realbetis",
+          "name": "Real Betis",
+          "newcomer": false
+        },
+        {
+          "id": "esp-realmadrid",
+          "name": "Real Madrid",
+          "newcomer": false
+        },
+        {
+          "id": "esp-realsociedad",
+          "name": "Real Sociedad",
+          "newcomer": false
+        },
+        {
+          "id": "esp-realvalladolid",
+          "name": "Real Valladolid",
+          "newcomer": false
+        },
+        {
+          "id": "esp-sevilla",
+          "name": "Sevilla",
+          "newcomer": false
+        },
+        {
+          "id": "esp-valencia",
+          "name": "Valencia",
+          "newcomer": false
+        },
+        {
+          "id": "esp-villarreal",
+          "name": "Villarreal",
+          "newcomer": false
+        }
+      ],
+      "whole": {
+        "value": 0.5951556926693303,
+        "low": 0.5127967162079393,
+        "high": 0.6736069162763682
+      },
+      "rank": {
+        "best": 1,
+        "worst": 5,
+        "of": 9
+      },
+      "unresolved": false,
+      "checks": [
+        {
+          "id": "starting-strength",
+          "name": "Starting strength",
+          "status": "pass",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
+          "values": [
+            {
+              "label": "Largest shift in its final strength",
+              "value": "6.6 Elo",
+              "limit": "25 Elo"
+            }
+          ]
+        },
+        {
+          "id": "direct-links",
+          "name": "Direct links",
+          "status": "pass",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
+          "values": [
+            {
+              "label": "Matches left",
+              "value": "224",
+              "limit": "At least 1"
+            }
+          ]
+        },
+        {
+          "id": "link-removal",
+          "name": "Link removal",
+          "status": "pass",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
+          "values": [
+            {
+              "label": "Shift closest to the limit, without the Conference League",
+              "value": "+10.9 Elo, 2.4 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
+            }
+          ]
+        }
+      ],
+      "finalTable": {
+        "status": "verified",
+        "source": {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_La_Liga"
+        },
+        "notes": [],
+        "rows": [
+          {
+            "position": 1,
+            "club": "esp-barcelona",
+            "played": 38,
+            "won": 28,
+            "drawn": 4,
+            "lost": 6,
+            "goalsFor": 70,
+            "goalsAgainst": 20,
+            "adjustment": 0,
+            "points": 88
+          },
+          {
+            "position": 2,
+            "club": "esp-realmadrid",
+            "played": 38,
+            "won": 24,
+            "drawn": 6,
+            "lost": 8,
+            "goalsFor": 75,
+            "goalsAgainst": 36,
+            "adjustment": 0,
+            "points": 78
+          },
+          {
+            "position": 3,
+            "club": "esp-clubatleticodemadrid",
+            "played": 38,
+            "won": 23,
+            "drawn": 8,
+            "lost": 7,
+            "goalsFor": 70,
+            "goalsAgainst": 33,
+            "adjustment": 0,
+            "points": 77
+          },
+          {
+            "position": 4,
+            "club": "esp-realsociedad",
+            "played": 38,
+            "won": 21,
+            "drawn": 8,
+            "lost": 9,
+            "goalsFor": 51,
+            "goalsAgainst": 35,
+            "adjustment": 0,
+            "points": 71
+          },
+          {
+            "position": 5,
+            "club": "esp-villarreal",
+            "played": 38,
+            "won": 19,
+            "drawn": 7,
+            "lost": 12,
+            "goalsFor": 59,
+            "goalsAgainst": 40,
+            "adjustment": 0,
+            "points": 64
+          },
+          {
+            "position": 6,
+            "club": "esp-realbetis",
+            "played": 38,
+            "won": 17,
+            "drawn": 9,
+            "lost": 12,
+            "goalsFor": 46,
+            "goalsAgainst": 41,
+            "adjustment": 0,
+            "points": 60
+          },
+          {
+            "position": 7,
+            "club": "esp-caosasuna",
+            "played": 38,
+            "won": 15,
+            "drawn": 8,
+            "lost": 15,
+            "goalsFor": 37,
+            "goalsAgainst": 42,
+            "adjustment": 0,
+            "points": 53
+          },
+          {
+            "position": 8,
+            "club": "esp-athleticbilbao",
+            "played": 38,
+            "won": 14,
+            "drawn": 9,
+            "lost": 15,
+            "goalsFor": 47,
+            "goalsAgainst": 43,
+            "adjustment": 0,
+            "points": 51
+          },
+          {
+            "position": 9,
+            "club": "esp-rcdmallorca",
+            "played": 38,
+            "won": 14,
+            "drawn": 8,
+            "lost": 16,
+            "goalsFor": 37,
+            "goalsAgainst": 43,
+            "adjustment": 0,
+            "points": 50
+          },
+          {
+            "position": 10,
+            "club": "esp-girona",
+            "played": 38,
+            "won": 13,
+            "drawn": 10,
+            "lost": 15,
+            "goalsFor": 58,
+            "goalsAgainst": 55,
+            "adjustment": 0,
+            "points": 49
+          },
+          {
+            "position": 11,
+            "club": "esp-rayovallecano",
+            "played": 38,
+            "won": 13,
+            "drawn": 10,
+            "lost": 15,
+            "goalsFor": 45,
+            "goalsAgainst": 53,
+            "adjustment": 0,
+            "points": 49
+          },
+          {
+            "position": 12,
+            "club": "esp-sevilla",
+            "played": 38,
+            "won": 13,
+            "drawn": 10,
+            "lost": 15,
+            "goalsFor": 47,
+            "goalsAgainst": 54,
+            "adjustment": 0,
+            "points": 49
+          },
+          {
+            "position": 13,
+            "club": "esp-rccelta",
+            "played": 38,
+            "won": 11,
+            "drawn": 10,
+            "lost": 17,
+            "goalsFor": 43,
+            "goalsAgainst": 53,
+            "adjustment": 0,
+            "points": 43
+          },
+          {
+            "position": 14,
+            "club": "esp-cadiz",
+            "played": 38,
+            "won": 10,
+            "drawn": 12,
+            "lost": 16,
+            "goalsFor": 30,
+            "goalsAgainst": 53,
+            "adjustment": 0,
+            "points": 42
+          },
+          {
+            "position": 15,
+            "club": "esp-getafe",
+            "played": 38,
+            "won": 10,
+            "drawn": 12,
+            "lost": 16,
+            "goalsFor": 34,
+            "goalsAgainst": 45,
+            "adjustment": 0,
+            "points": 42
+          },
+          {
+            "position": 16,
+            "club": "esp-valencia",
+            "played": 38,
+            "won": 11,
+            "drawn": 9,
+            "lost": 18,
+            "goalsFor": 42,
+            "goalsAgainst": 45,
+            "adjustment": 0,
+            "points": 42
+          },
+          {
+            "position": 17,
+            "club": "esp-almeria",
+            "played": 38,
+            "won": 11,
+            "drawn": 8,
+            "lost": 19,
+            "goalsFor": 49,
+            "goalsAgainst": 65,
+            "adjustment": 0,
+            "points": 41
+          },
+          {
+            "position": 18,
+            "club": "esp-realvalladolid",
+            "played": 38,
+            "won": 11,
+            "drawn": 7,
+            "lost": 20,
+            "goalsFor": 33,
+            "goalsAgainst": 63,
+            "adjustment": 0,
+            "points": 40
+          },
+          {
+            "position": 19,
+            "club": "esp-rcdespanyoldebarcelona",
+            "played": 38,
+            "won": 8,
+            "drawn": 13,
+            "lost": 17,
+            "goalsFor": 52,
+            "goalsAgainst": 69,
+            "adjustment": 0,
+            "points": 37
+          },
+          {
+            "position": 20,
+            "club": "esp-elche",
+            "played": 38,
+            "won": 5,
+            "drawn": 10,
+            "lost": 23,
+            "goalsFor": 30,
+            "goalsAgainst": 67,
+            "adjustment": 0,
+            "points": 25
+          }
+        ]
+      },
+      "evidence": {
+        "domestic": {
+          "expected": 380,
+          "used": 380,
+          "notes": []
+        },
+        "window": {
+          "from": "2018/19",
+          "to": "2022/23"
+        },
+        "direct": {
+          "latest": "2023-05-31",
+          "matches": 262,
+          "ownClubs": 22
+        },
+        "opponents": [
+          {
+            "cup": 0,
+            "division": "bundesliga",
+            "name": "Bundesliga",
+            "uefa": 36
+          },
+          {
+            "cup": 0,
+            "division": "eredivisie",
+            "name": "Eredivisie",
+            "uefa": 16
+          },
+          {
+            "cup": 0,
+            "division": "ligue-1",
+            "name": "Ligue 1",
+            "uefa": 20
+          },
+          {
+            "cup": 0,
+            "division": "premier-league",
+            "name": "Premier League",
+            "uefa": 68
+          },
+          {
+            "cup": 0,
+            "division": "primeira-liga",
+            "name": "Primeira Liga",
+            "uefa": 8
+          },
+          {
+            "cup": 62,
+            "division": "segunda",
+            "name": "Segunda",
+            "uefa": 0
+          },
+          {
+            "cup": 0,
+            "division": "serie-a",
+            "name": "Serie A",
+            "uefa": 52
+          }
+        ],
+        "outside": 141,
+        "largest": {
+          "clubs": [
+            "Barcelona"
+          ],
+          "matches": 38,
+          "share": 0.1450381679389313
+        }
+      }
+    },
+    {
+      "id": "ligue-1",
+      "name": "Ligue 1",
+      "country": "France",
+      "tier": 1,
+      "clubs": [
+        {
+          "id": "fra-ajaccio",
+          "name": "Ajaccio",
+          "newcomer": true
+        },
+        {
+          "id": "fra-angerssco",
+          "name": "Angers",
+          "newcomer": false
+        },
+        {
+          "id": "fra-ajauxerre",
+          "name": "Auxerre",
+          "newcomer": true
+        },
+        {
+          "id": "fra-stadebrestois29",
+          "name": "Brest",
+          "newcomer": false
+        },
+        {
+          "id": "fra-clermontfoot63",
+          "name": "Clermont",
+          "newcomer": false
+        },
+        {
+          "id": "fra-rclens",
+          "name": "Lens",
+          "newcomer": false
+        },
+        {
+          "id": "fra-lilleosc",
+          "name": "Lille",
+          "newcomer": false
+        },
+        {
+          "id": "fra-lorient",
+          "name": "Lorient",
+          "newcomer": false
+        },
+        {
+          "id": "fra-olympiquelyonnais",
+          "name": "Lyon",
+          "newcomer": false
+        },
+        {
+          "id": "fra-olympiquemarseille",
+          "name": "Marseille",
+          "newcomer": false
+        },
+        {
+          "id": "fra-monaco",
+          "name": "Monaco",
+          "newcomer": false
+        },
+        {
+          "id": "fra-montpellierhsc",
+          "name": "Montpellier",
+          "newcomer": false
+        },
+        {
+          "id": "fra-nantes",
+          "name": "Nantes",
+          "newcomer": false
+        },
+        {
+          "id": "fra-ogcnice",
+          "name": "Nice",
+          "newcomer": false
+        },
+        {
+          "id": "fra-parissaintgermain",
+          "name": "Paris Saint-Germain",
+          "newcomer": false
+        },
+        {
+          "id": "fra-stadedereims",
+          "name": "Reims",
+          "newcomer": false
+        },
+        {
+          "id": "fra-staderennais",
+          "name": "Rennes",
+          "newcomer": false
+        },
+        {
+          "id": "fra-rcstrasbourgalsace",
+          "name": "Strasbourg",
+          "newcomer": false
+        },
+        {
+          "id": "fra-toulouse",
+          "name": "Toulouse",
+          "newcomer": true
+        },
+        {
+          "id": "fra-estactroyes",
+          "name": "Troyes",
+          "newcomer": false
+        }
+      ],
+      "whole": {
+        "value": 0.48757952753970374,
+        "low": 0.393874831780061,
+        "high": 0.5820391134317515
+      },
+      "rank": {
+        "best": 3,
+        "worst": 8,
+        "of": 9
+      },
+      "unresolved": false,
+      "checks": [
+        {
+          "id": "starting-strength",
+          "name": "Starting strength",
+          "status": "pass",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
+          "values": [
+            {
+              "label": "Largest shift in its final strength",
+              "value": "7.7 Elo",
+              "limit": "25 Elo"
+            }
+          ]
+        },
+        {
+          "id": "direct-links",
+          "name": "Direct links",
+          "status": "pass",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
+          "values": [
+            {
+              "label": "Matches left",
+              "value": "89",
+              "limit": "At least 1"
+            }
+          ]
+        },
+        {
+          "id": "link-removal",
+          "name": "Link removal",
+          "status": "pass",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
+          "values": [
+            {
+              "label": "Shift closest to the limit, without Paris Saint-Germain",
+              "value": "\u221226.8 Elo, 2.5 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
+            }
+          ]
+        }
+      ],
+      "finalTable": {
+        "status": "verified",
+        "source": {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_Ligue_1"
+        },
+        "notes": [],
+        "rows": [
+          {
+            "position": 1,
+            "club": "fra-parissaintgermain",
+            "played": 38,
+            "won": 27,
+            "drawn": 4,
+            "lost": 7,
+            "goalsFor": 89,
+            "goalsAgainst": 40,
+            "adjustment": 0,
+            "points": 85
+          },
+          {
+            "position": 2,
+            "club": "fra-rclens",
+            "played": 38,
+            "won": 25,
+            "drawn": 9,
+            "lost": 4,
+            "goalsFor": 68,
+            "goalsAgainst": 29,
+            "adjustment": 0,
+            "points": 84
+          },
+          {
+            "position": 3,
+            "club": "fra-olympiquemarseille",
+            "played": 38,
+            "won": 22,
+            "drawn": 7,
+            "lost": 9,
+            "goalsFor": 67,
+            "goalsAgainst": 40,
+            "adjustment": 0,
+            "points": 73
+          },
+          {
+            "position": 4,
+            "club": "fra-staderennais",
+            "played": 38,
+            "won": 21,
+            "drawn": 5,
+            "lost": 12,
+            "goalsFor": 69,
+            "goalsAgainst": 39,
+            "adjustment": 0,
+            "points": 68
+          },
+          {
+            "position": 5,
+            "club": "fra-lilleosc",
+            "played": 38,
+            "won": 19,
+            "drawn": 10,
+            "lost": 9,
+            "goalsFor": 65,
+            "goalsAgainst": 44,
+            "adjustment": 0,
+            "points": 67
+          },
+          {
+            "position": 6,
+            "club": "fra-monaco",
+            "played": 38,
+            "won": 19,
+            "drawn": 8,
+            "lost": 11,
+            "goalsFor": 70,
+            "goalsAgainst": 58,
+            "adjustment": 0,
+            "points": 65
+          },
+          {
+            "position": 7,
+            "club": "fra-olympiquelyonnais",
+            "played": 38,
+            "won": 18,
+            "drawn": 8,
+            "lost": 12,
+            "goalsFor": 65,
+            "goalsAgainst": 47,
+            "adjustment": 0,
+            "points": 62
+          },
+          {
+            "position": 8,
+            "club": "fra-clermontfoot63",
+            "played": 38,
+            "won": 17,
+            "drawn": 8,
+            "lost": 13,
+            "goalsFor": 45,
+            "goalsAgainst": 49,
+            "adjustment": 0,
+            "points": 59
+          },
+          {
+            "position": 9,
+            "club": "fra-ogcnice",
+            "played": 38,
+            "won": 15,
+            "drawn": 13,
+            "lost": 10,
+            "goalsFor": 48,
+            "goalsAgainst": 37,
+            "adjustment": 0,
+            "points": 58
+          },
+          {
+            "position": 10,
+            "club": "fra-lorient",
+            "played": 38,
+            "won": 15,
+            "drawn": 10,
+            "lost": 13,
+            "goalsFor": 52,
+            "goalsAgainst": 53,
+            "adjustment": 0,
+            "points": 55
+          },
+          {
+            "position": 11,
+            "club": "fra-stadedereims",
+            "played": 38,
+            "won": 12,
+            "drawn": 15,
+            "lost": 11,
+            "goalsFor": 45,
+            "goalsAgainst": 45,
+            "adjustment": 0,
+            "points": 51
+          },
+          {
+            "position": 12,
+            "club": "fra-montpellierhsc",
+            "played": 38,
+            "won": 15,
+            "drawn": 5,
+            "lost": 18,
+            "goalsFor": 65,
+            "goalsAgainst": 62,
+            "adjustment": 0,
+            "points": 50
+          },
+          {
+            "position": 13,
+            "club": "fra-toulouse",
+            "played": 38,
+            "won": 13,
+            "drawn": 9,
+            "lost": 16,
+            "goalsFor": 51,
+            "goalsAgainst": 57,
+            "adjustment": 0,
+            "points": 48
+          },
+          {
+            "position": 14,
+            "club": "fra-stadebrestois29",
+            "played": 38,
+            "won": 11,
+            "drawn": 11,
+            "lost": 16,
+            "goalsFor": 44,
+            "goalsAgainst": 54,
+            "adjustment": 0,
+            "points": 44
+          },
+          {
+            "position": 15,
+            "club": "fra-rcstrasbourgalsace",
+            "played": 38,
+            "won": 9,
+            "drawn": 13,
+            "lost": 16,
+            "goalsFor": 51,
+            "goalsAgainst": 59,
+            "adjustment": 0,
+            "points": 40
+          },
+          {
+            "position": 16,
+            "club": "fra-nantes",
+            "played": 38,
+            "won": 7,
+            "drawn": 15,
+            "lost": 16,
+            "goalsFor": 37,
+            "goalsAgainst": 55,
+            "adjustment": 0,
+            "points": 36
+          },
+          {
+            "position": 17,
+            "club": "fra-ajauxerre",
+            "played": 38,
+            "won": 8,
+            "drawn": 11,
+            "lost": 19,
+            "goalsFor": 35,
+            "goalsAgainst": 63,
+            "adjustment": 0,
+            "points": 35
+          },
+          {
+            "position": 18,
+            "club": "fra-ajaccio",
+            "played": 38,
+            "won": 7,
+            "drawn": 5,
+            "lost": 26,
+            "goalsFor": 23,
+            "goalsAgainst": 74,
+            "adjustment": 0,
+            "points": 26
+          },
+          {
+            "position": 19,
+            "club": "fra-estactroyes",
+            "played": 38,
+            "won": 4,
+            "drawn": 12,
+            "lost": 22,
+            "goalsFor": 45,
+            "goalsAgainst": 81,
+            "adjustment": 0,
+            "points": 24
+          },
+          {
+            "position": 20,
+            "club": "fra-angerssco",
+            "played": 38,
+            "won": 4,
+            "drawn": 6,
+            "lost": 28,
+            "goalsFor": 33,
+            "goalsAgainst": 81,
+            "adjustment": 0,
+            "points": 18
+          }
+        ]
+      },
+      "evidence": {
+        "domestic": {
+          "expected": 380,
+          "used": 380,
+          "notes": []
+        },
+        "window": {
+          "from": "2018/19",
+          "to": "2022/23"
+        },
+        "direct": {
+          "latest": "2023-03-08",
+          "matches": 124,
+          "ownClubs": 9
+        },
+        "opponents": [
+          {
+            "cup": 0,
+            "division": "bundesliga",
+            "name": "Bundesliga",
+            "uefa": 35
+          },
+          {
+            "cup": 0,
+            "division": "eredivisie",
+            "name": "Eredivisie",
+            "uefa": 10
+          },
+          {
+            "cup": 0,
+            "division": "la-liga",
+            "name": "La Liga",
+            "uefa": 20
+          },
+          {
+            "cup": 0,
+            "division": "premier-league",
+            "name": "Premier League",
+            "uefa": 30
+          },
+          {
+            "cup": 0,
+            "division": "primeira-liga",
+            "name": "Primeira Liga",
+            "uefa": 12
+          },
+          {
+            "cup": 0,
+            "division": "serie-a",
+            "name": "Serie A",
+            "uefa": 17
+          }
+        ],
+        "outside": 100,
+        "largest": {
+          "clubs": [
+            "Paris Saint-Germain"
+          ],
+          "matches": 35,
+          "share": 0.28225806451612906
+        }
+      }
+    },
+    {
+      "id": "premier-league",
+      "name": "Premier League",
+      "country": "England",
+      "tier": 1,
+      "clubs": [
+        {
+          "id": "eng-arsenal",
+          "name": "Arsenal",
+          "newcomer": false
+        },
+        {
+          "id": "eng-astonvilla",
+          "name": "Aston Villa",
+          "newcomer": false
+        },
+        {
+          "id": "eng-bournemouth",
+          "name": "Bournemouth",
+          "newcomer": false
+        },
+        {
+          "id": "eng-brentford",
+          "name": "Brentford",
+          "newcomer": false
+        },
+        {
+          "id": "eng-brightonhovealbion",
+          "name": "Brighton & Hove Albion",
+          "newcomer": false
+        },
+        {
+          "id": "eng-chelsea",
+          "name": "Chelsea",
+          "newcomer": false
+        },
+        {
+          "id": "eng-crystalpalace",
+          "name": "Crystal Palace",
+          "newcomer": false
+        },
+        {
+          "id": "eng-everton",
+          "name": "Everton",
+          "newcomer": false
+        },
+        {
+          "id": "eng-fulham",
+          "name": "Fulham",
+          "newcomer": false
+        },
+        {
+          "id": "eng-leedsunited",
+          "name": "Leeds United",
+          "newcomer": false
+        },
+        {
+          "id": "eng-leicestercity",
+          "name": "Leicester City",
+          "newcomer": false
+        },
+        {
+          "id": "eng-liverpool",
+          "name": "Liverpool",
+          "newcomer": false
+        },
+        {
+          "id": "eng-manchestercity",
+          "name": "Manchester City",
+          "newcomer": false
+        },
+        {
+          "id": "eng-manchesterunited",
+          "name": "Manchester United",
+          "newcomer": false
+        },
+        {
+          "id": "eng-newcastleunited",
+          "name": "Newcastle United",
+          "newcomer": false
+        },
+        {
+          "id": "eng-nottinghamforest",
+          "name": "Nottingham Forest",
+          "newcomer": false
+        },
+        {
+          "id": "eng-southampton",
+          "name": "Southampton",
+          "newcomer": false
+        },
+        {
+          "id": "eng-tottenhamhotspur",
+          "name": "Tottenham Hotspur",
+          "newcomer": false
+        },
+        {
+          "id": "eng-westhamunited",
+          "name": "West Ham United",
+          "newcomer": false
+        },
+        {
+          "id": "eng-wolverhamptonwanderers",
+          "name": "Wolverhampton Wanderers",
+          "newcomer": false
+        }
+      ],
+      "whole": {
+        "value": 0.6560793792621218,
+        "low": 0.5812895779689586,
+        "high": 0.7256351422728597
+      },
+      "rank": {
+        "best": 1,
+        "worst": 3,
+        "of": 9
+      },
+      "unresolved": false,
+      "checks": [
+        {
+          "id": "starting-strength",
+          "name": "Starting strength",
+          "status": "pass",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
+          "values": [
+            {
+              "label": "Largest shift in its final strength",
+              "value": "5.6 Elo",
+              "limit": "25 Elo"
+            }
+          ]
+        },
+        {
+          "id": "direct-links",
+          "name": "Direct links",
+          "status": "pass",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
+          "values": [
+            {
+              "label": "Matches left",
+              "value": "313",
+              "limit": "At least 1"
+            }
+          ]
+        },
+        {
+          "id": "link-removal",
+          "name": "Link removal",
+          "status": "pass",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
+          "values": [
+            {
+              "label": "Shift closest to the limit, without the Conference League",
+              "value": "\u22129.6 Elo, 1.3 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
+            }
+          ]
+        }
+      ],
+      "finalTable": {
+        "status": "verified",
+        "source": {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_Premier_League"
+        },
+        "notes": [],
+        "rows": [
+          {
+            "position": 1,
+            "club": "eng-manchestercity",
+            "played": 38,
+            "won": 28,
+            "drawn": 5,
+            "lost": 5,
+            "goalsFor": 94,
+            "goalsAgainst": 33,
+            "adjustment": 0,
+            "points": 89
+          },
+          {
+            "position": 2,
+            "club": "eng-arsenal",
+            "played": 38,
+            "won": 26,
+            "drawn": 6,
+            "lost": 6,
+            "goalsFor": 88,
+            "goalsAgainst": 43,
+            "adjustment": 0,
+            "points": 84
+          },
+          {
+            "position": 3,
+            "club": "eng-manchesterunited",
+            "played": 38,
+            "won": 23,
+            "drawn": 6,
+            "lost": 9,
+            "goalsFor": 58,
+            "goalsAgainst": 43,
+            "adjustment": 0,
+            "points": 75
+          },
+          {
+            "position": 4,
+            "club": "eng-newcastleunited",
+            "played": 38,
+            "won": 19,
+            "drawn": 14,
+            "lost": 5,
+            "goalsFor": 68,
+            "goalsAgainst": 33,
+            "adjustment": 0,
+            "points": 71
+          },
+          {
+            "position": 5,
+            "club": "eng-liverpool",
+            "played": 38,
+            "won": 19,
+            "drawn": 10,
+            "lost": 9,
+            "goalsFor": 75,
+            "goalsAgainst": 47,
+            "adjustment": 0,
+            "points": 67
+          },
+          {
+            "position": 6,
+            "club": "eng-brightonhovealbion",
+            "played": 38,
+            "won": 18,
+            "drawn": 8,
+            "lost": 12,
+            "goalsFor": 72,
+            "goalsAgainst": 53,
+            "adjustment": 0,
+            "points": 62
+          },
+          {
+            "position": 7,
+            "club": "eng-astonvilla",
+            "played": 38,
+            "won": 18,
+            "drawn": 7,
+            "lost": 13,
+            "goalsFor": 51,
+            "goalsAgainst": 46,
+            "adjustment": 0,
+            "points": 61
+          },
+          {
+            "position": 8,
+            "club": "eng-tottenhamhotspur",
+            "played": 38,
+            "won": 18,
+            "drawn": 6,
+            "lost": 14,
+            "goalsFor": 70,
+            "goalsAgainst": 63,
+            "adjustment": 0,
+            "points": 60
+          },
+          {
+            "position": 9,
+            "club": "eng-brentford",
+            "played": 38,
+            "won": 15,
+            "drawn": 14,
+            "lost": 9,
+            "goalsFor": 58,
+            "goalsAgainst": 46,
+            "adjustment": 0,
+            "points": 59
+          },
+          {
+            "position": 10,
+            "club": "eng-fulham",
+            "played": 38,
+            "won": 15,
+            "drawn": 7,
+            "lost": 16,
+            "goalsFor": 55,
+            "goalsAgainst": 53,
+            "adjustment": 0,
+            "points": 52
+          },
+          {
+            "position": 11,
+            "club": "eng-crystalpalace",
+            "played": 38,
+            "won": 11,
+            "drawn": 12,
+            "lost": 15,
+            "goalsFor": 40,
+            "goalsAgainst": 49,
+            "adjustment": 0,
+            "points": 45
+          },
+          {
+            "position": 12,
+            "club": "eng-chelsea",
+            "played": 38,
+            "won": 11,
+            "drawn": 11,
+            "lost": 16,
+            "goalsFor": 38,
+            "goalsAgainst": 47,
+            "adjustment": 0,
+            "points": 44
+          },
+          {
+            "position": 13,
+            "club": "eng-wolverhamptonwanderers",
+            "played": 38,
+            "won": 11,
+            "drawn": 8,
+            "lost": 19,
+            "goalsFor": 31,
+            "goalsAgainst": 58,
+            "adjustment": 0,
+            "points": 41
+          },
+          {
+            "position": 14,
+            "club": "eng-westhamunited",
+            "played": 38,
+            "won": 11,
+            "drawn": 7,
+            "lost": 20,
+            "goalsFor": 42,
+            "goalsAgainst": 55,
+            "adjustment": 0,
+            "points": 40
+          },
+          {
+            "position": 15,
+            "club": "eng-bournemouth",
+            "played": 38,
+            "won": 11,
+            "drawn": 6,
+            "lost": 21,
+            "goalsFor": 37,
+            "goalsAgainst": 71,
+            "adjustment": 0,
+            "points": 39
+          },
+          {
+            "position": 16,
+            "club": "eng-nottinghamforest",
+            "played": 38,
+            "won": 9,
+            "drawn": 11,
+            "lost": 18,
+            "goalsFor": 38,
+            "goalsAgainst": 68,
+            "adjustment": 0,
+            "points": 38
+          },
+          {
+            "position": 17,
+            "club": "eng-everton",
+            "played": 38,
+            "won": 8,
+            "drawn": 12,
+            "lost": 18,
+            "goalsFor": 34,
+            "goalsAgainst": 57,
+            "adjustment": 0,
+            "points": 36
+          },
+          {
+            "position": 18,
+            "club": "eng-leicestercity",
+            "played": 38,
+            "won": 9,
+            "drawn": 7,
+            "lost": 22,
+            "goalsFor": 51,
+            "goalsAgainst": 68,
+            "adjustment": 0,
+            "points": 34
+          },
+          {
+            "position": 19,
+            "club": "eng-leedsunited",
+            "played": 38,
+            "won": 7,
+            "drawn": 10,
+            "lost": 21,
+            "goalsFor": 48,
+            "goalsAgainst": 78,
+            "adjustment": 0,
+            "points": 31
+          },
+          {
+            "position": 20,
+            "club": "eng-southampton",
+            "played": 38,
+            "won": 6,
+            "drawn": 7,
+            "lost": 25,
+            "goalsFor": 36,
+            "goalsAgainst": 73,
+            "adjustment": 0,
+            "points": 25
+          }
+        ]
+      },
+      "evidence": {
+        "domestic": {
+          "expected": 380,
+          "used": 380,
+          "notes": []
+        },
+        "window": {
+          "from": "2018/19",
+          "to": "2022/23"
+        },
+        "direct": {
+          "latest": "2023-06-10",
+          "matches": 368,
+          "ownClubs": 27
+        },
+        "opponents": [
+          {
+            "cup": 0,
+            "division": "bundesliga",
+            "name": "Bundesliga",
+            "uefa": 40
+          },
+          {
+            "cup": 146,
+            "division": "championship",
+            "name": "Championship",
+            "uefa": 0
+          },
+          {
+            "cup": 0,
+            "division": "eredivisie",
+            "name": "Eredivisie",
+            "uefa": 20
+          },
+          {
+            "cup": 0,
+            "division": "la-liga",
+            "name": "La Liga",
+            "uefa": 68
+          },
+          {
+            "cup": 0,
+            "division": "ligue-1",
+            "name": "Ligue 1",
+            "uefa": 30
+          },
+          {
+            "cup": 0,
+            "division": "primeira-liga",
+            "name": "Primeira Liga",
+            "uefa": 26
+          },
+          {
+            "cup": 0,
+            "division": "serie-a",
+            "name": "Serie A",
+            "uefa": 38
+          }
+        ],
+        "outside": 137,
+        "largest": {
+          "clubs": [
+            "Manchester City"
+          ],
+          "matches": 55,
+          "share": 0.14945652173913043
+        }
+      }
+    },
+    {
+      "id": "primeira-liga",
+      "name": "Primeira Liga",
+      "country": "Portugal",
+      "tier": 1,
+      "clubs": [
+        {
+          "id": "por-arouca",
+          "name": "Arouca",
+          "newcomer": false
+        },
+        {
+          "id": "por-slbenfica",
+          "name": "Benfica",
+          "newcomer": false
+        },
+        {
+          "id": "por-boavista",
+          "name": "Boavista",
+          "newcomer": false
+        },
+        {
+          "id": "por-sportingbraga",
+          "name": "Braga",
+          "newcomer": false
+        },
+        {
+          "id": "por-casapia",
+          "name": "Casa Pia",
+          "newcomer": true
+        },
+        {
+          "id": "por-gdchaves",
+          "name": "Chaves",
+          "newcomer": true
+        },
+        {
+          "id": "por-estorilpraia",
+          "name": "Estoril Praia",
+          "newcomer": false
+        },
+        {
+          "id": "por-famalicao",
+          "name": "Famalic\u00e3o",
+          "newcomer": false
+        },
+        {
+          "id": "por-gilvicente",
+          "name": "Gil Vicente",
+          "newcomer": false
+        },
+        {
+          "id": "por-maritimo",
+          "name": "Mar\u00edtimo",
+          "newcomer": false
+        },
+        {
+          "id": "por-pacosdeferreira",
+          "name": "Pa\u00e7os de Ferreira",
+          "newcomer": false
+        },
+        {
+          "id": "por-portimonense",
+          "name": "Portimonense",
+          "newcomer": false
+        },
+        {
+          "id": "por-porto",
+          "name": "Porto",
+          "newcomer": false
+        },
+        {
+          "id": "por-rioave",
+          "name": "Rio Ave",
+          "newcomer": true
+        },
+        {
+          "id": "por-santaclara",
+          "name": "Santa Clara",
+          "newcomer": false
+        },
+        {
+          "id": "por-sportingcp",
+          "name": "Sporting CP",
+          "newcomer": false
+        },
+        {
+          "id": "por-vitoriaguimaraes",
+          "name": "Vit\u00f3ria Guimar\u00e3es",
+          "newcomer": false
+        },
+        {
+          "id": "por-vizela",
+          "name": "Vizela",
+          "newcomer": false
+        }
+      ],
+      "whole": {
+        "value": 0.44857203210482083,
+        "low": 0.3535868636131017,
+        "high": 0.5474042118710447
+      },
+      "rank": {
+        "best": 4,
+        "worst": 9,
+        "of": 9
+      },
+      "unresolved": false,
+      "checks": [
+        {
+          "id": "starting-strength",
+          "name": "Starting strength",
+          "status": "pass",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
+          "values": [
+            {
+              "label": "Largest shift in its final strength",
+              "value": "8.7 Elo",
+              "limit": "25 Elo"
+            }
+          ]
+        },
+        {
+          "id": "direct-links",
+          "name": "Direct links",
+          "status": "pass",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
+          "values": [
+            {
+              "label": "Matches left",
+              "value": "64",
+              "limit": "At least 1"
+            }
+          ]
+        },
+        {
+          "id": "link-removal",
+          "name": "Link removal",
+          "status": "pass",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
+          "values": [
+            {
+              "label": "Shift closest to the limit, without the Conference League",
+              "value": "+5.9 Elo, 1.4 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
+            }
+          ]
+        }
+      ],
+      "finalTable": {
+        "status": "verified",
+        "source": {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_Primeira_Liga"
+        },
+        "notes": [],
+        "rows": [
+          {
+            "position": 1,
+            "club": "por-slbenfica",
+            "played": 34,
+            "won": 28,
+            "drawn": 3,
+            "lost": 3,
+            "goalsFor": 82,
+            "goalsAgainst": 20,
+            "adjustment": 0,
+            "points": 87
+          },
+          {
+            "position": 2,
+            "club": "por-porto",
+            "played": 34,
+            "won": 27,
+            "drawn": 4,
+            "lost": 3,
+            "goalsFor": 73,
+            "goalsAgainst": 22,
+            "adjustment": 0,
+            "points": 85
+          },
+          {
+            "position": 3,
+            "club": "por-sportingbraga",
+            "played": 34,
+            "won": 25,
+            "drawn": 3,
+            "lost": 6,
+            "goalsFor": 75,
+            "goalsAgainst": 30,
+            "adjustment": 0,
+            "points": 78
+          },
+          {
+            "position": 4,
+            "club": "por-sportingcp",
+            "played": 34,
+            "won": 23,
+            "drawn": 5,
+            "lost": 6,
+            "goalsFor": 71,
+            "goalsAgainst": 32,
+            "adjustment": 0,
+            "points": 74
+          },
+          {
+            "position": 5,
+            "club": "por-arouca",
+            "played": 34,
+            "won": 15,
+            "drawn": 9,
+            "lost": 10,
+            "goalsFor": 36,
+            "goalsAgainst": 37,
+            "adjustment": 0,
+            "points": 54
+          },
+          {
+            "position": 6,
+            "club": "por-vitoriaguimaraes",
+            "played": 34,
+            "won": 16,
+            "drawn": 5,
+            "lost": 13,
+            "goalsFor": 34,
+            "goalsAgainst": 39,
+            "adjustment": 0,
+            "points": 53
+          },
+          {
+            "position": 7,
+            "club": "por-gdchaves",
+            "played": 34,
+            "won": 12,
+            "drawn": 10,
+            "lost": 12,
+            "goalsFor": 35,
+            "goalsAgainst": 40,
+            "adjustment": 0,
+            "points": 46
+          },
+          {
+            "position": 8,
+            "club": "por-famalicao",
+            "played": 34,
+            "won": 13,
+            "drawn": 5,
+            "lost": 16,
+            "goalsFor": 39,
+            "goalsAgainst": 47,
+            "adjustment": 0,
+            "points": 44
+          },
+          {
+            "position": 9,
+            "club": "por-boavista",
+            "played": 34,
+            "won": 12,
+            "drawn": 8,
+            "lost": 14,
+            "goalsFor": 43,
+            "goalsAgainst": 54,
+            "adjustment": 0,
+            "points": 44
+          },
+          {
+            "position": 10,
+            "club": "por-casapia",
+            "played": 34,
+            "won": 11,
+            "drawn": 8,
+            "lost": 15,
+            "goalsFor": 31,
+            "goalsAgainst": 40,
+            "adjustment": 0,
+            "points": 41
+          },
+          {
+            "position": 11,
+            "club": "por-vizela",
+            "played": 34,
+            "won": 11,
+            "drawn": 7,
+            "lost": 16,
+            "goalsFor": 34,
+            "goalsAgainst": 38,
+            "adjustment": 0,
+            "points": 40
+          },
+          {
+            "position": 12,
+            "club": "por-rioave",
+            "played": 34,
+            "won": 10,
+            "drawn": 10,
+            "lost": 14,
+            "goalsFor": 36,
+            "goalsAgainst": 43,
+            "adjustment": 0,
+            "points": 40
+          },
+          {
+            "position": 13,
+            "club": "por-gilvicente",
+            "played": 34,
+            "won": 10,
+            "drawn": 7,
+            "lost": 17,
+            "goalsFor": 32,
+            "goalsAgainst": 41,
+            "adjustment": 0,
+            "points": 37
+          },
+          {
+            "position": 14,
+            "club": "por-estorilpraia",
+            "played": 34,
+            "won": 10,
+            "drawn": 5,
+            "lost": 19,
+            "goalsFor": 33,
+            "goalsAgainst": 49,
+            "adjustment": 0,
+            "points": 35
+          },
+          {
+            "position": 15,
+            "club": "por-portimonense",
+            "played": 34,
+            "won": 10,
+            "drawn": 4,
+            "lost": 20,
+            "goalsFor": 25,
+            "goalsAgainst": 48,
+            "adjustment": 0,
+            "points": 34
+          },
+          {
+            "position": 16,
+            "club": "por-maritimo",
+            "played": 34,
+            "won": 7,
+            "drawn": 5,
+            "lost": 22,
+            "goalsFor": 32,
+            "goalsAgainst": 63,
+            "adjustment": 0,
+            "points": 26
+          },
+          {
+            "position": 17,
+            "club": "por-pacosdeferreira",
+            "played": 34,
+            "won": 6,
+            "drawn": 5,
+            "lost": 23,
+            "goalsFor": 26,
+            "goalsAgainst": 62,
+            "adjustment": 0,
+            "points": 23
+          },
+          {
+            "position": 18,
+            "club": "por-santaclara",
+            "played": 34,
+            "won": 5,
+            "drawn": 7,
+            "lost": 22,
+            "goalsFor": 26,
+            "goalsAgainst": 58,
+            "adjustment": 0,
+            "points": 22
+          }
+        ]
+      },
+      "evidence": {
+        "domestic": {
+          "expected": 306,
+          "used": 306,
+          "notes": []
+        },
+        "window": {
+          "from": "2018/19",
+          "to": "2022/23"
+        },
+        "direct": {
+          "latest": "2023-04-20",
+          "matches": 98,
+          "ownClubs": 5
+        },
+        "opponents": [
+          {
+            "cup": 0,
+            "division": "bundesliga",
+            "name": "Bundesliga",
+            "uefa": 22
+          },
+          {
+            "cup": 0,
+            "division": "eredivisie",
+            "name": "Eredivisie",
+            "uefa": 10
+          },
+          {
+            "cup": 0,
+            "division": "la-liga",
+            "name": "La Liga",
+            "uefa": 8
+          },
+          {
+            "cup": 0,
+            "division": "ligue-1",
+            "name": "Ligue 1",
+            "uefa": 12
+          },
+          {
+            "cup": 0,
+            "division": "premier-league",
+            "name": "Premier League",
+            "uefa": 26
+          },
+          {
+            "cup": 0,
+            "division": "serie-a",
+            "name": "Serie A",
+            "uefa": 20
+          }
+        ],
+        "outside": 74,
+        "largest": {
+          "clubs": [
+            "Porto"
+          ],
+          "matches": 34,
+          "share": 0.3469387755102041
+        }
+      }
+    },
+    {
+      "id": "segunda",
+      "name": "Segunda",
+      "country": "Spain",
+      "tier": 2,
+      "clubs": [
+        {
+          "id": "esp-albacete",
+          "name": "Albacete",
+          "newcomer": true
+        },
+        {
+          "id": "esp-burgos",
+          "name": "Burgos",
+          "newcomer": false
+        },
+        {
+          "id": "esp-cartagena",
+          "name": "Cartagena",
+          "newcomer": false
+        },
+        {
+          "id": "esp-deportivoalaves",
+          "name": "Deportivo Alav\u00e9s",
+          "newcomer": false
+        },
+        {
+          "id": "esp-sdeibar",
+          "name": "Eibar",
+          "newcomer": false
+        },
+        {
+          "id": "esp-andorra",
+          "name": "FC Andorra",
+          "newcomer": true
+        },
+        {
+          "id": "esp-granada",
+          "name": "Granada",
+          "newcomer": false
+        },
+        {
+          "id": "esp-sdhuesca",
+          "name": "Huesca",
+          "newcomer": false
+        },
+        {
+          "id": "esp-ibiza",
+          "name": "Ibiza",
+          "newcomer": false
+        },
+        {
+          "id": "esp-laspalmas",
+          "name": "Las Palmas",
+          "newcomer": false
+        },
+        {
+          "id": "esp-leganes",
+          "name": "Legan\u00e9s",
+          "newcomer": false
+        },
+        {
+          "id": "esp-levante",
+          "name": "Levante",
+          "newcomer": false
+        },
+        {
+          "id": "esp-lugo",
+          "name": "Lugo",
+          "newcomer": false
+        },
+        {
+          "id": "esp-malaga",
+          "name": "M\u00e1laga",
+          "newcomer": false
+        },
+        {
+          "id": "esp-mirandes",
+          "name": "Mirand\u00e9s",
+          "newcomer": false
+        },
+        {
+          "id": "esp-sdponferradina",
+          "name": "Ponferradina",
+          "newcomer": false
+        },
+        {
+          "id": "esp-racingsantander",
+          "name": "Racing Santander",
+          "newcomer": true
+        },
+        {
+          "id": "esp-realoviedo",
+          "name": "Real Oviedo",
+          "newcomer": false
+        },
+        {
+          "id": "esp-realzaragoza",
+          "name": "Real Zaragoza",
+          "newcomer": false
+        },
+        {
+          "id": "esp-sportinggijon",
+          "name": "Sporting Gij\u00f3n",
+          "newcomer": false
+        },
+        {
+          "id": "esp-tenerife",
+          "name": "Tenerife",
+          "newcomer": false
+        },
+        {
+          "id": "esp-villarrealb",
+          "name": "Villarreal B",
+          "newcomer": true
+        }
+      ],
+      "whole": {
+        "value": 0.405833239064194,
+        "low": 0.3180956013793316,
+        "high": 0.49400486238221236
+      },
+      "rank": {
+        "best": 5,
+        "worst": 9,
+        "of": 9
+      },
+      "unresolved": false,
+      "checks": [
+        {
+          "id": "starting-strength",
+          "name": "Starting strength",
+          "status": "pass",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
+          "values": [
+            {
+              "label": "Largest shift in its final strength",
+              "value": "7.2 Elo",
+              "limit": "25 Elo"
+            }
+          ]
+        },
+        {
+          "id": "direct-links",
+          "name": "Direct links",
+          "status": "pass",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
+          "values": [
+            {
+              "label": "Matches left",
+              "value": "53",
+              "limit": "At least 1"
+            }
+          ]
+        },
+        {
+          "id": "link-removal",
+          "name": "Link removal",
+          "status": "pass",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
+          "values": [
+            {
+              "label": "Shift closest to the limit, without domestic cups",
+              "value": "+11.6 Elo, 1.8 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
+            }
+          ]
+        },
+        {
+          "id": "calibration-cup",
+          "name": "Cup calibration",
+          "status": "pass",
+          "summary": "We forecast its cup matches against La Liga, one week at a time, and compare the points it won.",
+          "values": [
+            {
+              "label": "Matches",
+              "value": "62"
+            },
+            {
+              "label": "Points won, with a draw as half",
+              "value": "21, against 24.2 forecast"
+            },
+            {
+              "label": "Distance from the forecast",
+              "value": "0.96 standard deviations",
+              "limit": "2.24 standard deviations"
+            }
+          ]
+        }
+      ],
+      "finalTable": {
+        "status": "verified",
+        "source": {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_Segunda_Divisi%C3%B3n"
+        },
+        "notes": [],
+        "rows": [
+          {
+            "position": 1,
+            "club": "esp-granada",
+            "played": 42,
+            "won": 22,
+            "drawn": 9,
+            "lost": 11,
+            "goalsFor": 55,
+            "goalsAgainst": 30,
+            "adjustment": 0,
+            "points": 75
+          },
+          {
+            "position": 2,
+            "club": "esp-laspalmas",
+            "played": 42,
+            "won": 18,
+            "drawn": 18,
+            "lost": 6,
+            "goalsFor": 49,
+            "goalsAgainst": 29,
+            "adjustment": 0,
+            "points": 72
+          },
+          {
+            "position": 3,
+            "club": "esp-levante",
+            "played": 42,
+            "won": 18,
+            "drawn": 18,
+            "lost": 6,
+            "goalsFor": 46,
+            "goalsAgainst": 30,
+            "adjustment": 0,
+            "points": 72
+          },
+          {
+            "position": 4,
+            "club": "esp-deportivoalaves",
+            "played": 42,
+            "won": 19,
+            "drawn": 14,
+            "lost": 9,
+            "goalsFor": 47,
+            "goalsAgainst": 33,
+            "adjustment": 0,
+            "points": 71
+          },
+          {
+            "position": 5,
+            "club": "esp-sdeibar",
+            "played": 42,
+            "won": 19,
+            "drawn": 14,
+            "lost": 9,
+            "goalsFor": 45,
+            "goalsAgainst": 36,
+            "adjustment": 0,
+            "points": 71
+          },
+          {
+            "position": 6,
+            "club": "esp-albacete",
+            "played": 42,
+            "won": 17,
+            "drawn": 16,
+            "lost": 9,
+            "goalsFor": 58,
+            "goalsAgainst": 47,
+            "adjustment": 0,
+            "points": 67
+          },
+          {
+            "position": 7,
+            "club": "esp-andorra",
+            "played": 42,
+            "won": 16,
+            "drawn": 11,
+            "lost": 15,
+            "goalsFor": 47,
+            "goalsAgainst": 37,
+            "adjustment": 0,
+            "points": 59
+          },
+          {
+            "position": 8,
+            "club": "esp-realoviedo",
+            "played": 42,
+            "won": 16,
+            "drawn": 11,
+            "lost": 15,
+            "goalsFor": 34,
+            "goalsAgainst": 35,
+            "adjustment": 0,
+            "points": 59
+          },
+          {
+            "position": 9,
+            "club": "esp-cartagena",
+            "played": 42,
+            "won": 16,
+            "drawn": 10,
+            "lost": 16,
+            "goalsFor": 47,
+            "goalsAgainst": 49,
+            "adjustment": 0,
+            "points": 58
+          },
+          {
+            "position": 10,
+            "club": "esp-tenerife",
+            "played": 42,
+            "won": 14,
+            "drawn": 15,
+            "lost": 13,
+            "goalsFor": 42,
+            "goalsAgainst": 37,
+            "adjustment": 0,
+            "points": 57
+          },
+          {
+            "position": 11,
+            "club": "esp-burgos",
+            "played": 42,
+            "won": 13,
+            "drawn": 15,
+            "lost": 14,
+            "goalsFor": 33,
+            "goalsAgainst": 35,
+            "adjustment": 0,
+            "points": 54
+          },
+          {
+            "position": 12,
+            "club": "esp-racingsantander",
+            "played": 42,
+            "won": 14,
+            "drawn": 12,
+            "lost": 16,
+            "goalsFor": 39,
+            "goalsAgainst": 40,
+            "adjustment": 0,
+            "points": 54
+          },
+          {
+            "position": 13,
+            "club": "esp-realzaragoza",
+            "played": 42,
+            "won": 12,
+            "drawn": 17,
+            "lost": 13,
+            "goalsFor": 40,
+            "goalsAgainst": 39,
+            "adjustment": 0,
+            "points": 53
+          },
+          {
+            "position": 14,
+            "club": "esp-leganes",
+            "played": 42,
+            "won": 14,
+            "drawn": 11,
+            "lost": 17,
+            "goalsFor": 37,
+            "goalsAgainst": 42,
+            "adjustment": 0,
+            "points": 53
+          },
+          {
+            "position": 15,
+            "club": "esp-sdhuesca",
+            "played": 42,
+            "won": 11,
+            "drawn": 19,
+            "lost": 12,
+            "goalsFor": 36,
+            "goalsAgainst": 36,
+            "adjustment": 0,
+            "points": 52
+          },
+          {
+            "position": 16,
+            "club": "esp-mirandes",
+            "played": 42,
+            "won": 13,
+            "drawn": 13,
+            "lost": 16,
+            "goalsFor": 48,
+            "goalsAgainst": 54,
+            "adjustment": 0,
+            "points": 52
+          },
+          {
+            "position": 17,
+            "club": "esp-sportinggijon",
+            "played": 42,
+            "won": 11,
+            "drawn": 17,
+            "lost": 14,
+            "goalsFor": 43,
+            "goalsAgainst": 48,
+            "adjustment": 0,
+            "points": 50
+          },
+          {
+            "position": 18,
+            "club": "esp-villarrealb",
+            "played": 42,
+            "won": 13,
+            "drawn": 11,
+            "lost": 18,
+            "goalsFor": 49,
+            "goalsAgainst": 55,
+            "adjustment": 0,
+            "points": 50
+          },
+          {
+            "position": 19,
+            "club": "esp-sdponferradina",
+            "played": 42,
+            "won": 9,
+            "drawn": 17,
+            "lost": 16,
+            "goalsFor": 40,
+            "goalsAgainst": 53,
+            "adjustment": 0,
+            "points": 44
+          },
+          {
+            "position": 20,
+            "club": "esp-malaga",
+            "played": 42,
+            "won": 10,
+            "drawn": 14,
+            "lost": 18,
+            "goalsFor": 37,
+            "goalsAgainst": 44,
+            "adjustment": 0,
+            "points": 44
+          },
+          {
+            "position": 21,
+            "club": "esp-ibiza",
+            "played": 42,
+            "won": 7,
+            "drawn": 13,
+            "lost": 22,
+            "goalsFor": 33,
+            "goalsAgainst": 66,
+            "adjustment": 0,
+            "points": 34
+          },
+          {
+            "position": 22,
+            "club": "esp-lugo",
+            "played": 42,
+            "won": 6,
+            "drawn": 13,
+            "lost": 23,
+            "goalsFor": 27,
+            "goalsAgainst": 57,
+            "adjustment": 0,
+            "points": 31
+          }
+        ]
+      },
+      "evidence": {
+        "domestic": {
+          "expected": 462,
+          "used": 462,
+          "notes": []
+        },
+        "window": {
+          "from": "2018/19",
+          "to": "2022/23"
+        },
+        "direct": {
+          "latest": "2023-01-18",
+          "matches": 62,
+          "ownClubs": 24
+        },
+        "opponents": [
+          {
+            "cup": 62,
+            "division": "la-liga",
+            "name": "La Liga",
+            "uefa": 0
+          }
+        ],
+        "outside": 0,
+        "largest": {
+          "clubs": [
+            "Sporting Gij\u00f3n"
+          ],
+          "matches": 9,
+          "share": 0.14516129032258066
+        }
+      }
+    },
+    {
+      "id": "serie-a",
+      "name": "Serie A",
+      "country": "Italy",
+      "tier": 1,
+      "clubs": [
+        {
+          "id": "ita-milan",
+          "name": "AC Milan",
+          "newcomer": false
+        },
+        {
+          "id": "ita-atalanta",
+          "name": "Atalanta",
+          "newcomer": false
+        },
+        {
+          "id": "ita-bologna1909",
+          "name": "Bologna",
+          "newcomer": false
+        },
+        {
+          "id": "ita-uscremonese",
+          "name": "Cremonese",
+          "newcomer": true
+        },
+        {
+          "id": "ita-empoli",
+          "name": "Empoli",
+          "newcomer": false
+        },
+        {
+          "id": "ita-acffiorentina",
+          "name": "Fiorentina",
+          "newcomer": false
+        },
+        {
+          "id": "ita-hellasverona",
+          "name": "Hellas Verona",
+          "newcomer": false
+        },
+        {
+          "id": "ita-inter",
+          "name": "Inter Milan",
+          "newcomer": false
+        },
+        {
+          "id": "ita-juventus",
+          "name": "Juventus",
+          "newcomer": false
+        },
+        {
+          "id": "ita-lazio",
+          "name": "Lazio",
+          "newcomer": false
+        },
+        {
+          "id": "ita-uslecce",
+          "name": "Lecce",
+          "newcomer": true
+        },
+        {
+          "id": "ita-monza",
+          "name": "Monza",
+          "newcomer": true
+        },
+        {
+          "id": "ita-sscnapoli",
+          "name": "Napoli",
+          "newcomer": false
+        },
+        {
+          "id": "ita-roma",
+          "name": "Roma",
+          "newcomer": false
+        },
+        {
+          "id": "ita-ussalernitana1919",
+          "name": "Salernitana",
+          "newcomer": false
+        },
+        {
+          "id": "ita-ucsampdoria",
+          "name": "Sampdoria",
+          "newcomer": false
+        },
+        {
+          "id": "ita-ussassuolocalcio",
+          "name": "Sassuolo",
+          "newcomer": false
+        },
+        {
+          "id": "ita-speziacalcio",
+          "name": "Spezia",
+          "newcomer": false
+        },
+        {
+          "id": "ita-torino",
+          "name": "Torino",
+          "newcomer": false
+        },
+        {
+          "id": "ita-udinesecalcio",
+          "name": "Udinese",
+          "newcomer": false
+        }
+      ],
+      "whole": {
+        "value": 0.5531428608860396,
+        "low": 0.4590925135634588,
+        "high": 0.6440517662129427
+      },
+      "rank": {
+        "best": 1,
+        "worst": 6,
+        "of": 9
+      },
+      "unresolved": false,
+      "checks": [
+        {
+          "id": "starting-strength",
+          "name": "Starting strength",
+          "status": "pass",
+          "summary": "We move the league\u2019s strength at the start of the first season by 200 Elo points, up and then down.",
+          "values": [
+            {
+              "label": "Largest shift in its final strength",
+              "value": "7.6 Elo",
+              "limit": "25 Elo"
+            }
+          ]
+        },
+        {
+          "id": "direct-links",
+          "name": "Direct links",
+          "status": "pass",
+          "summary": "We count the matches against the other divisions that are left without the clubs that played most of them.",
+          "values": [
+            {
+              "label": "Matches left",
+              "value": "143",
+              "limit": "At least 1"
+            }
+          ]
+        },
+        {
+          "id": "link-removal",
+          "name": "Link removal",
+          "status": "pass",
+          "summary": "We take out one piece of evidence at a time: each league\u2019s most-linked clubs, each UEFA competition and all domestic cups.",
+          "values": [
+            {
+              "label": "Shift closest to the limit, without Bayern M\u00fcnchen",
+              "value": "+4.8 Elo, 1.8 times the expected size",
+              "limit": "15 Elo or 3.25 times the expected size, whichever is larger"
+            }
+          ]
+        }
+      ],
+      "finalTable": {
+        "status": "verified",
+        "source": {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2022%E2%80%9323_Serie_A"
+        },
+        "notes": [
+          "Juventus lost ten points. Verona stayed up by beating Spezia in a separate relegation decider. The match does not count in the table below."
+        ],
+        "rows": [
+          {
+            "position": 1,
+            "club": "ita-sscnapoli",
+            "played": 38,
+            "won": 28,
+            "drawn": 6,
+            "lost": 4,
+            "goalsFor": 77,
+            "goalsAgainst": 28,
+            "adjustment": 0,
+            "points": 90
+          },
+          {
+            "position": 2,
+            "club": "ita-lazio",
+            "played": 38,
+            "won": 22,
+            "drawn": 8,
+            "lost": 8,
+            "goalsFor": 60,
+            "goalsAgainst": 30,
+            "adjustment": 0,
+            "points": 74
+          },
+          {
+            "position": 3,
+            "club": "ita-inter",
+            "played": 38,
+            "won": 23,
+            "drawn": 3,
+            "lost": 12,
+            "goalsFor": 71,
+            "goalsAgainst": 42,
+            "adjustment": 0,
+            "points": 72
+          },
+          {
+            "position": 4,
+            "club": "ita-milan",
+            "played": 38,
+            "won": 20,
+            "drawn": 10,
+            "lost": 8,
+            "goalsFor": 64,
+            "goalsAgainst": 43,
+            "adjustment": 0,
+            "points": 70
+          },
+          {
+            "position": 5,
+            "club": "ita-atalanta",
+            "played": 38,
+            "won": 19,
+            "drawn": 7,
+            "lost": 12,
+            "goalsFor": 66,
+            "goalsAgainst": 48,
+            "adjustment": 0,
+            "points": 64
+          },
+          {
+            "position": 6,
+            "club": "ita-roma",
+            "played": 38,
+            "won": 18,
+            "drawn": 9,
+            "lost": 11,
+            "goalsFor": 50,
+            "goalsAgainst": 38,
+            "adjustment": 0,
+            "points": 63
+          },
+          {
+            "position": 7,
+            "club": "ita-juventus",
+            "played": 38,
+            "won": 22,
+            "drawn": 6,
+            "lost": 10,
+            "goalsFor": 56,
+            "goalsAgainst": 33,
+            "adjustment": -10,
+            "points": 62
+          },
+          {
+            "position": 8,
+            "club": "ita-acffiorentina",
+            "played": 38,
+            "won": 15,
+            "drawn": 11,
+            "lost": 12,
+            "goalsFor": 53,
+            "goalsAgainst": 43,
+            "adjustment": 0,
+            "points": 56
+          },
+          {
+            "position": 9,
+            "club": "ita-bologna1909",
+            "played": 38,
+            "won": 14,
+            "drawn": 12,
+            "lost": 12,
+            "goalsFor": 53,
+            "goalsAgainst": 49,
+            "adjustment": 0,
+            "points": 54
+          },
+          {
+            "position": 10,
+            "club": "ita-torino",
+            "played": 38,
+            "won": 14,
+            "drawn": 11,
+            "lost": 13,
+            "goalsFor": 42,
+            "goalsAgainst": 41,
+            "adjustment": 0,
+            "points": 53
+          },
+          {
+            "position": 11,
+            "club": "ita-monza",
+            "played": 38,
+            "won": 14,
+            "drawn": 10,
+            "lost": 14,
+            "goalsFor": 48,
+            "goalsAgainst": 52,
+            "adjustment": 0,
+            "points": 52
+          },
+          {
+            "position": 12,
+            "club": "ita-udinesecalcio",
+            "played": 38,
+            "won": 11,
+            "drawn": 13,
+            "lost": 14,
+            "goalsFor": 47,
+            "goalsAgainst": 48,
+            "adjustment": 0,
+            "points": 46
+          },
+          {
+            "position": 13,
+            "club": "ita-ussassuolocalcio",
+            "played": 38,
+            "won": 12,
+            "drawn": 9,
+            "lost": 17,
+            "goalsFor": 47,
+            "goalsAgainst": 61,
+            "adjustment": 0,
+            "points": 45
+          },
+          {
+            "position": 14,
+            "club": "ita-empoli",
+            "played": 38,
+            "won": 10,
+            "drawn": 13,
+            "lost": 15,
+            "goalsFor": 37,
+            "goalsAgainst": 49,
+            "adjustment": 0,
+            "points": 43
+          },
+          {
+            "position": 15,
+            "club": "ita-ussalernitana1919",
+            "played": 38,
+            "won": 9,
+            "drawn": 15,
+            "lost": 14,
+            "goalsFor": 48,
+            "goalsAgainst": 62,
+            "adjustment": 0,
+            "points": 42
+          },
+          {
+            "position": 16,
+            "club": "ita-uslecce",
+            "played": 38,
+            "won": 8,
+            "drawn": 12,
+            "lost": 18,
+            "goalsFor": 33,
+            "goalsAgainst": 46,
+            "adjustment": 0,
+            "points": 36
+          },
+          {
+            "position": 17,
+            "club": "ita-hellasverona",
+            "played": 38,
+            "won": 7,
+            "drawn": 10,
+            "lost": 21,
+            "goalsFor": 31,
+            "goalsAgainst": 59,
+            "adjustment": 0,
+            "points": 31
+          },
+          {
+            "position": 18,
+            "club": "ita-speziacalcio",
+            "played": 38,
+            "won": 6,
+            "drawn": 13,
+            "lost": 19,
+            "goalsFor": 31,
+            "goalsAgainst": 62,
+            "adjustment": 0,
+            "points": 31
+          },
+          {
+            "position": 19,
+            "club": "ita-uscremonese",
+            "played": 38,
+            "won": 5,
+            "drawn": 12,
+            "lost": 21,
+            "goalsFor": 36,
+            "goalsAgainst": 69,
+            "adjustment": 0,
+            "points": 27
+          },
+          {
+            "position": 20,
+            "club": "ita-ucsampdoria",
+            "played": 38,
+            "won": 3,
+            "drawn": 10,
+            "lost": 25,
+            "goalsFor": 24,
+            "goalsAgainst": 71,
+            "adjustment": 0,
+            "points": 19
+          }
+        ]
+      },
+      "evidence": {
+        "domestic": {
+          "expected": 380,
+          "used": 380,
+          "notes": []
+        },
+        "window": {
+          "from": "2018/19",
+          "to": "2022/23"
+        },
+        "direct": {
+          "latest": "2023-06-10",
+          "matches": 177,
+          "ownClubs": 8
+        },
+        "opponents": [
+          {
+            "cup": 0,
+            "division": "bundesliga",
+            "name": "Bundesliga",
+            "uefa": 29
+          },
+          {
+            "cup": 0,
+            "division": "eredivisie",
+            "name": "Eredivisie",
+            "uefa": 21
+          },
+          {
+            "cup": 0,
+            "division": "la-liga",
+            "name": "La Liga",
+            "uefa": 52
+          },
+          {
+            "cup": 0,
+            "division": "ligue-1",
+            "name": "Ligue 1",
+            "uefa": 17
+          },
+          {
+            "cup": 0,
+            "division": "premier-league",
+            "name": "Premier League",
+            "uefa": 38
+          },
+          {
+            "cup": 0,
+            "division": "primeira-liga",
+            "name": "Primeira Liga",
+            "uefa": 20
+          }
+        ],
+        "outside": 135,
+        "largest": {
+          "clubs": [
+            "Juventus"
+          ],
+          "matches": 34,
+          "share": 0.192090395480226
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "a": "bundesliga",
+      "b": "championship",
+      "status": "a_stronger",
+      "gap": {
+        "value": 0.19570656437903225,
+        "low": 0.060644831781671585,
+        "high": 0.32618868791607264
+      },
+      "aAhead": 0.9898337339743589,
+      "bAhead": 0.009014423076923076
+    },
+    {
+      "a": "bundesliga",
+      "b": "eredivisie",
+      "status": "a_stronger",
+      "gap": {
+        "value": 0.17576552081017063,
+        "low": 0.03602039130425855,
+        "high": 0.30603344834283036
+      },
+      "aAhead": 0.9780649038461539,
+      "bAhead": 0.017077323717948716
+    },
+    {
+      "a": "bundesliga",
+      "b": "la-liga",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.020119241448333797,
+        "low": -0.15456807443223772,
+        "high": 0.11319475789591298
+      },
+      "aAhead": 0.39978966346153844,
+      "bAhead": 0.5946514423076923
+    },
+    {
+      "a": "bundesliga",
+      "b": "ligue-1",
+      "status": "not_separated",
+      "gap": {
+        "value": 0.08745692368129283,
+        "low": -0.04984769586987964,
+        "high": 0.22215165347201643
+      },
+      "aAhead": 0.8551682692307693,
+      "bAhead": 0.1402744391025641
+    },
+    {
+      "a": "bundesliga",
+      "b": "premier-league",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.08104292804112517,
+        "low": -0.2075581207142345,
+        "high": 0.04651457629177118
+      },
+      "aAhead": 0.1420773237179487,
+      "bAhead": 0.8557191506410257
+    },
+    {
+      "a": "bundesliga",
+      "b": "primeira-liga",
+      "status": "not_separated",
+      "gap": {
+        "value": 0.12646441911617573,
+        "low": -0.015470685645309033,
+        "high": 0.26064574960901604
+      },
+      "aAhead": 0.9312900641025641,
+      "bAhead": 0.06760817307692307
+    },
+    {
+      "a": "bundesliga",
+      "b": "segunda",
+      "status": "a_stronger",
+      "gap": {
+        "value": 0.16920321215680253,
+        "low": 0.027222245582724056,
+        "high": 0.3051165678958994
+      },
+      "aAhead": 0.9731570512820513,
+      "bAhead": 0.024389022435897436
+    },
+    {
+      "a": "bundesliga",
+      "b": "serie-a",
+      "status": "not_separated",
+      "gap": {
+        "value": 0.021893590334956983,
+        "low": -0.11527759919584651,
+        "high": 0.15717785800515247
+      },
+      "aAhead": 0.6048677884615384,
+      "bAhead": 0.3899238782051282
+    },
+    {
+      "a": "championship",
+      "b": "eredivisie",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.019941043568861616,
+        "low": -0.1564614911911674,
+        "high": 0.11293331094114759
+      },
+      "aAhead": 0.40970552884615385,
+      "bAhead": 0.5901442307692307
+    },
+    {
+      "a": "championship",
+      "b": "la-liga",
+      "status": "b_stronger",
+      "gap": {
+        "value": -0.21582580582736605,
+        "low": -0.34435848087763754,
+        "high": -0.07895134896565945
+      },
+      "aAhead": 0.004557291666666667,
+      "bAhead": 0.9940404647435898
+    },
+    {
+      "a": "championship",
+      "b": "ligue-1",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.1082496406977394,
+        "low": -0.24204078551270572,
+        "high": 0.028140271202145704
+      },
+      "aAhead": 0.0921474358974359,
+      "bAhead": 0.9042467948717948
+    },
+    {
+      "a": "championship",
+      "b": "premier-league",
+      "status": "b_stronger",
+      "gap": {
+        "value": -0.27674949242015745,
+        "low": -0.3226679143930177,
+        "high": -0.23025131059863535
+      },
+      "aAhead": 0.0,
+      "bAhead": 1.0
+    },
+    {
+      "a": "championship",
+      "b": "primeira-liga",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.06924214526285652,
+        "low": -0.20659714428049075,
+        "high": 0.06785823800915952
+      },
+      "aAhead": 0.19596354166666666,
+      "bAhead": 0.7955228365384616
+    },
+    {
+      "a": "championship",
+      "b": "segunda",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.026503352222229708,
+        "low": -0.1632534363983628,
+        "high": 0.11311181068880048
+      },
+      "aAhead": 0.3705428685897436,
+      "bAhead": 0.6228966346153846
+    },
+    {
+      "a": "championship",
+      "b": "serie-a",
+      "status": "b_stronger",
+      "gap": {
+        "value": -0.17381297404407525,
+        "low": -0.30362203371001956,
+        "high": -0.03774231694240166
+      },
+      "aAhead": 0.016676682692307692,
+      "bAhead": 0.981270032051282
+    },
+    {
+      "a": "eredivisie",
+      "b": "la-liga",
+      "status": "b_stronger",
+      "gap": {
+        "value": -0.19588476225850443,
+        "low": -0.3258098980018486,
+        "high": -0.05926163975153454
+      },
+      "aAhead": 0.008814102564102564,
+      "bAhead": 0.9865785256410257
+    },
+    {
+      "a": "eredivisie",
+      "b": "ligue-1",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.08830859712887779,
+        "low": -0.2235220612528853,
+        "high": 0.04751372611995469
+      },
+      "aAhead": 0.1401241987179487,
+      "bAhead": 0.8594250801282052
+    },
+    {
+      "a": "eredivisie",
+      "b": "premier-league",
+      "status": "b_stronger",
+      "gap": {
+        "value": -0.25680844885129583,
+        "low": -0.3775732516878724,
+        "high": -0.12502334386716568
+      },
+      "aAhead": 0.00045072115384615387,
+      "bAhead": 0.9982972756410257
+    },
+    {
+      "a": "eredivisie",
+      "b": "primeira-liga",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.04930110169399491,
+        "low": -0.18696638102699537,
+        "high": 0.08854336736493201
+      },
+      "aAhead": 0.2714342948717949,
+      "bAhead": 0.7230568910256411
+    },
+    {
+      "a": "eredivisie",
+      "b": "segunda",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.006562308653368092,
+        "low": -0.14453622586867654,
+        "high": 0.13447637756221478
+      },
+      "aAhead": 0.4602363782051282,
+      "bAhead": 0.5319511217948718
+    },
+    {
+      "a": "eredivisie",
+      "b": "serie-a",
+      "status": "b_stronger",
+      "gap": {
+        "value": -0.15387193047521364,
+        "low": -0.2840404525302096,
+        "high": -0.01522063253142255
+      },
+      "aAhead": 0.02819511217948718,
+      "bAhead": 0.9639423076923077
+    },
+    {
+      "a": "la-liga",
+      "b": "ligue-1",
+      "status": "not_separated",
+      "gap": {
+        "value": 0.10757616512962663,
+        "low": -0.031727064130343076,
+        "high": 0.24170782314045386
+      },
+      "aAhead": 0.8989883814102564,
+      "bAhead": 0.09520232371794872
+    },
+    {
+      "a": "la-liga",
+      "b": "premier-league",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.06092368659279138,
+        "low": -0.18592070435788174,
+        "high": 0.06357045503031448
+      },
+      "aAhead": 0.20432692307692307,
+      "bAhead": 0.7916165865384616
+    },
+    {
+      "a": "la-liga",
+      "b": "primeira-liga",
+      "status": "not_separated",
+      "gap": {
+        "value": 0.14658366056450953,
+        "low": 0.004171594736430268,
+        "high": 0.27989982883958153
+      },
+      "aAhead": 0.9546274038461539,
+      "bAhead": 0.04196714743589743
+    },
+    {
+      "a": "la-liga",
+      "b": "segunda",
+      "status": "a_stronger",
+      "gap": {
+        "value": 0.18932245360513633,
+        "low": 0.13885386915227488,
+        "high": 0.24050754832577076
+      },
+      "aAhead": 1.0,
+      "bAhead": 0.0
+    },
+    {
+      "a": "la-liga",
+      "b": "serie-a",
+      "status": "not_separated",
+      "gap": {
+        "value": 0.04201283178329078,
+        "low": -0.09306606096424698,
+        "high": 0.17706528312024059
+      },
+      "aAhead": 0.6922576121794872,
+      "bAhead": 0.29907852564102566
+    },
+    {
+      "a": "ligue-1",
+      "b": "premier-league",
+      "status": "b_stronger",
+      "gap": {
+        "value": -0.16849985172241802,
+        "low": -0.29525203740012895,
+        "high": -0.03830793339862534
+      },
+      "aAhead": 0.016776842948717948,
+      "bAhead": 0.9827223557692307
+    },
+    {
+      "a": "ligue-1",
+      "b": "primeira-liga",
+      "status": "not_separated",
+      "gap": {
+        "value": 0.03900749543488288,
+        "low": -0.10233700191085146,
+        "high": 0.1802517436151164
+      },
+      "aAhead": 0.6796875,
+      "bAhead": 0.31630608974358976
+    },
+    {
+      "a": "ligue-1",
+      "b": "segunda",
+      "status": "not_separated",
+      "gap": {
+        "value": 0.0817462884755097,
+        "low": -0.06013677570851266,
+        "high": 0.22578855041712806
+      },
+      "aAhead": 0.8276742788461539,
+      "bAhead": 0.1672676282051282
+    },
+    {
+      "a": "ligue-1",
+      "b": "serie-a",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.06556333334633585,
+        "low": -0.20238365283622106,
+        "high": 0.07267191965459455
+      },
+      "aAhead": 0.20888421474358973,
+      "bAhead": 0.7853064903846154
+    },
+    {
+      "a": "premier-league",
+      "b": "primeira-liga",
+      "status": "a_stronger",
+      "gap": {
+        "value": 0.2075073471573009,
+        "low": 0.07393009508505356,
+        "high": 0.33466031554787284
+      },
+      "aAhead": 0.992988782051282,
+      "bAhead": 0.004256810897435897
+    },
+    {
+      "a": "premier-league",
+      "b": "segunda",
+      "status": "a_stronger",
+      "gap": {
+        "value": 0.25024614019792774,
+        "low": 0.11752715208245408,
+        "high": 0.37783930978065944
+      },
+      "aAhead": 0.9981971153846154,
+      "bAhead": 0.0009515224358974359
+    },
+    {
+      "a": "premier-league",
+      "b": "serie-a",
+      "status": "not_separated",
+      "gap": {
+        "value": 0.10293651837608216,
+        "low": -0.024113995984879337,
+        "high": 0.22842985733813767
+      },
+      "aAhead": 0.9095552884615384,
+      "bAhead": 0.08914262820512821
+    },
+    {
+      "a": "primeira-liga",
+      "b": "segunda",
+      "status": "not_separated",
+      "gap": {
+        "value": 0.04273879304062682,
+        "low": -0.09963327581390191,
+        "high": 0.190554706393185
+      },
+      "aAhead": 0.6819411057692307,
+      "bAhead": 0.31239983974358976
+    },
+    {
+      "a": "primeira-liga",
+      "b": "serie-a",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.10457082878121873,
+        "low": -0.24079247498563747,
+        "high": 0.03702604479296533
+      },
+      "aAhead": 0.10516826923076923,
+      "bAhead": 0.8913261217948718
+    },
+    {
+      "a": "segunda",
+      "b": "serie-a",
+      "status": "not_separated",
+      "gap": {
+        "value": -0.14730962182184557,
+        "low": -0.28620205268107174,
+        "high": -0.0040679361330695244
+      },
+      "aAhead": 0.04251802884615385,
+      "bAhead": 0.953926282051282
+    }
+  ]
+}
