@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import Picture from './Picture.astro';
 import { data, isExample, isFindings, latest, seasons, ratings } from './data';
-import SeasonTicket from './SeasonTicket.astro';
+import SeasonTickets from './SeasonTickets.astro';
 import type { Season } from './export';
 import { posters, number, openings, type Cover } from './posters';
 import './site.css';
@@ -30,8 +30,7 @@ const colour = (from: string): string => {
   return found[2] ? colour(found[2]) : found[1];
 };
 const league = strip ? divisions[strip - 1] : undefined;
-const [other, ...more] = Astro.props.season ? [latest, ...seasons.filter(s => s !== latest)].filter(s => s.base !== base).map(s =>
-  ({label: s.label, href: `${s.base}${path.slice(base.length)}#reading`})) : [];
+const showSeasons = !!Astro.props.season && seasons.length > 1;
 const local = (url: string) => url === '/' || url === '/versus/' ? base + url : url;
 const years = data.accuracy.seasons;
 const period = Astro.props.season ? season.label : cover === 'arch' && !isFindings ? `${years[0]} to ${years.at(-1)}` : '';
@@ -44,7 +43,7 @@ const period = Astro.props.season ? season.label : cover === 'arch' && !isFindin
     <meta name="theme-color" content={cover === 'clubs' ? '#d5ff57' : colour(ground)} />
     <meta name="robots" content="noindex" />
     {!isExample && <link rel="canonical" href={new URL(path, Astro.site)} />}
-    <title>{isExample ? 'Example: ' : ''}{pageTitle}{other && ` ${season.label}`} | Whole Table</title>
+    <title>{isExample ? 'Example: ' : ''}{pageTitle}{showSeasons && ` ${season.label}`} | Whole Table</title>
     <link rel="icon" href={ball} type="image/webp" />
     <link rel="preload" href={cover === 'clubs' ? '/fonts/archivo.woff2' : '/fonts/barlowcondensed0.woff2'} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/dmsans0.woff2" as="font" type="font/woff2" crossorigin />
@@ -75,9 +74,8 @@ const period = Astro.props.season ? season.label : cover === 'arch' && !isFindin
             </svg>}
           </div>
           <div class="cue">
-            {other ? <span class="edition">
-              <span>{season.label}</span>
-              {[other, ...more.slice(0, 1)].map(s => <a href={s.href}>{s.label}</a>)}
+            {showSeasons ? <span class="edition">
+              <a href="#reading">{season.label} <small>All {seasons.length} seasons ↓</small></a>
             </span> : <span>{period || 'Whole Table'}</span>}
             <a href="#reading">{cues[cover] ?? title} <span aria-hidden="true">↓</span></a>
             <span>{cues[cover] ? `${divisions.length} divisions` : 'Experimental'}</span>
@@ -94,15 +92,9 @@ const period = Astro.props.season ? season.label : cover === 'arch' && !isFindin
           </figcaption>
         </figure>}
         <div class="intro">
-          {other ? <nav class="editions" aria-label="Season">
-            <SeasonTicket season={season} />
-            <div class="years">{[other, ...more.slice(0, 1)].map(s => <a href={s.href}>{s.label}</a>)}</div>
-            {more.length > 1 && <details>
-              <summary>More seasons</summary>
-              <div>{more.slice(1).map(s => <a href={s.href}>{s.label}</a>)}</div>
-            </details>}
-          </nav> : !full && <div class="season">{period && <strong>{period}</strong>} <span>{isExample ? 'Fictional example' : 'Experimental'}</span></div>}
-          <h1 class:list={{long: title.length > 26, broad: words.some(word => word.length > 11)}}>{film ? words.map((word,i) => <>{i > 0 && ' '}<span>{word}</span></>) : `${full ? `${number(cover)}. ` : ''}${title}`}</h1>
+          {showSeasons ? <SeasonTickets season={season} /> : !full && <div class="season">{period && <strong>{period}</strong>} <span>{isExample ? 'Fictional example' : 'Experimental'}</span></div>}
+          <h1 id={showSeasons ? 'summary' : undefined} tabindex={showSeasons ? -1 : undefined}
+            class:list={{long: title.length > 26, broad: words.some(word => word.length > 11)}}>{film ? words.map((word,i) => <>{i > 0 && ' '}<span>{word}</span></>) : `${full ? `${number(cover)}. ` : ''}${title}`}</h1>
           <slot name="intro" />
         </div>
       </div>}

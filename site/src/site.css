@@ -54,23 +54,6 @@ footer a { color:inherit; outline-color:currentColor }
 .season { font-weight:700; color:var(--blue); display:flex; align-items:center; gap:12px }
 .season span { font-size:14px }
 .season strong+span { border-left:2px solid; padding-left:12px }
-.editions { justify-content:center; font-weight:700; gap:12px 24px; margin:6px auto 30px }
-.editions a { padding-block:10px }
-.years { display:grid; text-align:left }
-.years a+a { border-top:1px solid var(--line) }
-.cue .edition { display:grid; grid-template-columns:auto auto; column-gap:16px }
-.edition>span { grid-column:1/-1; white-space:nowrap }
-@media (max-width:480px) {
-  [data-cover=orbit] .cue .edition { grid-template-columns:auto; font-size:18px }
-  [data-cover=orbit] .cue .edition a { padding-block:5px; margin:0 }
-}
-@media (max-width:410px) {
-  .editions { column-gap:16px; font-size:15px }
-  .cue .edition { column-gap:10px }
-}
-.editions details { flex-basis:100%; border:none; padding:0 }
-.editions summary { width:fit-content; margin:auto; padding:6px 0 }
-.editions details div { display:flex; justify-content:center; flex-wrap:wrap; gap:0 24px; max-width:40em; margin:auto }
 .jumps { font-weight:700; gap:16px }
 .label { display:block; width:auto; height:128px; max-width:230px; object-fit:contain; margin:0 auto 24px; padding:16px 22px; background:white; outline:2px dashed var(--ground); outline-offset:-7px; box-shadow:0 5px 4px #16133433 }
 figure { margin:0 }
