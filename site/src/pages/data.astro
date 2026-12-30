@@ -45,6 +45,7 @@ const fonts = {barlowcondensed: 'Barlow Condensed', dmsans: 'DM Sans'};
       <h3><a href={`${s.base}/#reading`}>{s.label}</a></h3>
       <p>Matches from {date(s.inputsFrom)} to {date(s.cutoff)}. Calculated on {date(s.computedOn)}.{s.checkedTo && ` Its checks, apart from direct links, cover matches up to ${date(s.checkedTo)}.`}</p>
       <p>Model runs: {s.model.draws.toLocaleString('en-GB')}<br />Model revision: <code>{s.model.commit}</code><br />Input manifest: <code>{s.model.inputManifest}</code></p>
+      {s.season === '2023/24' && s.counted && <p>That season contributes {number(s.counted.leagues)} league matches, {number(s.counted.uefa)} UEFA matches including qualifiers, and {number(s.counted.cups)} matches between tiers in domestic cups. Football-Data.co.uk supplied the shots. <a href="https://github.com/AaravJuneja/whole-table/blob/main/DATA.md#historical-placement-inputs-for-202324">See the historical sources and credits</a>.</p>}
     </article>)}
     <p><a href="/method/">How the model works</a> · <a href="https://github.com/AaravJuneja/whole-table/issues/new?template=report-a-problem.yml">Report an error on GitHub</a></p>
   </section>

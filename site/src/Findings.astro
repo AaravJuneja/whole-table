@@ -8,7 +8,7 @@ const {season: {label, divisions, base}} = Astro.props as {season: Season};
   <h2>How we tested it</h2>
   <p><strong>European matches:</strong> we locked the model’s forecasts for 4,835 UEFA matches from 2012/13 to 2018/19, then scored them once. It beat Elo ratings, 0.943 to 0.957. Lower is better on this score, called log loss.</p>
   <p><strong>Made-up seasons:</strong> we invented seasons where we knew how strong each league was. In the 620 that count, our 90% ranges held the right answer at least 92% of the time in every group. An earlier set of 120 failed, because three of them stopped with a calculation error.</p>
-  <p><strong>Each league’s place:</strong> we took away its most important matches and changed where it started. On matches up to 28 December 2026, every league passed in all three seasons. <a href="/checks/">See every check</a>.</p>
+  <p><strong>Each league’s place:</strong> we took away its most important matches and changed where it started. {label === '2023/24' ? 'All nine passed in the separate 2023/24 test.' : 'On matches up to 28 December 2026, every league passed in the three original seasons.'} <a href="/checks/">See every check</a>.</p>
 </section>
 <section class="block">
   <h2>What we still don’t know</h2>

@@ -274,6 +274,25 @@ test('a later season lists the same divisions with its own order', () => {
   expect(season.order.map(d => d.id)).toEqual(data.divisions.map(d => d.id));
 });
 
+test('the archive accepts 2023/24 only as a complete, passing comparison', () => {
+  const data = findings(), season = later(data);
+  season.season = '2023/24';
+  for (const d of season.divisions) {
+    d.evidence.window.to = season.season;
+    d.unresolved = false;
+    for (const check of d.checks) check.status = 'pass';
+  }
+  expect(loadSeason(season, data, '/2023-24')).toMatchObject({base: '/2023-24', season: '2023/24', partial: false});
+  const division = season.divisions[0];
+  division.checks[0].status = 'fail';
+  division.unresolved = true;
+  expect(() => loadSeason(season, data, '/2023-24')).toThrow('all nine complete divisions to pass');
+  division.checks[0].status = 'pass';
+  division.unresolved = false;
+  division.evidence.domestic.remaining = 1;
+  expect(() => loadSeason(season, data, '/2023-24')).toThrow('all nine complete divisions to pass');
+});
+
 // One division has played a single round of goalless draws.
 const unfinished = data => {
   const season = structuredClone(later(data));
