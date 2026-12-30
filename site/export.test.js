@@ -274,17 +274,25 @@ test('a later season lists the same divisions with its own order', () => {
   expect(season.order.map(d => d.id)).toEqual(data.divisions.map(d => d.id));
 });
 
-const historicalArchive = () => JSON.parse(readFileSync(new URL('./season-2023.json', import.meta.url), 'utf8'));
+const historicalArchive = (year = 2023) => JSON.parse(readFileSync(new URL(`./season-${year}.json`, import.meta.url), 'utf8'));
 function historicalFindings() {
   const {divisions, pairs} = JSON.parse(readFileSync(new URL('./season-2024.json', import.meta.url), 'utf8'));
   return {...findings(), divisions, pairs};
 }
 
-test('the validated 2023/24 archive has all nine divisions and 36 comparisons', () => {
-  const season = loadSeason(historicalArchive(), historicalFindings(), '/2023-24');
-  expect([season.base, season.label, season.partial, season.divisions.length, season.pairs.length])
-    .toEqual(['/2023-24', '2023/24', false, 9, 36]);
-});
+for (const year of [2022, 2023]) {
+  const name = `${year}/${String(year + 1).slice(-2)}`, base = `/${name.replace('/', '-')}`;
+  test(`the validated ${name} archive has all nine divisions and 36 comparisons`, () => {
+    const season = loadSeason(historicalArchive(year), historicalFindings(), base);
+    expect([season.base, season.label, season.partial, season.divisions.length, season.pairs.length])
+      .toEqual([base, name, false, 9, 36]);
+  });
+  test(`the ${name} archive refuses a different fit`, () => {
+    const archive = historicalArchive(year);
+    archive.model.inputManifest = '0'.repeat(64);
+    expect(() => loadSeason(archive, historicalFindings(), base)).toThrow('must match the reviewed archive');
+  });
+}
 
 for (const [reason, change] of Object.entries({
   'all direct matches on one club': (_, d) => {
@@ -299,7 +307,6 @@ for (const [reason, change] of Object.entries({
     d.evidence.domestic.used--;
     d.evidence.domestic.notes.push('One match was not played.');
   },
-  'a different fit': season => season.model.inputManifest = '0'.repeat(64),
   'a failed check': (_, d) => { d.checks[0].status = 'fail'; d.unresolved = true; },
 })) test(`the historical archive refuses ${reason}`, () => {
   const archive = historicalArchive();

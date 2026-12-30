@@ -20,7 +20,7 @@ const current = kind === 'findings' ? loadSeason(update ? JSON.parse(readFileSyn
 if (current && current.cutoff < local('season-2026.json').cutoff) throw new Error('The updated table is older than the published one');
 const seasons = checkAddresses(current
   ? [current, loadSeason(local('season-2025.json'), data), loadSeason(local('season-2024.json'), data, '/2024-25'),
-    loadSeason(local('season-2023.json'), data, '/2023-24')]
+    loadSeason(local('season-2023.json'), data, '/2023-24'), loadSeason(local('season-2022.json'), data, '/2022-23')]
   : [asSeason(data, '')]);
 const predictions = kind === 'example' ? loadPredictions(examplePredictions(), data)
   : forecasts ? loadPredictions(JSON.parse(readFileSync(forecasts, 'utf8')), data) : null;

@@ -3150,3 +3150,28 @@ Before registration, we linked 12 clubs that carried different IDs in the ranked
 **Real fit.** Only after the invented checks pass, fit 2022/23 once with the revised settings search, 64 settings and 19,968 draws per UEFA assumption. Apply all real checks in the placement rule, including the exact sampler comparison. Record the outcome either way. A failure withholds the whole season. This rule applies only to 2022/23. Earlier judged results and sealed tests are not rerun.
 
 **Registration.** Seed `2026123011`, code `06918f0824a2c48197b7b221d883b8d4e2cd4f55`, input SHA-256 `48b5e6515d09bcfe8d39d62aa2b7ef1e998dead4a9d96e20daf9b43a6cec0cec`, plan `5898ebf79d1295554e33ade5e47a19f3aaaaeacf345a71ec8ea97411947ee566`. The plan also binds the solver and compiler versions and one BLAS thread per process. Use `python -m research.historical_placement audit <folder> --year 2022` at the registered revision. For `plan`, `try`, `judge` and `run`, pass `--year 2022 --seed 2026123011`. `try` also takes a world number from 0 to 59. The runner requires publication of this plan before simulating.
+
+### Historical placement: 2022/23, result of 30 December 2026
+
+**Schedule: passed.** All nine divisions stayed connected after each most-linked-club cut. At least 47 direct matches remained for the division whose clubs were removed. The 2022/23 cups provided 22 Championship versus Premier League matches and eight Segunda versus La Liga matches.
+
+**Invented seasons: passed.** All 60 fits finished. The 90% share ranges contained the true share 93.3% of the time. The lower bound was 90.8%, above the required 85%. There were seven wrong firm calls in 638 comparisons between divisions within 50 Elo (1.1%). The upper bound was 1.91%, below the 5% limit. The least-covered pair's gap range held the true gap in 85% of the simulations.
+
+**Real checks: passed in all nine divisions.** We fitted the real results once after judging the 60 invented seasons. The 2022/23 portion contains 3,452 league matches, 804 UEFA matches including qualifiers, and 30 cross-tier cup matches. All 3,452 domestic dates, club pairs and capped margins agree with the independently checked scores. The final tables cover 180 clubs and include the points deductions.
+
+| Check | Limit | Result |
+| --- | ---: | ---: |
+| Largest shift after changing the starting strength | 25 Elo | 8.81 Elo |
+| Direct matches left after removing the most-linked club or tied clubs | At least 1 | 47 |
+| Largest relative shift from removing evidence, among shifts above 15 Elo | 3.25 times expected | 2.92 times expected |
+| Cup calibration for the Championship and Segunda | 2.24 standard deviations | 0.29 and 0.96 |
+| Exact sampler average acceptance, lower of the two effects | At least 80% | 93.60% |
+| Settings at which exact sampler acceptance falls below 30% | At most 1% | None |
+| Largest difference from the exact samples: expected points share | 0.75 points | 0.15 points |
+| Largest difference: ends of the 90% share range | 1.5 points | 0.22 points |
+| Largest difference: ends of the rank range | 1 place | 1 place |
+| Different firm verdicts, where the exact samples are more than two points from the line | None | None |
+
+The biggest removal shift was 27.09 Elo for the Bundesliga when we removed Bayern München's UEFA matches. The cup checks use all five seasons: 146 English and 62 Spanish cross-tier matches. Two verdicts near the line flip in the exact samples: Serie A over Segunda (95.39% to 95.58%) and La Liga over Primeira Liga (95.46% to 95.83%). Both remain too close to call in the published comparison. The largest difference in a gap-range end was 0.53 points.
+
+**What we can say about 2022/23.** Thirteen of 36 pairs clear the 95.5% rule. The Premier League has the highest estimated share at 65.6% (90% range: 58.1% to 72.6%). La Liga is next at 59.5% (51.3% to 67.4%). The Premier League is ahead of La Liga in 79.2% of runs under the less favourable UEFA assumption, so they are too close to call. These comparisons cannot tell us how a division changed from one season to another.
