@@ -90,6 +90,8 @@ For the added season, [Schochastics](https://github.com/schochastics/football-da
 
 The 53 added cross-tier cup matches agree on dates, clubs and terminal scores in Wikipedia's [FA Cup](https://en.wikipedia.org/wiki/2017%E2%80%9318_FA_Cup), [EFL Cup](https://en.wikipedia.org/wiki/2017%E2%80%9318_EFL_Cup) and [Copa del Rey](https://en.wikipedia.org/wiki/2017%E2%80%9318_Copa_del_Rey) reports and RSSSF's [English](https://www.rsssf.org/tablese/eng2018.html#cups) and [Spanish](https://www.rsssf.org/tabless/span2018.html#coparey) results. Six had extra time; the model stops at 90 minutes. [BBC Sport](https://www.bbc.com/sport/football/42868355) gives the 1-1 score after 90 minutes in Birmingham City's FA Cup replay against Huddersfield. [Arsenal's match report](https://www.arsenal.com/news/arsenal-2-1-norwich-city-how-it-happened-aHvaz3q9gKIs) gives the 85th-minute equalizer and the extra-time winner against Norwich. The mixed match list remains private.
 
+When CF Os Belenenses and its professional company split in 2018, the company kept the professional squad and the Primeira Liga place. The parent club fielded a new side in the Lisbon district leagues. [Público](https://www.publico.pt/2018/09/30/desporto/noticia/a-sad-ficou-com-o-futebol-profissional-o-belenenses-quer-ficar-com-tudo-1845817) and [PortuGOAL](https://portugoal.net/club-news/945-a-tale-of-two-belems) describe the split. The fit follows the same top-flight playing side across those seasons. The historical table identities remain separate.
+
 ### Sources of the provisional 2025/26 table
 
 **28 December 2026.** The [2025/26 table](EXPERIMENTS.md#provisional-ranking-for-202526-plan-of-28-december-2026) adds 3,948 matches to the 19,381 behind 2024/25:
