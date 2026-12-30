@@ -28,6 +28,9 @@ class HistoricalSchedule(TestCase):
         report = audit([(f, 0, None) for f in fixtures])
         self.assertTrue(report['passed'])
         self.assertEqual(report['cross_tier_cups'][2023], {'E1': 2, 'SP2': 2})
+        previous = audit([(f, 0, None) for f in fixtures if f.season <= 2022], year=2022)
+        self.assertEqual(previous['cross_tier_cups'][2022], {'E1': 1, 'SP2': 1})
+        self.assertEqual(list(previous['cross_tier_cups']), list(range(2018, 2023)))
 
         fixtures = [f for f in fixtures if f.competition != 'Copa del Rey']
         fixtures.append(fixture(2023, 'SP2', 'SP1', 0, 'Champions League', phase='qualifying'))
@@ -44,6 +47,11 @@ class HistoricalSchedule(TestCase):
         rows, *_ = load(json.dumps(data))
         self.assertEqual((rows[-2][0].season, rows[-2][0].day), (2019, date(2020, 8, 23)))
         self.assertEqual(rows[-1][0].phase, 'qualifying')
+        earlier = [[2018, '2018-08-01', *row[2:]] for row in matches if row[0] == 2023]
+        window = dict(data, matches=[*earlier, *[row for row in matches if row[0] < 2023], summer])
+        load(json.dumps(window), year=2022)
+        with self.assertRaisesRegex(ValueError, 'ending in 2023/24'):
+            load(json.dumps(window))
         summer[0] = 2021
         with self.assertRaisesRegex(ValueError, 'Unexpected fixture date'):
             load(json.dumps(data))

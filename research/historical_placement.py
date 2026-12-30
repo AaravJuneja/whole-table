@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Additional term: see NOTICE
 
-"""Register and place 2023/24 in a directory separate from the judged runs.
+"""Register and place an individual historical season in its own directory.
 
 python -m research.historical_placement <audit|plan|try|judge|run> <folder> [world]
 See EXPERIMENTS.md for the decision rule.
@@ -26,12 +26,13 @@ YEAR = 2023
 SEED = 2026123010
 
 
-def load(body):
+def load(body, year=YEAR):
     given = json.loads(body)
     rows = [(Fixture(season, date.fromisoformat(day), *fields), margin, shot)
             for season, day, *fields, margin, shot in given['matches']]
-    if {f.season for f, *_ in rows} != set(range(YEAR - placing.YEARS + 1, YEAR + 1)):
-        raise ValueError('Expected the five historical seasons ending in 2023/24')
+    window = range(year - placing.YEARS + 1, year + 1)
+    if {f.season for f, *_ in rows} != set(window):
+        raise ValueError(f'Expected five seasons ending in {year}/{(year + 1) % 100:02d}')
     fixtures = [f for f, *_ in rows]
     if len({f.key for f in fixtures}) != len(fixtures):
         raise ValueError('Duplicate fixture')
@@ -49,13 +50,13 @@ def load(body):
         if f.competition in placing.OURS:
             domestic_counts[f.season, f.competition] += 1
     placing.members(rows)
-    if not all(domestic_counts[y, d] for y in range(2019, YEAR + 1) for d in placing.OURS):
+    if not all(domestic_counts[y, d] for y in window for d in placing.OURS):
         raise ValueError('Every division must have league matches in every season')
     return (rows, defaultdict(lambda: 1, given['tiers']), np.array(given['settings']), np.array(given['cover']),
             {tuple(key.split('|')): value for key, value in given['centers'].items()})
 
 
-def audit(rows):
+def audit(rows, year=YEAR):
     """Count eligibility and test the schedule without using the scores or shot values."""
     fixtures = [placing.own(f, placing.OURS) for f, *_ in rows]
     ledger, _ = placing.cut_ledger(fixtures, placing.OURS)
@@ -64,12 +65,13 @@ def audit(rows):
             for key, cut in ledger['cuts'].items() if key.startswith('cut:club:')}
     cups = Counter((f.season, low) for f in fixtures for low, high in placing.PAIRS.items()
                    if f.competition in CROSS_TIER and {f.home_division, f.away_division} == {low, high})
-    by_season = {year: {low: cups[year, low] for low in placing.PAIRS} for year in range(2019, YEAR + 1)}
+    by_season = {y: {low: cups[y, low] for low in placing.PAIRS}
+                 for y in range(year - placing.YEARS + 1, year + 1)}
     joined = len(ledger['components']) == 1
     return dict(connected=joined, club_cuts=cuts, cross_tier_cups=by_season,
                 passed=joined and len(cuts) == len(placing.OURS)
                 and all(c['connected'] and c['direct'] > 0 for c in cuts.values())
-                and all(by_season[YEAR].values()))
+                 and all(by_season[year].values()))
 
 
 def read_result(path, made):
@@ -97,21 +99,26 @@ def main():
     parser.add_argument('step', choices=('audit', 'plan', 'try', 'judge', 'run'))
     parser.add_argument('folder', type=Path)
     parser.add_argument('world', type=int, nargs='?')
+    parser.add_argument('--year', type=int, default=YEAR)
+    parser.add_argument('--seed', type=int)
     args = parser.parse_args()
+    if args.year != YEAR and args.seed is None and args.step != 'audit':
+        parser.error('A separate historical season requires an explicit seed')
+    seed = SEED if args.seed is None else args.seed
     if args.step == 'try':
         if args.world not in range(placing.TRIES):
             parser.error(f'Choose a world from 0 to {placing.TRIES - 1}')
     elif args.world is not None:
         parser.error('Only try accepts a world number')
     body = (args.folder / 'matches.json').read_bytes()
-    rows, tiers, settings, cover, centers = load(body)
-    check = audit(rows)
+    rows, tiers, settings, cover, centers = load(body, args.year)
+    check = audit(rows, args.year)
     if args.step == 'audit':
         print(json.dumps(check, indent=2))
         return
     if not check['passed']:
         raise ValueError('The schedule did not clear the direct link and cup checks')
-    made = dict(commit=commit(), input=sha256(body).hexdigest(), year=YEAR, seed=SEED, worlds=placing.TRIES, versions=versions())
+    made = dict(commit=commit(), input=sha256(body).hexdigest(), year=args.year, seed=seed, worlds=placing.TRIES, versions=versions())
     key = token(made)
     folder = args.folder / key
     if args.step == 'plan':
@@ -126,7 +133,7 @@ def main():
     published(key)
     if args.step == 'try':
         save(folder / f'world-{args.world}.json', made | {'world': args.world},
-             lambda: placing.attempt(rows, tiers, settings, cover, centers, SEED, YEAR, args.world))
+             lambda: placing.attempt(rows, tiers, settings, cover, centers, seed, args.year, args.world))
     elif args.step == 'judge':
         worlds = [read_result(folder / f'world-{n}.json', made | {'world': n}) for n in range(placing.TRIES)]
         found = save(folder / 'invented.json', made, lambda: placing.tried(worlds))
@@ -134,7 +141,7 @@ def main():
     elif args.step == 'run':
         if not read_result(folder / 'invented.json', made)['passed']:
             raise ValueError('The invented seasons did not pass')
-        found = save(folder / 'real.json', made, lambda: placing.run(rows, tiers, cover, SEED, YEAR))
+        found = save(folder / 'real.json', made, lambda: placing.run(rows, tiers, cover, seed, args.year))
         print(json.dumps({k: v for k, v in found.items() if k in ('limits', 'checks_passed', 'error')}, indent=2))
 
 
