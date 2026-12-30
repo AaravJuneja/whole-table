@@ -20,6 +20,7 @@ const open = divisions.filter((_, i) => order?.[i]!.unresolved).map(d => d.name)
 const list = new Intl.ListFormat('en-GB');
 const calls = order && closeCalls(rows, season.pairs);
 const played = divisions.map(({evidence: {domestic: d}}) => Math.round(100 * (d.expected - (d.remaining ?? 0)) / d.expected));
+const historicalCheck = season.season === '2023/24' ? 'historical' : `historical-${season.season.slice(0, 4)}`;
 ---
 <Layout title={isFindings ? 'Experimental ranking' : 'League strength'} cover="bend" season={season}>
   <Fragment slot="intro">
@@ -27,7 +28,7 @@ const played = divisions.map(({evidence: {domestic: d}}) => Math.round(100 * (d.
     {isFindings ? <>
       {season.partial && <p><strong>This is our estimate as of {date(season.cutoff)}, not a forecast of the final table.</strong> We’ve counted {Math.min(...played)}% to {Math.max(...played)}% of each division’s matches this season.</p>}
       {season.season < '2024/25'
-        ? <p><strong>This ranking is experimental.</strong> Its <a href={season.season === '2022/23' ? '/checks/#historical-2022' : '/checks/#historical'}>own checks</a> passed on the {season.season} schedule and results. That doesn’t prove the order is right.</p>
+        ? <p><strong>This ranking is experimental.</strong> Its <a href={`/checks/#${historicalCheck}`}>own checks</a> passed on the {season.season} schedule and results. That doesn’t prove the order is right.</p>
         : <p><strong>This ranking is experimental.</strong> It passed <a href="/checks/">our release checks</a>, one of them on the second try.{open.length ? ` At least one later check failed for ${list.format(open)}.` : ' That doesn’t prove the order is right.'}</p>}
     </>
       : <p>These estimates are still being tested, and the ranges show how uncertain they are.</p>}
