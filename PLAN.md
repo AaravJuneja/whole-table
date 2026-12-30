@@ -13,7 +13,7 @@
 
 We publish after each step.
 
-1. **Older seasons,** working back from 2022/23 as far as the checked data goes. We aim to reach 2004/05 first.
+1. **Older seasons,** working back from 2021/22 as far as the checked data goes. We aim to reach 2004/05 first.
 2. **More leagues,** in Europe first. A worldwide ranking is a separate question, because so few matches link the continents.
 3. **A last design pass and a write-up.**
 

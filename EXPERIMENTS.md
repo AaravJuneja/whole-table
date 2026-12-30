@@ -3203,7 +3203,7 @@ We linked six clubs whose names differed between the ranked divisions and other 
 
 **Invented seasons: passed.** All 60 fits completed on the corrected input. The 90% share ranges contained the true share in 500 of 540 cases (92.6%). The lower bound was 90.62%, above the 85% minimum. There were eight wrong firm calls in 596 comparisons between divisions within 50 Elo (1.34%), with an upper bound of 2.17% against the 5% limit. The least-covered pair's gap range contained the true gap in 52 of 60 simulations (86.7%).
 
-**Real checks: all 81 passed.** The one fit used 3,450 target league matches, 815 UEFA matches including qualifiers, and 44 cross-tier cup matches. The 3,450 dates, club pairs and capped margins matched the independently checked scores. The 180 final-table rows reconcile, including both table-only results and all points deductions.
+**Real checks: all 81 passed.** The one fit used 3,450 target league matches, 815 UEFA matches including qualifiers, and 44 cross-tier cup matches. The 3,450 dates, club pairs and capped margins matched the independently checked scores. The 180 final-table rows reconcile, including both table-only results and all points deductions. The Data page dates the fit in UTC: it finished at 22:58 UTC on 30 December, which was 04:28 in India on 31 December.
 
 | Check | Limit | Result |
 | --- | ---: | ---: |
