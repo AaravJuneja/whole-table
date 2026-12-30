@@ -1,10 +1,10 @@
 # Plan
 
-**Status, 30 December 2026:** the [site](https://league.squeakyfiddlepro.me/) ranks nine divisions in three seasons with a model that has passed our checks, one of them on the second try. The ranking stays experimental until forecasts made before kickoff have been tested. [EXPERIMENTS.md](EXPERIMENTS.md) has every rule and result.
+**Status, 30 December 2026:** the [site](https://league.squeakyfiddlepro.me/) ranks nine divisions in four seasons with a model that has passed our checks, one of them on the second try. The ranking stays experimental until forecasts made before kickoff have been tested. [EXPERIMENTS.md](EXPERIMENTS.md) has every rule and result.
 
 ## Done
 
-- **Rankings:** nine European divisions in 2024/25, 2025/26 and 2026/27 so far. They come from our second model, which passed its [forecast test](EXPERIMENTS.md#sealed-test-result-29-december-2026), its [simulations](EXPERIMENTS.md#known-answer-simulations-counted-result-29-december-2026) and the [checks on each league's place](EXPERIMENTS.md#the-three-real-seasons-result-of-29-december-2026). The first model [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026).
+- **Rankings:** nine European divisions in 2023/24, 2024/25, 2025/26 and 2026/27 so far. They come from our second model, which passed its [forecast test](EXPERIMENTS.md#sealed-test-result-29-december-2026), its [simulations](EXPERIMENTS.md#known-answer-simulations-counted-result-29-december-2026) and the [checks on each league's place](EXPERIMENTS.md#the-three-real-seasons-result-of-29-december-2026). The [2023/24 archive](EXPERIMENTS.md#historical-placement-202324-result-of-30-december-2026) passed its own checks. The first model [failed one check](EXPERIMENTS.md#result-the-release-check-failed-26-december-2026).
 - **Match forecasts:** the [signed record](https://github.com/AaravJuneja/whole-table/tree/forecasts) covers a test of 22 divisions and starts with 15 matches from two of them. The site shows forecasts only for the nine divisions we rank, when there are any.
 - **2026/27 after matches:** [new scores](DATA.md#sources-of-the-provisional-table-for-202627-so-far) go into the table soon after they're played, and the league checks rerun overnight.
 - **Club pages:** the 178 clubs of 2026/27, and any two in the same division compared. Their ranges [passed a check](EXPERIMENTS.md#second-club-check-result-29-december-2026) on invented seasons.
@@ -13,7 +13,7 @@
 
 We publish after each step.
 
-1. **Older seasons,** working back from 2023/24 as far as the checked data goes. We aim to reach 2004/05 first.
+1. **Older seasons,** working back from 2022/23 as far as the checked data goes. We aim to reach 2004/05 first.
 2. **More leagues,** in Europe first. A worldwide ranking is a separate question, because so few matches link the continents.
 3. **A last design pass and a write-up.**
 
