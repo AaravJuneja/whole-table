@@ -13,7 +13,8 @@ This is the full record of our plans, tests and results, roughly in date order. 
 | [Review of the settings search](#review-of-the-settings-search-30-december-2026) | One search failed with the first revision. The final revision kept the decisions and coverage of the second set |
 | [Newer model: checks on each league's place](#the-three-real-seasons-result-of-29-december-2026) | Passed in 2024/25, 2025/26 and 2026/27 so far |
 | [Historical placement: 2023/24](#historical-placement-202324-result-of-30-december-2026) | Schedule, invented seasons and real placement checks passed |
-| [Historical placement: 2022/23](#historical-placement-202223-rule-of-30-december-2026) | Schedule passed; invented and real checks pending |
+| [Historical placement: 2022/23](#historical-placement-202223-result-of-30-december-2026) | Schedule, invented seasons and real placement checks passed |
+| [Historical placement: 2021/22](#historical-placement-202122-result-of-31-december-2026) | Schedule, invented seasons and real placement checks passed on the corrected input |
 | [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
 | [Clubs inside their own division: ranges and claims](#second-club-check-result-29-december-2026) | Passed on invented seasons |
 | [Shortcut for updating 2026/27 after matches](#quick-update-result-29-december-2026) | Failed, so we refit in full instead |
@@ -3195,6 +3196,31 @@ We linked six clubs whose names differed between the ranked divisions and other 
 **Outside playoff and venue correction.** Independent review of the next window found that some supporting leagues supplied terminal playoff scores and some nominal home labels did not correspond to a home venue. We stopped the [second registered attempt](https://github.com/AaravJuneja/whole-table/blob/b2c7f14c416a05e004e8dd026214ae7c3851c2d2/EXPERIMENTS.md#historical-placement-202122-rule-of-31-december-2026) after it saved twelve invented seasons. We kept those files without judging them or fitting the real season. The [source audit](DATA.md#historical-placement-inputs-for-202122) sets twelve outside playoff margins to their regulation value, treats San Marino's 784 league games on shared grounds as neutral, and treats the 2018/19 Maltese title decider as neutral. The replacement changes 794 distinct fixtures. The schedule audit is identical, as are all ranked scores, rosters and shots. The replacement uses a fresh seed. No simulation from either earlier attempt counts toward the new judgment.
 
 **Registration.** Seed `2026123104`, runner `a76c2f73d2661c9e50cadaf0e6b5f606a6ad513d`, input SHA-256 `27b495b2cf448201ce75ebf3f02633f091d5167ba1faa4b9660377bb4a71cc6c`, plan `84c474d240f1dc1b6ef0d57205d4a18f2a6ed5c55c3343c28b3328ae47cb0d4f`. The plan also binds the solver and compiler, with one BLAS thread per process. At the registered revision, use `python -m research.historical_placement audit <folder> --year 2021`. For `plan`, `try`, `judge` and `run`, pass `--year 2021 --seed 2026123104`; `try` also takes a world number from 0 to 59. The runner requires publication of this plan before simulating.
+
+### Historical placement: 2021/22, result of 31 December 2026
+
+**Schedule: passed.** All nine divisions stayed connected after each most-linked-club cut, with at least 43 direct matches remaining for the division whose clubs were removed. There were 31 English and 13 Spanish cross-tier cup matches in 2021/22.
+
+**Invented seasons: passed.** All 60 fits completed on the corrected input. The 90% share ranges contained the true share in 500 of 540 cases (92.6%). The lower bound was 90.62%, above the 85% minimum. There were eight wrong firm calls in 596 comparisons between divisions within 50 Elo (1.34%), with an upper bound of 2.17% against the 5% limit. The least-covered pair's gap range contained the true gap in 52 of 60 simulations (86.7%).
+
+**Real checks: all 81 passed.** The one fit used 3,450 target league matches, 815 UEFA matches including qualifiers, and 44 cross-tier cup matches. The 3,450 dates, club pairs and capped margins matched the independently checked scores. The 180 final-table rows reconcile, including both table-only results and all points deductions. The Data page dates the fit in UTC: it finished at 22:58 UTC on 30 December, which was 04:28 in India on 31 December.
+
+| Check | Limit | Result |
+| --- | ---: | ---: |
+| Largest shift after changing the starting strength | 25 Elo | 8.85 Elo |
+| Direct matches left after removing the most-linked club or tied clubs | At least 1 | 43 |
+| Largest relative shift from removing evidence, among shifts above 15 Elo | 3.25 times expected | 2.63 times expected |
+| Cup calibration for the Championship and Segunda | 2.24 standard deviations | 0.55 and 0.88 |
+| Exact sampler average acceptance, lower of the two effects | At least 80% | 94.65% |
+| Settings at which exact sampler acceptance falls below 30% | At most 1% | None |
+| Largest difference from the exact samples: expected points share | 0.75 points | 0.14 points |
+| Largest difference: ends of the 90% share range | 1.5 points | 0.46 points |
+| Largest difference: ends of the rank range | 1 place | 1 place |
+| Different firm verdicts, where the exact samples are more than two points from the line | None | None |
+
+The largest shift after removing evidence was 30.20 Elo for the Eredivisie when we removed the Conference League. The cup checks use 163 English and 68 Spanish cross-tier matches over five seasons. The largest difference in a gap-range end was 0.76 points. One pair crosses the 95.5% line between the registered comparison and the exact samples: the Bundesliga is ahead of Segunda in 95.54% of runs in the registered comparison, versus 95.08% in the exact samples. The published verdict follows the registered comparison.
+
+**What we can say about 2021/22.** Thirteen of 36 pairs clear the firm threshold. The Premier League has the highest estimate at 64.1% (90% range: 56.5% to 71.3%), followed by La Liga at 60.2% (51.9% to 68.0%). The Premier League is ahead of La Liga in 69.5% of runs under the less favourable UEFA assumption, so their comparison is unsettled. These results do not measure changes in league strength between seasons. The effects of the [outside-context corrections](DATA.md#corrections-to-outside-league-context) on earlier, frozen rankings are unknown.
 
 ### Historical placement: 2020/21, rule of 31 December 2026
 

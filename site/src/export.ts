@@ -86,9 +86,10 @@ const placing = {whole: absolute, rank: object({best: positive, worst: positive,
 const historicalArchives: Partial<Record<string, string>> = {
   '2023/24': 'ae122597b3cf36531d52b25b998ee393312c61bbe32cc55461c13e4b6b2fa7ee',
   '2022/23': 'e87afb59b2c02b678f894e78df00eb5113bdc77bbd1b67fa75e18af14e3d1098',
+  '2021/22': '79a6fb6fbd793a621a8f8b1549c72c17ea5894d4cbb9f05ad5310a4935989537',
 };
 const ranked = object({
-  version: z.literal(1), kind: z.literal('experimental'), season: z.enum(['2022/23', '2023/24', '2024/25', '2025/26', '2026/27']),
+  version: z.literal(1), kind: z.literal('experimental'), season: z.enum(['2021/22', '2022/23', '2023/24', '2024/25', '2025/26', '2026/27']),
   inputsFrom: date, cutoff: date, computedOn: date,
   // The season's own matches. League scores are unconfirmed until Football-Data.co.uk has them.
   counted: object({leagues: positive, uefa: count, cups: count, unconfirmed: positive.optional()}).optional(),
