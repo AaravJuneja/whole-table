@@ -70,6 +70,12 @@ The [CC BY-SA 4.0 terms](https://creativecommons.org/licenses/by-sa/4.0/legalcod
 
 We last updated the other leagues on 28 December 2026. The daily updates only add matches of our nine divisions, UEFA matches and cup matches. The match list stays private, because it mixes sources with different terms.
 
+### Historical placement inputs for 2023/24
+
+The [2023/24 placement attempt](EXPERIMENTS.md#historical-placement-202324-rule-of-30-december-2026) uses the checked five-season window from 2019/20. Football-Data.co.uk supplies the league shots and some league results, checked in the nine divisions against published grids and tables. Additional league results come from [schochastics/football-data](https://github.com/schochastics/football-data) (ODC Attribution 1.0). The extended cup input uses the [OpenFootball archive](https://openfootball.github.io/england/) and [RSSSF's season references](https://www.rsssf.org/tabless/span2020.html) as checks on the fixtures and regulation scores.
+
+UEFA's [2019/20 Champions League](https://www.uefa.com/uefachampionsleague/news/0257-0e99e420ecfb-e0d56f21f69f-1000--champions-league-fixtures-and-results/) and [Europa League](https://www.uefa.com/uefaeuropaleague/news/0257-0e99e2690c55-85db1f68fa61-1000--all-the-europa-league-results/) results distinguish the postponed August finals and knockout rounds from the qualifying rounds of the next season. We use these pages and match reports for their competition dates, grounds and extra time. UEFA and [RSSSF](https://rsssf.org/ec/ec202324.html) are the references for the added 2023/24 qualifiers. We credit UEFA and the RFEF for authorized noncommercial use. Publish credited counts, findings and individual corrections under the [publication rule](#what-the-project-publishes).
+
 ### Sources of the provisional 2025/26 table
 
 **28 December 2026.** The [2025/26 table](EXPERIMENTS.md#provisional-ranking-for-202526-plan-of-28-december-2026) adds 3,948 matches to the 19,381 behind 2024/25:
