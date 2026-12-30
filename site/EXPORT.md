@@ -113,7 +113,7 @@ In a pair, `gap` is the difference between the two averages with its widest rang
 
 The findings build stops if the divisions differ from the findings, or if a table or the match evidence doesn't add up. It stops if a division's `expected` matches aren't home and away against every other club. It also stops if a pair is withheld, if the stronger league of a pair has a rank range wholly below the other's, if a pair's gap contradicts its two estimates or its shares, or if a division's `unresolved` flag contradicts its checks. It doesn't recalculate the checks. It puts the latest full season at the usual addresses and the others under their own, such as `/2024-25/`. A season with matches still to come is labelled “so far” and can't take the usual addresses.
 
-Under its [separate registered rule](../EXPERIMENTS.md#historical-placement-202324-rule-of-30-december-2026), 2023/24 needs all nine divisions complete with passing checks. Its export comes from the single saved historical fit and the independently checked domestic tables.
+Under its [separate registered rule](../EXPERIMENTS.md#historical-placement-202324-rule-of-30-december-2026), 2023/24 needs all nine divisions complete with passing checks. The site verifies the SHA-256 of the reviewed export's JSON content before it builds that archive. The export comes from the single saved historical fit and the independently checked domestic tables; public builds don't have the private match data needed to repeat the schedule checks.
 
 ## Current clubs
 
