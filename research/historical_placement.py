@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Additional term: see NOTICE
+
+"""Register and place 2023/24 in a directory separate from the judged runs.
+
+python -m research.historical_placement <audit|plan|try|judge|run> <folder> [world]
+See EXPERIMENTS.md for the decision rule.
+"""
+
+import argparse
+from collections import Counter, defaultdict
+from datetime import date
+from hashlib import sha256
+import json
+from pathlib import Path
+
+import numpy as np
+
+from model.inputs import CONTINENTAL, CROSS_TIER, Fixture, VENUES
+from . import placing
+from .fresh import published, write
+from .worlds import commit, versions, token
+
+
+YEAR = 2023
+SEED = 2026123010
+
+
+def load(body):
+    given = json.loads(body)
+    rows = [(Fixture(season, date.fromisoformat(day), *fields), margin, shot)
+            for season, day, *fields, margin, shot in given['matches']]
+    if {f.season for f, *_ in rows} != set(range(YEAR - placing.YEARS + 1, YEAR + 1)):
+        raise ValueError('Expected the five historical seasons ending in 2023/24')
+    fixtures = [f for f, *_ in rows]
+    if len({f.key for f in fixtures}) != len(fixtures):
+        raise ValueError('Duplicate fixture')
+    domestic_counts = Counter()
+    for f, margin, shot in rows:
+        end = date(2020, 9, 1) if f.season == 2019 else date(f.season + 1, 7, 1)
+        start = date(f.season, 6, 10) if f.competition in CONTINENTAL else date(f.season, 7, 1)
+        phases = ('main', 'qualifying') if f.competition in CONTINENTAL else ('main',)
+        if not start <= f.day < end or f.phase not in phases or f.venue not in VENUES:
+            raise ValueError(f'Unexpected fixture date, phase or venue: {f.key}')
+        if f.home == f.away or type(margin) is not int or not -3 <= margin <= 3 or (shot is not None and not np.isfinite(shot)):
+            raise ValueError(f'Invalid played score or shot ratio: {f.key}')
+        if f.competition not in CONTINENTAL | CROSS_TIER and not f.competition == f.home_division == f.away_division:
+            raise ValueError(f'League match outside season membership: {f.key}')
+        if f.competition in placing.OURS:
+            domestic_counts[f.season, f.competition] += 1
+    placing.members(rows)
+    if not all(domestic_counts[y, d] for y in range(2019, YEAR + 1) for d in placing.OURS):
+        raise ValueError('Every division must have league matches in every season')
+    return (rows, defaultdict(lambda: 1, given['tiers']), np.array(given['settings']), np.array(given['cover']),
+            {tuple(key.split('|')): value for key, value in given['centers'].items()})
+
+
+def audit(rows):
+    """Count eligibility and test the schedule without using the scores or shot values."""
+    fixtures = [placing.own(f, placing.OURS) for f, *_ in rows]
+    ledger, _ = placing.cut_ledger(fixtures, placing.OURS)
+    cuts = {key: dict(connected=len(cut['components']) == 1,
+                      direct=cut['direct_after_cut'][key.removeprefix('cut:club:').upper()]['matches'])
+            for key, cut in ledger['cuts'].items() if key.startswith('cut:club:')}
+    cups = Counter((f.season, low) for f in fixtures for low, high in placing.PAIRS.items()
+                   if f.competition in CROSS_TIER and {f.home_division, f.away_division} == {low, high})
+    by_season = {year: {low: cups[year, low] for low in placing.PAIRS} for year in range(2019, YEAR + 1)}
+    joined = len(ledger['components']) == 1
+    return dict(connected=joined, club_cuts=cuts, cross_tier_cups=by_season,
+                passed=joined and len(cuts) == len(placing.OURS)
+                and all(c['connected'] and c['direct'] > 0 for c in cuts.values())
+                and all(by_season[YEAR].values()))
+
+
+def read_result(path, made):
+    found = json.loads(path.read_bytes())
+    if found.pop('made') != made:
+        raise ValueError(f'Result belongs to another plan: {path.name}')
+    return found
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('step', choices=('audit', 'plan', 'try', 'judge', 'run'))
+    parser.add_argument('folder', type=Path)
+    parser.add_argument('world', type=int, nargs='?')
+    args = parser.parse_args()
+    if args.step == 'try':
+        if args.world not in range(placing.TRIES):
+            parser.error(f'Choose a world from 0 to {placing.TRIES - 1}')
+    elif args.world is not None:
+        parser.error('Only try accepts a world number')
+    body = (args.folder / 'matches.json').read_bytes()
+    rows, tiers, settings, cover, centers = load(body)
+    check = audit(rows)
+    if args.step == 'audit':
+        print(json.dumps(check, indent=2))
+        return
+    if not check['passed']:
+        raise ValueError('The schedule did not clear the direct link and cup checks')
+    made = dict(commit=commit(), input=sha256(body).hexdigest(), year=YEAR, seed=SEED, worlds=placing.TRIES, versions=versions())
+    key = token(made)
+    folder = args.folder / key
+    if args.step == 'plan':
+        folder.mkdir(exist_ok=True)
+        plan = folder / 'plan.json'
+        if not plan.exists():
+            write(plan, made)
+        print(json.dumps(made), key)
+        return
+    if json.loads((folder / 'plan.json').read_bytes()) != made:
+        raise ValueError('The saved plan changed')
+    published(key)
+    if args.step == 'try':
+        placing.save(folder / f'world-{args.world}.json', made,
+                     lambda: placing.attempt(rows, tiers, settings, cover, centers, SEED, YEAR, args.world))
+    elif args.step == 'judge':
+        worlds = [read_result(folder / f'world-{n}.json', made) for n in range(placing.TRIES)]
+        found = placing.save(folder / 'invented.json', made, lambda: placing.tried(worlds))
+        print(json.dumps(found, indent=2))
+    elif args.step == 'run':
+        if not read_result(folder / 'invented.json', made)['passed']:
+            raise ValueError('The invented seasons did not pass')
+        found = placing.save(folder / 'real.json', made, lambda: placing.run(rows, tiers, cover, SEED, YEAR))
+        print(json.dumps({k: v for k, v in found.items() if k in ('limits', 'checks_passed', 'error')}, indent=2))
+
+
+if __name__ == '__main__':
+    main()
