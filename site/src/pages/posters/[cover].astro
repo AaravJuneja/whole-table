@@ -1,4 +1,5 @@
 ---
+import AwayDaysExpansions from '../../AwayDaysExpansions.astro';
 import Layout from '../../Layout.astro';
 import { posters, covers, openings, type Cover } from '../../posters';
 export function getStaticPaths() {
@@ -17,4 +18,5 @@ const opening = openings.find(([id]) => id === cover);
     {opening && <a href={opening[1]}>Scroll on {opening[2]}</a>}
     <a href={`/posters/${next}/`} rel="next">Next poster</a>
   </nav>
+  {cover === 'knit' && <AwayDaysExpansions />}
 </Layout>

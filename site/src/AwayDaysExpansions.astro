@@ -1,0 +1,31 @@
+---
+import artwork from './art/knit.html?raw';
+
+const scarves = [
+  {id: 'pro-league', image: 'knit7', league: 'Pro League', country: 'Belgium',
+    caption: 'The stepped entrance recalls Union Saint-Gilloise’s Art Deco stand. The ripples mark the Scheldt crossing from Beveren to Antwerp.'},
+  {id: 'super-lig', image: 'knit8', league: 'Süper Lig', country: 'Türkiye',
+    caption: 'Göztepe’s roof walk and the ground in Trabzon inspired the two rooflines. Three bars mark the clubs promoted for 2026/27.'},
+];
+const scene = artwork.replace(/^<input[^>]+>/, '')
+  .replace(' fetchpriority="high"', '')
+  .replaceAll('<img ', '<img loading="lazy" decoding="async" ');
+---
+<section class="block" aria-labelledby="expansion-scarves">
+  <h2 id="expansion-scarves">Expansion scarves</h2>
+  <div class="expansion-posters">
+    {scarves.map(({id, image, league, country, caption}) => <figure>
+      <h3>{league}</h3>
+      <p class="scarf-concept">{country} · Expansion concept</p>
+      <div class="poster" data-scarf={id}>
+        <input id={`play-${id}`} type="checkbox" aria-label={`Pull the scarves: ${league}`} />
+        <Fragment set:html={scene.replaceAll('/art/knit0.', `/art/${image}.`)} />
+      </div>
+      <figcaption>
+        <label for={`play-${id}`}><span aria-hidden="true">▶</span> Play poster</label>
+        <a href={`/art/${image}.webp`} aria-label={`View the ${league} scarf at full size`}>View scarf at full size</a>
+      </figcaption>
+      <p>{caption}</p>
+    </figure>)}
+  </div>
+</section>
