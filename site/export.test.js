@@ -303,7 +303,7 @@ test('a cancelled match changes the final table total but does not leave a seaso
   expect(() => loadSeason(data, historicalFindings())).toThrow('inconsistent match evidence');
 });
 
-for (const year of [2020, 2021, 2022, 2023]) {
+for (const year of [2019, 2020, 2021, 2022, 2023]) {
   const name = `${year}/${String(year + 1).slice(-2)}`, base = `/${name.replace('/', '-')}`;
   test(`the validated ${name} archive has all nine divisions and 36 comparisons`, () => {
     const season = loadSeason(historicalArchive(year), historicalFindings(), base);
