@@ -9,7 +9,9 @@ See EXPERIMENTS.md for the decision rule.
 
 import argparse
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from datetime import date
+import fcntl
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -17,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from model.inputs import CONTINENTAL, CROSS_TIER, Fixture, VENUES
+from model.strength import NEUTRAL
 from . import placing
 from .fresh import published, write
 from .worlds import commit, versions, token
@@ -26,10 +29,34 @@ YEAR = 2023
 SEED = 2026123010
 
 
+@dataclass(frozen=True, slots=True)
+class HistoricalFixture(Fixture):
+    """Fixture-level attendance and any change in who played at home."""
+
+    closed_minutes: int
+    home_sign: int = 1
+
+    def __post_init__(self):
+        if type(self.closed_minutes) is not int or self.closed_minutes not in (0, 45, 90):
+            raise ValueError(f'Invalid closed-door minutes: {self.key}')
+        if type(self.home_sign) is not int or self.home_sign not in (-1, 1):
+            raise ValueError(f'Invalid home designation: {self.key}')
+        if self.home_sign == -1 and (self.competition in CONTINENTAL | CROSS_TIER
+                                     or self.venue in NEUTRAL or self.home.split(':')[0] != self.away.split(':')[0]):
+            raise ValueError(f'Only a domestic league game can use the visiting club’s home ground: {self.key}')
+
+    @property
+    def home_effect(self):
+        closed = self.closed_minutes // 90 if self.closed_minutes != 45 else 0.5
+        return self.home_sign, self.home_sign * closed
+
+
 def load(body, year=YEAR):
     given = json.loads(body)
-    rows = [(Fixture(season, date.fromisoformat(day), *fields), margin, shot)
-            for season, day, *fields, margin, shot in given['matches']]
+    rows = []
+    for season, day, *fields, margin, shot in given['matches']:
+        fixture_type = Fixture if len(fields) == 8 else HistoricalFixture
+        rows.append((fixture_type(season, date.fromisoformat(day), *fields), margin, shot))
     window = range(year - placing.YEARS + 1, year + 1)
     if {f.season for f, *_ in rows} != set(window):
         raise ValueError(f'Expected five seasons ending in {year}/{(year + 1) % 100:02d}')
@@ -45,6 +72,8 @@ def load(body, year=YEAR):
             raise ValueError(f'Unexpected fixture date, phase or venue: {f.key}')
         if f.home == f.away or type(margin) is not int or not -3 <= margin <= 3 or (shot is not None and not np.isfinite(shot)):
             raise ValueError(f'Invalid played score or shot ratio: {f.key}')
+        if shot is not None and isinstance(f, HistoricalFixture) and f.home_sign == -1:
+            raise ValueError(f'The shot model does not support a reversed home designation: {f.key}')
         if f.competition not in CONTINENTAL | CROSS_TIER and not f.competition == f.home_division == f.away_division:
             raise ValueError(f'League match outside season membership: {f.key}')
         if f.competition in placing.OURS:
@@ -68,10 +97,17 @@ def audit(rows, year=YEAR):
     by_season = {y: {low: cups[y, low] for low in placing.PAIRS}
                  for y in range(year - placing.YEARS + 1, year + 1)}
     joined = len(ledger['components']) == 1
-    return dict(connected=joined, club_cuts=cuts, cross_tier_cups=by_season,
-                passed=joined and len(cuts) == len(placing.OURS)
-                and all(c['connected'] and c['direct'] > 0 for c in cuts.values())
+    check = dict(connected=joined, club_cuts=cuts, cross_tier_cups=by_season,
+                 passed=joined and len(cuts) == len(placing.OURS)
+                 and all(c['connected'] and c['direct'] > 0 for c in cuts.values())
                  and all(by_season[year].values()))
+    if year == 2019:
+        annotated = [f for f, *_ in rows if isinstance(f, HistoricalFixture)]
+        counts = Counter(f.closed_minutes for f in annotated if f.season == year)
+        check['context'] = dict(annotated=len(annotated), closed=counts[90], partly_closed=counts[45],
+                                reversed_hosts=sum(f.home_sign == -1 for f in annotated))
+        check['passed'] = check['passed'] and counts[90] > 0 and counts[45] == 1
+    return check
 
 
 def read_result(path, made):
@@ -101,6 +137,7 @@ def main():
     parser.add_argument('world', type=int, nargs='?')
     parser.add_argument('--year', type=int, default=YEAR)
     parser.add_argument('--seed', type=int)
+    parser.add_argument('--plan', help='The published plan digest expected by the launcher')
     args = parser.parse_args()
     if args.year != YEAR and args.seed is None and args.step != 'audit':
         parser.error('A separate historical season requires an explicit seed')
@@ -110,6 +147,8 @@ def main():
             parser.error(f'Choose a world from 0 to {placing.TRIES - 1}')
     elif args.world is not None:
         parser.error('Only try accepts a world number')
+    if args.year == 2019 and args.step in ('try', 'judge', 'run') and args.plan is None:
+        parser.error('2019/20 execution requires its published plan digest')
     body = (args.folder / 'matches.json').read_bytes()
     rows, tiers, settings, cover, centers = load(body, args.year)
     check = audit(rows, args.year)
@@ -117,31 +156,44 @@ def main():
         print(json.dumps(check, indent=2))
         return
     if not check['passed']:
-        raise ValueError('The schedule did not clear the direct link and cup checks')
+        raise ValueError('The schedule did not clear the registered input checks')
     made = dict(commit=commit(), input=sha256(body).hexdigest(), year=args.year, seed=seed, worlds=placing.TRIES, versions=versions())
     key = token(made)
+    if args.plan is not None and args.plan != key:
+        raise ValueError('The supplied plan digest does not match this runner and input')
     folder = args.folder / key
     if args.step == 'plan':
         folder.mkdir(exist_ok=True)
         plan = folder / 'plan.json'
         if not plan.exists():
             write(plan, made)
+        elif json.loads(plan.read_bytes()) != made:
+            raise ValueError('The saved plan changed')
         print(json.dumps(made), key)
         return
     if json.loads((folder / 'plan.json').read_bytes()) != made:
         raise ValueError('The saved plan changed')
     published(key)
-    if args.step == 'try':
-        save(folder / f'world-{args.world}.json', made | {'world': args.world},
-             lambda: placing.attempt(rows, tiers, settings, cover, centers, seed, args.year, args.world))
-    elif args.step == 'judge':
-        worlds = [read_result(folder / f'world-{n}.json', made | {'world': n}) for n in range(placing.TRIES)]
-        found = save(folder / 'invented.json', made, lambda: placing.tried(worlds))
-        print(json.dumps(found, indent=2))
+    judgment = folder / 'invented.json'
+    real = folder / 'real.json'
+    if args.step in ('try', 'judge'):
+        with (folder / 'worlds.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_SH if args.step == 'try' else fcntl.LOCK_EX)
+            if judgment.exists():
+                raise ValueError('The invented seasons have already been judged; recover any missing world files')
+            if real.exists():
+                raise ValueError('The real result already exists; recover the missing invented judgment')
+            if args.step == 'try':
+                save(folder / f'world-{args.world}.json', made | {'world': args.world},
+                     lambda: placing.attempt(rows, tiers, settings, cover, centers, seed, args.year, args.world))
+            else:
+                worlds = [read_result(folder / f'world-{n}.json', made | {'world': n}) for n in range(placing.TRIES)]
+                found = save(judgment, made, lambda: placing.tried(worlds, count_failed_divisions=args.year == 2019))
+                print(json.dumps(found, indent=2))
     elif args.step == 'run':
-        if not read_result(folder / 'invented.json', made)['passed']:
+        if not read_result(judgment, made)['passed']:
             raise ValueError('The invented seasons did not pass')
-        found = save(folder / 'real.json', made, lambda: placing.run(rows, tiers, cover, seed, args.year))
+        found = save(real, made, lambda: placing.run(rows, tiers, cover, seed, args.year, separate_sampler=args.year == 2019))
         print(json.dumps({k: v for k, v in found.items() if k in ('limits', 'checks_passed', 'error')}, indent=2))
 
 

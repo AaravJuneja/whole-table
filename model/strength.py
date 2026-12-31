@@ -104,9 +104,10 @@ class Network:
                     if ('europe', club) in self.index:
                         effects['europe', club] = sign
             if match.venue not in NEUTRAL:
-                effects['home', 'UEFA' if international else country] = 1
-                if match.season == 2020:
-                    effects['closed_doors',] = 1
+                home, closed = match.home_effect
+                effects['home', 'UEFA' if international else country] = home
+                if closed:
+                    effects['closed_doors',] = closed
             rows.extend([row] * len(effects))
             columns.extend(self.index[key] for key in effects)
             coefficients.extend(effects.values())

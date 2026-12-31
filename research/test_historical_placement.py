@@ -6,8 +6,11 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 from model.inputs import Fixture
+from model.strength import Network
+from . import historical_placement
 from .historical_placement import audit, load, placing, read_result, save
 
 
@@ -16,6 +19,31 @@ def fixture(year, home, away, number, competition, *, phase='main'):
 
 
 class HistoricalSchedule(TestCase):
+    def test_attendance_and_actual_home_side_survive_narrowing(self):
+        matches = [[year, f'{year}-08-01', division, '', f'{division}:0', f'{division}:1', division, division, 'nominal', 'main', 0, None]
+                   for year in range(2015, 2020) for division in placing.OURS]
+        for day, venue, closed_minutes, home_sign in (
+            ('2020-06-01', 'nominal', 90, 1), ('2020-06-02', 'nominal', 45, 1),
+            ('2020-06-03', 'neutral', 90, 1), ('2020-06-04', 'alternate host', 90, -1),
+            ('2020-06-05', 'nominal', 0, 1),
+        ):
+            shot = None if home_sign == -1 else 0.0
+            matches.append([2019, day, 'X', '', 'X:0', 'X:1', 'X', 'X', venue, 'main', closed_minutes, home_sign, 0, shot])
+        data = dict(matches=matches, tiers={}, settings=[], cover=[], centers={})
+        rows, *_ = load(json.dumps(data), year=2019)
+        fixtures = tuple(placing.own(f, placing.OURS) for f, _, _ in rows[-5:])
+        self.assertEqual([f.home_division for f in fixtures], [''] * 5)
+        network = Network(fixtures, {(2019, 'X:0'): 'X', (2019, 'X:1'): 'X'}, 2019)
+        self.assertEqual(network.design[:, network.index['home', 'X']].toarray().ravel().tolist(), [1, 1, 0, -1, 1])
+        self.assertEqual(network.design[:, network.index['closed_doors',]].toarray().ravel().tolist(), [1, 0.5, 0, -1, 0])
+        matches[-2][-1] = 0.0
+        with self.assertRaisesRegex(ValueError, 'shot model does not support a reversed home designation'):
+            load(json.dumps(data), year=2019)
+        matches[-2][-1] = None
+        matches[-1][-4] = 30
+        with self.assertRaisesRegex(ValueError, 'Invalid closed-door minutes'):
+            load(json.dumps(data), year=2019)
+
     def test_two_clubs_keep_each_link_connected(self):
         top = [d for d in placing.OURS if d not in placing.PAIRS]
         fixtures = [fixture(2023, home, away, club, 'Champions League')
@@ -75,3 +103,36 @@ class HistoricalSchedule(TestCase):
             self.assertEqual(read_result(path, made), {'error': 'Non-finite placement result', 'checks_passed': False})
             with self.assertRaisesRegex(ValueError, 'has already run'):
                 save(path, made, lambda: {'result': [0.]})
+
+    def test_lost_world_cannot_be_recreated_after_judgment(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'matches.json').write_text('{}')
+            with (patch.object(historical_placement, 'load', return_value=(None,) * 5),
+                  patch.object(historical_placement, 'audit', return_value={'passed': True}),
+                  patch.object(historical_placement, 'commit', return_value='runner'),
+                  patch.object(historical_placement, 'versions', return_value={}),
+                  patch.object(historical_placement, 'published'),
+                  patch.object(historical_placement, 'token', return_value='test-plan'),
+                  patch.object(placing, 'attempt', return_value={'world_result': True}) as attempt,
+                  patch('builtins.print'), patch('sys.argv', ['placement', 'plan', folder])):
+                historical_placement.main()
+                result_dir = root / 'test-plan'
+                with patch('sys.argv', ['placement', 'try', folder, '4']):
+                    historical_placement.main()
+                    world = result_dir / 'world-4.json'
+                    world.unlink()
+                    judgment = result_dir / 'invented.json'
+                    judgment.write_text('{}')
+                    with self.assertRaisesRegex(ValueError, 'already been judged'):
+                        historical_placement.main()
+                    judgment.unlink()
+                    (result_dir / 'real.json').write_text('{}')
+                    with self.assertRaisesRegex(ValueError, 'recover the missing invented judgment'):
+                        historical_placement.main()
+                with patch('sys.argv', ['placement', 'judge', folder]):
+                    with self.assertRaisesRegex(ValueError, 'recover the missing invented judgment'):
+                        historical_placement.main()
+                self.assertFalse(world.exists())
+                self.assertFalse(judgment.exists())
+                attempt.assert_called_once()

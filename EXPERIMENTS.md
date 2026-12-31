@@ -3306,3 +3306,42 @@ For verified COVID-era closures in 2019/20 starting on 27 February, add a shared
 | Unresolved admission ledger | `53547b96fa028e38ea5e2c2adebe67a5723867403bdd4d9cdc08011d9e8cb48c` |
 | Cancelled fixture ledger | `c23c681884eb28cadc328f9540107fc94d74ed90c131181a031ed1887245319f` |
 | Verified table base | `5689868254c6e3cf4b3256ccd58738c0c0b90be7ddfce2a2e75d518eb6971468` |
+
+### Historical placement: 2019/20, result of 1 January 2027
+
+The [registered plan](#historical-placement-201920-rule-of-1-january-2027) passed. The 2019/20 export has JSON content digest `cc15063b5996924a274fe14bd99154d172f20f4c5b4928c8aaf55bf4085470b5`.
+
+**Schedule: passed.** All nine divisions stayed connected after each most-linked-club cut, with at least 42 direct links left for the division cut. There were 29 English and 13 Spanish cross-tier cup matches in 2019/20.
+
+**Invented seasons: passed.** The 90% ranges held the answer in 497 of 540 cases (92.0%); the lower bound was 89.73%. There were 19 wrong firm calls in 635 comparisons between divisions within 50 Elo (2.99%); the upper bound was 4.49%. No fit failed. The least-covered pair's gap range held the answer in 50 of 60 worlds (83.3%).
+
+| Division | Share ranges that held the answer |
+| --- | ---: |
+| Premier League | 52/60 |
+| Championship | 54/60 |
+| Bundesliga | 55/60 |
+| Serie A | 57/60 |
+| Ligue 1 | 58/60 |
+| Eredivisie | 56/60 |
+| Primeira Liga | 56/60 |
+| La Liga | 55/60 |
+| Segunda | 54/60 |
+
+**Real checks: all 81 passed.** The single fit used 3,277 target league matches, 721 UEFA matches including qualifiers and 42 cross-tier cup matches. The independently checked tables cover 180 clubs. Ligue 1's 101 cancellations and the Eredivisie's 74 appear in the archive's evidence without counting as games still to come.
+
+| Check | Limit | Result |
+| --- | ---: | ---: |
+| Largest shift after changing the starting strength | 25 Elo | 8.36 Elo |
+| Direct matches left after removing the most-linked club or tied clubs | At least 1 | 42 |
+| Largest relative shift from removing evidence, among shifts above 15 Elo | 3.25 times expected | 2.30 times expected |
+| Exact sampler average acceptance under each UEFA assumption | At least 80% | 94.48% and 94.70% |
+| Settings with exact sampler acceptance below 30%, under either assumption | At most 1% | None |
+| Largest difference from the exact samples: expected points share | 0.75 points | 0.28 points |
+| Largest difference: ends of the 90% share range | 1.5 points | 0.25 points |
+| Largest difference: ends of the rank range | 1 place | 1 place |
+| Different firm verdicts where the exact samples are more than two points from the line | None | None |
+| Cup calibration for the Championship and Segunda | 2.24 standard deviations | 0.29 and 0.07 |
+
+The largest removal shift was 22.89 Elo for the Eredivisie when its most-linked club was removed. The cup checks use 164 English and 71 Spanish ties over five seasons. The exact samples agree with 34 of 36 verdicts. Ligue 1 ahead of the Eredivisie crosses from 95.58% to 95.48%, and La Liga ahead of Ligue 1 crosses from 95.36% to 95.80%. The archive follows the registered draws. The largest difference in a gap-range end was 0.52 points.
+
+**What we can say about 2019/20.** Thirteen of 36 pairs clear the firm threshold. La Liga leads with an estimated 63.6% expected points share (90% range: 55.6% to 70.8%). The Premier League follows at 61.8% (54.1% to 69.1%). La Liga is ahead in 59.0% of paired draws under the less favourable UEFA assumption, so the pair is unsettled. These comparisons cannot show changes in strength between seasons.

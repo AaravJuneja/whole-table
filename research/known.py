@@ -3,6 +3,7 @@
 `invent` draws a world season by season, because `clue` reads the results so far. `figures` is the comparison itself.
 """
 
+from dataclasses import replace
 from functools import partial
 
 import numpy as np
@@ -117,7 +118,7 @@ def verdict(*samples):
 def own(f, ours):
     """The fixture as the narrow network sees it: clubs outside our divisions have none."""
     keep = lambda d: d if d in ours else ''
-    return type(f)(f.season, f.day, f.competition, f.stage, f.home, f.away, keep(f.home_division), keep(f.away_division), f.venue, f.phase)
+    return replace(f, home_division=keep(f.home_division), away_division=keep(f.away_division))
 
 
 def settings(net, start=None, curvature=None, *, fast=False):

@@ -280,7 +280,30 @@ function historicalFindings() {
   return {...findings(), divisions, pairs};
 }
 
-for (const year of [2020, 2021, 2022, 2023]) {
+test('a cancelled match changes the final table total but does not leave a season in progress', () => {
+  const data = historicalArchive(2025);
+  const {evidence: {domestic}, finalTable: {rows}} = data.divisions[0];
+  domestic.used--;
+  domestic.cancelled = 1;
+  data.counted.leagues--;
+  expect(() => loadSeason(data, historicalFindings())).toThrow('final table totals disagree');
+
+  // Treat one 0-0 draw as a fixture that never took place.
+  for (const row of rows.filter(r => r.drawn > 0).slice(0, 2)) {
+    row.played--;
+    row.drawn--;
+    row.points--;
+  }
+  const season = loadSeason(data, historicalFindings());
+  expect(season.divisions[0].evidence.domestic.cancelled).toBe(1);
+  expect([season.partial, season.label]).toEqual([false, '2025/26']);
+
+  domestic.used--;
+  data.counted.leagues--;
+  expect(() => loadSeason(data, historicalFindings())).toThrow('inconsistent match evidence');
+});
+
+for (const year of [2019, 2020, 2021, 2022, 2023]) {
   const name = `${year}/${String(year + 1).slice(-2)}`, base = `/${name.replace('/', '-')}`;
   test(`the validated ${name} archive has all nine divisions and 36 comparisons`, () => {
     const season = loadSeason(historicalArchive(year), historicalFindings(), base);

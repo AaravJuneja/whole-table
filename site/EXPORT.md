@@ -101,7 +101,7 @@ The site uses these findings for the first model's record on the Checks page.
 
 ## Seasons
 
-`site/season-2020.json` through `site/season-2026.json` hold the rankings. The exporter in [`research/ranking.py`](../research/ranking.py) uses the saved result of each season, and their `kind` is `"experimental"`. Each has the top-level fields of the findings file, without `checks`, `accuracy` and `sources`. Each division has its `clubs`, `finalTable`, `evidence` and `checks`: `starting-strength`, `direct-links`, `link-removal` and, in the second tier, `calibration-cup`. It also has:
+`site/season-2019.json` through `site/season-2026.json` hold the rankings. The exporter in [`research/ranking.py`](../research/ranking.py) uses the saved result of each season, and their `kind` is `"experimental"`. Each has the top-level fields of the findings file, without `checks`, `accuracy` and `sources`. Each division has its `clubs`, `finalTable`, `evidence` and `checks`: `starting-strength`, `direct-links`, `link-removal` and, in the second tier, `calibration-cup`. It also has:
 
 - `whole`: the average share of points with the fitted UEFA effect, and the widest 90% range across both effects.
 - `rank`: the widest range of places across both effects.
@@ -113,7 +113,9 @@ In a pair, `gap` is the difference between the two averages with its widest rang
 
 The findings build stops if the divisions differ from the findings, or if a table or the match evidence doesn't add up. It stops if a division's `expected` matches aren't home and away against every other club. It also stops if a pair is withheld, if the stronger league of a pair has a rank range wholly below the other's, if a pair's gap contradicts its two estimates or its shares, or if a division's `unresolved` flag contradicts its checks. It doesn't recalculate the checks. It puts the latest full season at the usual addresses and the others under their own, such as `/2024-25/`. A season with matches still to come is labelled “so far” and can't take the usual addresses.
 
-Under their separate registered rules, [2020/21](../EXPERIMENTS.md#historical-placement-202021-rule-of-31-december-2026), [2021/22](../EXPERIMENTS.md#historical-placement-202122-rule-of-31-december-2026), [2022/23](../EXPERIMENTS.md#historical-placement-202223-rule-of-30-december-2026) and [2023/24](../EXPERIMENTS.md#historical-placement-202324-rule-of-30-december-2026) each need all nine divisions complete with passing checks. The site verifies the SHA-256 of each reviewed export's JSON content before it builds the archive. Each export comes from the single saved historical fit and the independently checked domestic tables; public builds don't have the private match data needed to repeat the schedule checks.
+The domestic ledger's `used`, table-only `notes`, optional `remaining` and optional `cancelled` add up to `expected`. Official table games sum to twice the scheduled matches less the remaining and cancelled fixtures. A season with cancelled matches is complete once nothing remains.
+
+Under their separate registered rules, [2019/20](../EXPERIMENTS.md#historical-placement-201920-rule-of-1-january-2027), [2020/21](../EXPERIMENTS.md#historical-placement-202021-rule-of-31-december-2026), [2021/22](../EXPERIMENTS.md#historical-placement-202122-rule-of-31-december-2026), [2022/23](../EXPERIMENTS.md#historical-placement-202223-rule-of-30-december-2026) and [2023/24](../EXPERIMENTS.md#historical-placement-202324-rule-of-30-december-2026) each need all nine divisions complete with passing checks. The site verifies the SHA-256 of each reviewed export's JSON content before it builds the archive. Each export comes from the single saved historical fit and the independently checked domestic tables; public builds don't have the private match data needed to repeat the schedule checks.
 
 ## Current clubs
 

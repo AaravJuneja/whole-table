@@ -156,6 +156,18 @@ class PlacingTests(unittest.TestCase):
             few['ledger']['cuts']['cut:club:B1']['direct_after_cut']['B1']['matches'] = 0
             self.assertEqual({(d, k) for d, row in placing.limits(few).items() for k, v in row.items() if not v}, {('B1', 'direct')})
 
+    def test_both_uefa_assumptions_must_pass_when_checked_separately(self):
+        accepted = np.vstack([np.full(400, .75), np.full(400, .90)])
+        with mock.patch.object(placing, 'OURS', OURS):
+            result = self.result(accepted=accepted)
+            self.assertTrue(all(row['sampler'] for row in placing.limits(result).values()))
+            self.assertTrue(all(not row['sampler'] for row in placing.limits(result, separate_sampler=True).values()))
+            accepted[:] = .9
+            accepted[0, :5] = .2
+            self.assertTrue(all(not row['sampler'] for row in placing.limits(result, separate_sampler=True).values()))
+            accepted[0, 4] = .9
+            self.assertTrue(all(row['sampler'] for row in placing.limits(result, separate_sampler=True).values()))
+
     def test_differences_ignore_claims_near_the_line(self):
         rng = np.random.default_rng(8)
         draws = rng.normal([.5, .52, .6], .02, (4000, 3))
@@ -223,8 +235,8 @@ class PlacingTests(unittest.TestCase):
 
     def test_one_failing_division_stops_the_season(self):
         row = dict(start=True)
-        self.assertFalse(self.fake_run(limits=lambda _: {'A1': row, 'A2': row, 'B1': dict(start=False)})[0]['checks_passed'])
-        self.assertTrue(self.fake_run(limits=lambda _: {'A1': row, 'A2': row, 'B1': row})[0]['checks_passed'])
+        self.assertFalse(self.fake_run(limits=lambda _, **options: {'A1': row, 'A2': row, 'B1': dict(start=False)})[0]['checks_passed'])
+        self.assertTrue(self.fake_run(limits=lambda _, **options: {'A1': row, 'A2': row, 'B1': row})[0]['checks_passed'])
 
     def test_luck_comes_from_whole_pairs_of_settings(self):
         rng = np.random.default_rng(5)
@@ -361,6 +373,10 @@ class PlacingTests(unittest.TestCase):
             self.assertLess(found['wrong_bound'], .05)
             self.assertFalse(found['passed'])
             self.assertAlmostEqual(found['coverage'], 59 / 60)
+            found = placing.tried(self.invented(lost=placing.TRIES), count_failed_divisions=True)
+            self.assertFalse(found['passed'])
+            self.assertEqual(found['coverage'], 0.)
+            self.assertEqual(found['divisions'], dict.fromkeys(OURS, 0.))
             self.assertEqual(placing.tried(self.invented(wrong=2))['wrong'], 2)
             far = self.invented(wrong=2)
             for f in far:
