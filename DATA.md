@@ -100,6 +100,8 @@ San Marino's league uses [shared grounds](https://rsssf.org/miscellaneous/sanm-s
 
 #### Corrections to outside league context
 
+The 2020/21, 2021/22, 2022/23 and 2023/24 placement inputs each assign 441 rows from 17 supporting divisions to 2020/21 because they use 1 July as the season boundary. The 2019/20 audit found that 437 were played as part of the delayed 2019/20 season. The other four were never played. The same inputs also contain nine unplayed rows already assigned to 2019/20. These rows are outside the nine ranked divisions but affect what matches and seasons the model sees. We have not measured what correcting them would do to the published rankings.
+
 The inputs for 2022/23, 2023/24 and the original placement of 2024/25 through 2026/27 so far also treated the Liechtenstein Cup as a league. Apart from that issue, at least 855, 941 and 1,115 fixtures in those three inputs, respectively, have an incorrect regulation margin or home designation. That includes later San Marino matches on shared grounds; outside playoffs after 2021/22 have not yet been checked for extra-time scores. These fixtures are outside the nine ranked divisions but still inform the fit. The finished-season results stay frozen, and the live 2026/27 fit still inherits the uncorrected context. The effect on the published rankings is unknown.
 
 ### Historical placement inputs for 2020/21

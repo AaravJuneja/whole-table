@@ -3272,6 +3272,8 @@ The club audit links Amiens, Bolton, Brescia, Charlton Athletic, Fortuna Düssel
 | Largest difference: ends of the rank range | 1 place | None |
 | Different firm verdicts, where the exact samples are more than two points from the line | None | None |
 
-The largest shift after removing evidence was 29.90 Elo for Ligue 1 when we removed its most-linked club. The cup checks use 164 English and 69 Spanish cross-tier matches over five seasons. The largest difference in a gap-range end was 0.93 points. The exact samples agreed with all 36 registered verdicts.
+The largest shift after removing evidence was 29.90 Elo for Ligue 1 when we removed its most-linked club. The cup checks use 164 English and 69 Spanish cross-tier matches over five seasons. The largest difference in a gap-range end was 0.93 points. The exact samples agreed with all 36 registered verdicts. The largest simulation standard error at a share-range endpoint was 0.22 percentage points for the registered samples and 0.25 for the exact samples.
+
+**Input limitation.** The fit includes 437 [supporting matches from the delayed 2019/20 season assigned to 2020/21](DATA.md#corrections-to-outside-league-context). It also includes 13 unplayed rows across the two season labels. All are outside the nine ranked divisions. Their effect on the ranking is unknown.
 
 **What we can say about 2020/21.** Fourteen of 36 pairs clear the firm threshold. The Premier League has the highest estimate at 65.7% (90% range: 58.1% to 72.8%), followed by La Liga at 61.8% (53.6% to 69.4%). The Premier League is ahead of La Liga in 68.8% of runs under the less favourable UEFA assumption, so their comparison is unsettled. These results do not measure changes in league strength between seasons.
