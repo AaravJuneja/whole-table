@@ -18,14 +18,16 @@ const scene = artwork.replace(/^<input[^>]+>/, '')
       <h3>{league}</h3>
       <p class="scarf-concept">{country} · Expansion concept</p>
       <div class="poster" data-scarf={id}>
-        <input id={`play-${id}`} type="checkbox" aria-label={`Pull the scarves: ${league}`} />
+        <input id={`play-${id}`} type="checkbox" aria-label={`Play poster: ${league}`} />
         <Fragment set:html={scene.replaceAll('/art/knit0.', `/art/${image}.`)} />
       </div>
       <figcaption>
-        <label for={`play-${id}`}><span aria-hidden="true">▶</span> Play poster</label>
-        <a href={`/art/${image}.webp`} aria-label={`View the ${league} scarf at full size`}>View scarf at full size</a>
+        <div class="scarf-actions">
+          <label for={`play-${id}`}><span aria-hidden="true">▶</span> Play poster</label>
+          <a href={`/art/${image}.webp`} aria-label={`View scarf at full size: ${league}`}>View scarf at full size</a>
+        </div>
+        <p>{caption}</p>
       </figcaption>
-      <p>{caption}</p>
     </figure>)}
   </div>
 </section>
