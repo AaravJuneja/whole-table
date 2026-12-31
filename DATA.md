@@ -150,6 +150,7 @@ The match list stays private for the same reason.
 
 For the 2023/24 comparison, we use [Bert Kassies's archive of the final UEFA country ranking](https://kassiesa.net/uefa/data/method5/crank2024.html) and cross-check the top five against [UEFA's association page](https://www.uefa.com/nationalassociations/).
 For [2021/22](https://kassiesa.net/uefa/data/method5/crank2022.html), the seven displayed figures from Kassies agree with UEFA's archived ranking.
+The seven figures for [2020/21](https://kassiesa.net/uefa/data/method5/crank2021.html) also agree with [UEFA's archived ranking](https://www.uefa.com/nationalassociations/uefarankings/country/?year=2021).
 
 We don't share the downloaded files.
 

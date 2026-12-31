@@ -15,6 +15,7 @@ This is the full record of our plans, tests and results, roughly in date order. 
 | [Historical placement: 2023/24](#historical-placement-202324-result-of-30-december-2026) | Schedule, invented seasons and real placement checks passed |
 | [Historical placement: 2022/23](#historical-placement-202223-result-of-30-december-2026) | Schedule, invented seasons and real placement checks passed |
 | [Historical placement: 2021/22](#historical-placement-202122-result-of-31-december-2026) | Schedule, invented seasons and real placement checks passed on the corrected input |
+| [Historical placement: 2020/21](#historical-placement-202021-result-of-31-december-2026) | Schedule, invented seasons and real placement checks passed |
 | [Newer model: forecasts before kickoff](#forecasts-before-kickoff-rule-of-28-december-2026) | Counting starts on 1 January 2027 |
 | [Clubs inside their own division: ranges and claims](#second-club-check-result-29-december-2026) | Passed on invented seasons |
 | [Shortcut for updating 2026/27 after matches](#quick-update-result-29-december-2026) | Failed, so we refit in full instead |
@@ -3237,3 +3238,40 @@ The club audit links Amiens, Bolton, Brescia, Charlton Athletic, Fortuna Düssel
 **Real fit.** After the schedule and invented seasons pass, fit 2020/21 once with the revised settings search, 64 settings and 19,968 draws per UEFA assumption. Apply all real checks in the placement rule, including the exact sampler comparison. In both real and invented fits, the model learns club spreads from matches before 10 June 2020. The 672 ranked league matches played on or after that date in 2019/20 still inform the main fit. Record the result either way and withhold the season if it fails. Other judged seasons and the sealed and weekly confirmation tests stay frozen.
 
 **Registration.** Seed `2026123103`, runner `a76c2f73d2661c9e50cadaf0e6b5f606a6ad513d`, input SHA-256 `217b9aca399be25266d7ee0292f0dbecd440a6bca0c2d29dbfe0533dc921d1fe`, plan `3ada398ae5f5870cb9f3bee3de17d0ec64d9235cf20e09a1dce015ed198760a7`. The plan binds the solver and compiler, with one BLAS thread per process. Use `python -m research.historical_placement audit <folder> --year 2020` at the pinned revision. For `plan`, `try`, `judge` and `run`, pass `--year 2020 --seed 2026123103`; `try` also takes a world number from 0 to 59. Publish the plan first and run it after the 2021/22 attempt is resolved. The earlier draft was never run.
+
+### Historical placement: 2020/21, result of 31 December 2026
+
+**Schedule: passed.** The nine divisions stayed connected after each most-linked-club cut. At least 34 direct matches remained for the division whose most-linked club or tied clubs were removed. The season had 31 English and 14 Spanish cross-tier cup matches.
+
+**Invented seasons: passed.** All 60 fits finished. The 90% share ranges contained the true share in 519 of 540 cases (96.1%). The lower bound was 94.38%, above the 85% minimum. There were eight wrong firm calls in 574 comparisons between divisions within 50 Elo (1.39%). The upper bound was 2.57%, below the 5% limit. The least-covered pair's gap range held the true gap in 55 of 60 worlds (91.7%).
+
+| Division | Share ranges that held the answer |
+| --- | ---: |
+| Premier League | 56/60 |
+| Championship | 58/60 |
+| Bundesliga | 56/60 |
+| Serie A | 58/60 |
+| Ligue 1 | 59/60 |
+| Eredivisie | 59/60 |
+| Primeira Liga | 56/60 |
+| La Liga | 59/60 |
+| Segunda | 58/60 |
+
+**Real checks: all 81 passed.** The one fit used 3,452 target league matches, 536 UEFA matches including qualifiers, and 45 cross-tier cup matches. All target league dates, club pairs and capped margins match the independently checked scores, and all 180 final-table rows reconcile. The fit finished at 00:39 UTC on 31 December. The [input notes](DATA.md#historical-placement-inputs-for-202021) explain the awards and deduction and the treatment of the interrupted previous season.
+
+| Check | Limit | Result |
+| --- | ---: | ---: |
+| Largest shift after changing the starting strength | 25 Elo | 10.02 Elo |
+| Direct matches left after removing the most-linked club or tied clubs | At least 1 | 34 |
+| Largest relative shift from removing evidence, among shifts above 15 Elo | 3.25 times expected | 2.48 times expected |
+| Cup calibration for the Championship and Segunda | 2.24 standard deviations | 0.06 and 0.03 |
+| Exact sampler average acceptance, lower of the two effects | At least 80% | 94.38% |
+| Settings at which exact sampler acceptance falls below 30% | At most 1% | None |
+| Largest difference from the exact samples: expected points share | 0.75 points | 0.09 points |
+| Largest difference: ends of the 90% share range | 1.5 points | 0.38 points |
+| Largest difference: ends of the rank range | 1 place | None |
+| Different firm verdicts, where the exact samples are more than two points from the line | None | None |
+
+The largest shift after removing evidence was 29.90 Elo for Ligue 1 when we removed its most-linked club. The cup checks use 164 English and 69 Spanish cross-tier matches over five seasons. The largest difference in a gap-range end was 0.93 points. The exact samples agreed with all 36 registered verdicts.
+
+**What we can say about 2020/21.** Fourteen of 36 pairs clear the firm threshold. The Premier League has the highest estimate at 65.7% (90% range: 58.1% to 72.8%), followed by La Liga at 61.8% (53.6% to 69.4%). The Premier League is ahead of La Liga in 68.8% of runs under the less favourable UEFA assumption, so their comparison is unsettled. These results do not measure changes in league strength between seasons.
