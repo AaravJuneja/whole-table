@@ -25,7 +25,8 @@ class HistoricalSchedule(TestCase):
             ('2020-06-03', 'neutral', 90, 1), ('2020-06-04', 'alternate host', 90, -1),
             ('2020-06-05', 'nominal', 0, 1),
         ):
-            matches.append([2019, day, 'X', '', 'X:0', 'X:1', 'X', 'X', venue, 'main', closed_minutes, home_sign, 0, 0.0])
+            shot = None if home_sign == -1 else 0.0
+            matches.append([2019, day, 'X', '', 'X:0', 'X:1', 'X', 'X', venue, 'main', closed_minutes, home_sign, 0, shot])
         data = dict(matches=matches, tiers={}, settings=[], cover=[], centers={})
         rows, *_ = load(json.dumps(data), year=2019)
         fixtures = tuple(placing.own(f, placing.OURS) for f, _, _ in rows[-5:])
@@ -33,6 +34,10 @@ class HistoricalSchedule(TestCase):
         network = Network(fixtures, {(2019, 'X:0'): 'X', (2019, 'X:1'): 'X'}, 2019)
         self.assertEqual(network.design[:, network.index['home', 'X']].toarray().ravel().tolist(), [1, 1, 0, -1, 1])
         self.assertEqual(network.design[:, network.index['closed_doors',]].toarray().ravel().tolist(), [1, 0.5, 0, -1, 0])
+        matches[-2][-1] = 0.0
+        with self.assertRaisesRegex(ValueError, 'shot model does not support a reversed home designation'):
+            load(json.dumps(data), year=2019)
+        matches[-2][-1] = None
         matches[-1][-4] = 30
         with self.assertRaisesRegex(ValueError, 'Invalid closed-door minutes'):
             load(json.dumps(data), year=2019)

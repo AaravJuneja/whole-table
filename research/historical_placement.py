@@ -71,6 +71,8 @@ def load(body, year=YEAR):
             raise ValueError(f'Unexpected fixture date, phase or venue: {f.key}')
         if f.home == f.away or type(margin) is not int or not -3 <= margin <= 3 or (shot is not None and not np.isfinite(shot)):
             raise ValueError(f'Invalid played score or shot ratio: {f.key}')
+        if shot is not None and isinstance(f, HistoricalFixture) and f.home_sign == -1:
+            raise ValueError(f'The shot model does not support a reversed home designation: {f.key}')
         if f.competition not in CONTINENTAL | CROSS_TIER and not f.competition == f.home_division == f.away_division:
             raise ValueError(f'League match outside season membership: {f.key}')
         if f.competition in placing.OURS:
@@ -94,10 +96,17 @@ def audit(rows, year=YEAR):
     by_season = {y: {low: cups[y, low] for low in placing.PAIRS}
                  for y in range(year - placing.YEARS + 1, year + 1)}
     joined = len(ledger['components']) == 1
-    return dict(connected=joined, club_cuts=cuts, cross_tier_cups=by_season,
-                passed=joined and len(cuts) == len(placing.OURS)
-                and all(c['connected'] and c['direct'] > 0 for c in cuts.values())
+    check = dict(connected=joined, club_cuts=cuts, cross_tier_cups=by_season,
+                 passed=joined and len(cuts) == len(placing.OURS)
+                 and all(c['connected'] and c['direct'] > 0 for c in cuts.values())
                  and all(by_season[year].values()))
+    if year == 2019:
+        annotated = [f for f, *_ in rows if isinstance(f, HistoricalFixture)]
+        counts = Counter(f.closed_minutes for f in annotated if f.season == year)
+        check['context'] = dict(annotated=len(annotated), closed=counts[90], partly_closed=counts[45],
+                                reversed_hosts=sum(f.home_sign == -1 for f in annotated))
+        check['passed'] = check['passed'] and counts[90] > 0 and counts[45] == 1
+    return check
 
 
 def read_result(path, made):
@@ -143,7 +152,7 @@ def main():
         print(json.dumps(check, indent=2))
         return
     if not check['passed']:
-        raise ValueError('The schedule did not clear the direct link and cup checks')
+        raise ValueError('The schedule did not clear the registered input checks')
     made = dict(commit=commit(), input=sha256(body).hexdigest(), year=args.year, seed=seed, worlds=placing.TRIES, versions=versions())
     key = token(made)
     folder = args.folder / key
