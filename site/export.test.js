@@ -280,7 +280,7 @@ function historicalFindings() {
   return {...findings(), divisions, pairs};
 }
 
-for (const year of [2021, 2022, 2023]) {
+for (const year of [2020, 2021, 2022, 2023]) {
   const name = `${year}/${String(year + 1).slice(-2)}`, base = `/${name.replace('/', '-')}`;
   test(`the validated ${name} archive has all nine divisions and 36 comparisons`, () => {
     const season = loadSeason(historicalArchive(year), historicalFindings(), base);

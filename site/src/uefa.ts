@@ -5,6 +5,8 @@
 // The model never sees these.
 interface Ranking { asOf?: string; archive?: string; places: Record<string, [position: number, points: number]> }
 export const uefa: Record<string, Ranking> = {
+  '2020/21': {archive: 'https://kassiesa.net/uefa/data/method5/crank2021.html', places: {'premier-league': [1, 100.569], 'la-liga': [2, 97.855], 'serie-a': [3, 75.438], 'bundesliga': [4, 73.570],
+    'ligue-1': [5, 56.081], 'primeira-liga': [6, 48.549], 'eredivisie': [7, 39.200]}},
   '2021/22': {archive: 'https://kassiesa.net/uefa/data/method5/crank2022.html', places: {'premier-league': [1, 106.641], 'la-liga': [2, 96.141], 'serie-a': [3, 76.902], 'bundesliga': [4, 75.213],
     'ligue-1': [5, 60.081], 'primeira-liga': [6, 53.382], 'eredivisie': [7, 49.300]}},
   '2022/23': {archive: 'https://kassiesa.net/uefa/data/method5/crank2023.html', places: {'premier-league': [1, 109.570], 'la-liga': [2, 92.998], 'bundesliga': [3, 82.481], 'serie-a': [4, 81.926],
