@@ -8,6 +8,8 @@ The main pages reuse the illustrations without the poster controls. `public/art/
 
 Spin doctor uses the rings and ball from `orbit.html`. The hook of the question mark is in `Layout.astro` so it only appears in the opening. Down the tunnel uses the net layer from `rush.html` for the pitch. The goal celebration stays in the gallery, as does Away days. The strips in the comparison picker and the cup route are the same division scarves as on the home page.
 
+The two expansion concepts on Away days reuse the original knit scene with a different centre scarf (`knit7` for Belgium's Pro League and `knit8` for Türkiye's Süper Lig). They are separate from the division scarves used in the rankings.
+
 The display type and letter outlines use [Barlow Condensed Black](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) ([licence](public/fonts/barlowcondensed.txt)). The text and navigation use [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) Regular and Bold ([licence](public/fonts/dmsans.txt)). Both are served locally under the SIL Open Font License 1.1.
 
 ## Club World
