@@ -9,6 +9,7 @@ See EXPERIMENTS.md for the decision rule.
 
 import argparse
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from datetime import date
 from hashlib import sha256
 import json
@@ -17,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from model.inputs import CONTINENTAL, CROSS_TIER, Fixture, VENUES
+from model.strength import NEUTRAL
 from . import placing
 from .fresh import published, write
 from .worlds import commit, versions, token
@@ -26,10 +28,34 @@ YEAR = 2023
 SEED = 2026123010
 
 
+@dataclass(frozen=True, slots=True)
+class HistoricalFixture(Fixture):
+    """Fixture-level attendance and any change in who played at home."""
+
+    closed_minutes: int
+    home_sign: int = 1
+
+    def __post_init__(self):
+        if type(self.closed_minutes) is not int or self.closed_minutes not in (0, 45, 90):
+            raise ValueError(f'Invalid closed-door minutes: {self.key}')
+        if type(self.home_sign) is not int or self.home_sign not in (-1, 1):
+            raise ValueError(f'Invalid home designation: {self.key}')
+        if self.home_sign == -1 and (self.competition in CONTINENTAL | CROSS_TIER
+                                     or self.venue in NEUTRAL or self.home.split(':')[0] != self.away.split(':')[0]):
+            raise ValueError(f'Only a domestic league game can use the visiting club’s home ground: {self.key}')
+
+    @property
+    def home_effect(self):
+        closed = self.closed_minutes // 90 if self.closed_minutes != 45 else 0.5
+        return self.home_sign, self.home_sign * closed
+
+
 def load(body, year=YEAR):
     given = json.loads(body)
-    rows = [(Fixture(season, date.fromisoformat(day), *fields), margin, shot)
-            for season, day, *fields, margin, shot in given['matches']]
+    rows = []
+    for season, day, *fields, margin, shot in given['matches']:
+        fixture_type = Fixture if len(fields) == 8 else HistoricalFixture
+        rows.append((fixture_type(season, date.fromisoformat(day), *fields), margin, shot))
     window = range(year - placing.YEARS + 1, year + 1)
     if {f.season for f, *_ in rows} != set(window):
         raise ValueError(f'Expected five seasons ending in {year}/{(year + 1) % 100:02d}')
@@ -136,12 +162,12 @@ def main():
              lambda: placing.attempt(rows, tiers, settings, cover, centers, seed, args.year, args.world))
     elif args.step == 'judge':
         worlds = [read_result(folder / f'world-{n}.json', made | {'world': n}) for n in range(placing.TRIES)]
-        found = save(folder / 'invented.json', made, lambda: placing.tried(worlds))
+        found = save(folder / 'invented.json', made, lambda: placing.tried(worlds, count_failed_divisions=args.year == 2019))
         print(json.dumps(found, indent=2))
     elif args.step == 'run':
         if not read_result(folder / 'invented.json', made)['passed']:
             raise ValueError('The invented seasons did not pass')
-        found = save(folder / 'real.json', made, lambda: placing.run(rows, tiers, cover, seed, args.year))
+        found = save(folder / 'real.json', made, lambda: placing.run(rows, tiers, cover, seed, args.year, separate_sampler=args.year == 2019))
         print(json.dumps({k: v for k, v in found.items() if k in ('limits', 'checks_passed', 'error')}, indent=2))
 
 

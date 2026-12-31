@@ -163,9 +163,17 @@ def document(base, result, rows, *, manifest, commit, computed, tables=None, che
         if clubs != {club['id'] for club in row['clubs']}:
             raise ValueError(f'{row["name"]} has other clubs')
         joined, old = evidence[code], row['evidence']['domestic']
-        remaining = old['expected'] - len(old['notes']) - played[code]
+        cancelled = old.get('cancelled', 0)
+        if type(cancelled) is not int or cancelled < 0:
+            raise ValueError(f'Invalid cancellation count for {row["name"]}')
+        remaining = old['expected'] - len(old['notes']) - played[code] - cancelled
         if remaining < 0:
             raise ValueError(f'The matches and notes of {row["name"]} do not add up')
+        domestic = {'expected': old['expected'], 'used': played[code], 'notes': old['notes']}
+        if cancelled:
+            domestic['cancelled'] = cancelled
+        if remaining:
+            domestic['remaining'] = remaining
         found = [links(result, code) if c['id'] == 'direct-links' else c for c in earlier[row['id']]] if checked else division_checks(result, code, labels)
         listed.append({key: row[key] for key in ('id', 'name', 'country', 'tier', 'clubs')} | {
             'whole': estimate(usual['share'][i], 'range', i),
@@ -173,7 +181,7 @@ def document(base, result, rows, *, manifest, commit, computed, tables=None, che
             'unresolved': any(c['status'] != 'pass' for c in found), 'checks': found,
             'finalTable': tables[row['id']] if tables else row['finalTable'],
             'evidence': {
-                'domestic': {'expected': old['expected'], 'used': played[code], 'notes': old['notes']} | ({'remaining': remaining} if remaining else {}),
+                'domestic': domestic,
                 'window': {'from': f'{year - 4}/{(year - 3) % 100:02d}', 'to': base['season']},
                 'direct': joined['direct'] | {'ownClubs': len(joined['direct']['ownClubs'])},
                 'opponents': sorted(({**o, 'name': NAMES[o['name']], 'division': slug(NAMES[o['name']])} for o in joined['opponents']), key=lambda o: o['division']),

@@ -78,7 +78,7 @@ const short = ['P','W','D','L','GF','GA','Adj'];
   </section>}
   <section class:list={['block', {first: d.state === 'not_rated' && !pairs.length}]} id="evidence">
     <h2>Match evidence</h2>
-    <p>We used {e.domestic.used} of {e.domestic.expected} regular season matches in {Astro.props.season.season}. {e.domestic.remaining && `We haven’t counted the other ${e.domestic.remaining}, because they hadn’t been played or confirmed when we made this table.`} {e.domestic.notes.map(note => note.replace(/^\d{4}-\d\d-\d\d/, date)).join(' ')}</p>
+    <p>We used {e.domestic.used} of {e.domestic.expected} {e.domestic.cancelled ? 'scheduled ' : ''}regular season matches in {Astro.props.season.season}. {e.domestic.cancelled && `${e.domestic.cancelled} ${e.domestic.cancelled === 1 ? 'match was' : 'matches were'} cancelled.`} {e.domestic.remaining && `We haven’t counted ${e.domestic.cancelled ? '' : 'the other '}${e.domestic.remaining}, because they hadn’t been played or confirmed when we made this table.`} {e.domestic.notes.map(note => note.replace(/^\d{4}-\d\d-\d\d/, date)).join(' ')}</p>
     <p>From {e.window.from} to {e.window.to}, {e.direct.matches ? <>
       {e.direct.ownClubs} {e.direct.ownClubs === 1 ? 'club' : 'clubs'} played {e.direct.matches} {e.direct.matches === 1 ? 'match' : 'matches'}{' '}
       against clubs from {e.opponents.length} other {e.opponents.length === 1 ? 'division' : 'divisions'} in the comparison pool.

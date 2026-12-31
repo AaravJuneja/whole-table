@@ -38,6 +38,10 @@ class Fixture:
     def key(self):
         return self.day, self.competition, self.home, self.away
 
+    @property
+    def home_effect(self):
+        return 1, int(self.season == 2020)
+
 
 def read_csv(path):
     with path.open(encoding='utf-8', newline='') as stream:

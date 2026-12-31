@@ -27,7 +27,7 @@ const checks = z.array(object({
   values: z.array(object({label: text, value: text, limit: text.optional()})),
 })).min(1);
 const evidence = object({
-  domestic: object({expected: count, used: count, notes: z.array(text), remaining: positive.optional()}),
+  domestic: object({expected: count, used: count, notes: z.array(text), remaining: positive.optional(), cancelled: positive.optional()}),
   window: object({from: season, to: season}),
   direct: object({matches: count, ownClubs: count, latest: date.optional()}),
   opponents: z.array(object({name: text, division: id, uefa: count, cup: count})),
@@ -156,15 +156,17 @@ function validateTable({id, finalTable, clubs, evidence}: Division) {
       row.points === 3 * row.won + row.drawn + row.adjustment, `${id}: invalid record for ${row.club}`);
   }
   const sum = (key: 'won'|'lost'|'drawn'|'played'|'goalsFor'|'goalsAgainst') => rows.reduce((s, r) => s + r[key], 0);
+  const {expected, remaining = 0, cancelled = 0} = evidence.domestic;
   requireValid(sum('won') === sum('lost') && sum('drawn') % 2 === 0 && sum('goalsFor') === sum('goalsAgainst') &&
-    sum('played') === 2 * (evidence.domestic.expected - (evidence.domestic.remaining ?? 0)), `${id}: final table totals disagree`);
+    sum('played') === 2 * (expected - remaining - cancelled), `${id}: final table totals disagree`);
 }
 
 function validateEvidence(d: Division, data: Pick<Season, 'season' | 'inputsFrom' | 'cutoff' | 'divisions'>) {
   const {window, domestic, direct, largest, opponents} = d.evidence;
   const fail = `${d.id}: inconsistent match evidence`;
   requireValid(domestic.expected === d.clubs.length * (d.clubs.length - 1), `${d.id}: wrong number of league matches`);
-  requireValid(window.from <= window.to && window.to <= data.season && domestic.used + domestic.notes.length + (domestic.remaining ?? 0) === domestic.expected, fail);
+  const accountedFor = domestic.used + domestic.notes.length + (domestic.remaining ?? 0) + (domestic.cancelled ?? 0);
+  requireValid(window.from <= window.to && window.to <= data.season && accountedFor === domestic.expected, fail);
   unique(opponents.map(o => o.division), `${d.id} opponent`);
   for (const o of opponents) {
     const other = data.divisions.find(x => x.id === o.division);

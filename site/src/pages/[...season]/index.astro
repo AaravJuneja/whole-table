@@ -19,7 +19,7 @@ const cleared = divisions.filter((_, i) => order && !order[i]!.unresolved).map(d
 const open = divisions.filter((_, i) => order?.[i]!.unresolved).map(d => d.name);
 const list = new Intl.ListFormat('en-GB');
 const calls = order && closeCalls(rows, season.pairs);
-const played = divisions.map(({evidence: {domestic: d}}) => Math.round(100 * (d.expected - (d.remaining ?? 0)) / d.expected));
+const played = divisions.map(({evidence: {domestic: d}}) => Math.round(100 * (d.used + d.notes.length) / d.expected));
 const historicalCheck = season.season === '2023/24' ? 'historical' : `historical-${season.season.slice(0, 4)}`;
 ---
 <Layout title={isFindings ? 'Experimental ranking' : 'League strength'} cover="bend" season={season}>

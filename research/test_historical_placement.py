@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from model.inputs import Fixture
+from model.strength import Network
 from .historical_placement import audit, load, placing, read_result, save
 
 
@@ -16,6 +17,26 @@ def fixture(year, home, away, number, competition, *, phase='main'):
 
 
 class HistoricalSchedule(TestCase):
+    def test_attendance_and_actual_home_side_survive_narrowing(self):
+        matches = [[year, f'{year}-08-01', division, '', f'{division}:0', f'{division}:1', division, division, 'nominal', 'main', 0, None]
+                   for year in range(2015, 2020) for division in placing.OURS]
+        for day, venue, closed_minutes, home_sign in (
+            ('2020-06-01', 'nominal', 90, 1), ('2020-06-02', 'nominal', 45, 1),
+            ('2020-06-03', 'neutral', 90, 1), ('2020-06-04', 'alternate host', 90, -1),
+            ('2020-06-05', 'nominal', 0, 1),
+        ):
+            matches.append([2019, day, 'X', '', 'X:0', 'X:1', 'X', 'X', venue, 'main', closed_minutes, home_sign, 0, 0.0])
+        data = dict(matches=matches, tiers={}, settings=[], cover=[], centers={})
+        rows, *_ = load(json.dumps(data), year=2019)
+        fixtures = tuple(placing.own(f, placing.OURS) for f, _, _ in rows[-5:])
+        self.assertEqual([f.home_division for f in fixtures], [''] * 5)
+        network = Network(fixtures, {(2019, 'X:0'): 'X', (2019, 'X:1'): 'X'}, 2019)
+        self.assertEqual(network.design[:, network.index['home', 'X']].toarray().ravel().tolist(), [1, 1, 0, -1, 1])
+        self.assertEqual(network.design[:, network.index['closed_doors',]].toarray().ravel().tolist(), [1, 0.5, 0, -1, 0])
+        matches[-1][-4] = 30
+        with self.assertRaisesRegex(ValueError, 'Invalid closed-door minutes'):
+            load(json.dumps(data), year=2019)
+
     def test_two_clubs_keep_each_link_connected(self):
         top = [d for d in placing.OURS if d not in placing.PAIRS]
         fixtures = [fixture(2023, home, away, club, 'Champions League')
