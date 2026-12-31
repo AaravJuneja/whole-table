@@ -6,9 +6,11 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 from model.inputs import Fixture
 from model.strength import Network
+from . import historical_placement
 from .historical_placement import audit, load, placing, read_result, save
 
 
@@ -101,3 +103,27 @@ class HistoricalSchedule(TestCase):
             self.assertEqual(read_result(path, made), {'error': 'Non-finite placement result', 'checks_passed': False})
             with self.assertRaisesRegex(ValueError, 'has already run'):
                 save(path, made, lambda: {'result': [0.]})
+
+    def test_lost_world_cannot_be_recreated_after_judgment(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'matches.json').write_text('{}')
+            with (patch.object(historical_placement, 'load', return_value=(None,) * 5),
+                  patch.object(historical_placement, 'audit', return_value={'passed': True}),
+                  patch.object(historical_placement, 'commit', return_value='runner'),
+                  patch.object(historical_placement, 'versions', return_value={}),
+                  patch.object(historical_placement, 'published'),
+                  patch.object(historical_placement, 'token', return_value='test-plan'),
+                  patch.object(placing, 'attempt', return_value={'world_result': True}) as attempt,
+                  patch('builtins.print'), patch('sys.argv', ['placement', 'plan', folder])):
+                historical_placement.main()
+                result_dir = root / 'test-plan'
+                with patch('sys.argv', ['placement', 'try', folder, '4']):
+                    historical_placement.main()
+                    world = result_dir / 'world-4.json'
+                    world.unlink()
+                    (result_dir / 'invented.json').write_text('{}')
+                    with self.assertRaisesRegex(ValueError, 'already been judged'):
+                        historical_placement.main()
+                self.assertFalse(world.exists())
+                attempt.assert_called_once()

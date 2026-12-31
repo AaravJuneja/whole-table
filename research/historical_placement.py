@@ -11,6 +11,7 @@ import argparse
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
+import fcntl
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -173,15 +174,21 @@ def main():
     if json.loads((folder / 'plan.json').read_bytes()) != made:
         raise ValueError('The saved plan changed')
     published(key)
-    if args.step == 'try':
-        save(folder / f'world-{args.world}.json', made | {'world': args.world},
-             lambda: placing.attempt(rows, tiers, settings, cover, centers, seed, args.year, args.world))
-    elif args.step == 'judge':
-        worlds = [read_result(folder / f'world-{n}.json', made | {'world': n}) for n in range(placing.TRIES)]
-        found = save(folder / 'invented.json', made, lambda: placing.tried(worlds, count_failed_divisions=args.year == 2019))
-        print(json.dumps(found, indent=2))
+    judgment = folder / 'invented.json'
+    if args.step in ('try', 'judge'):
+        with (folder / 'worlds.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_SH if args.step == 'try' else fcntl.LOCK_EX)
+            if judgment.exists():
+                raise ValueError('The invented seasons have already been judged; recover any missing world files')
+            if args.step == 'try':
+                save(folder / f'world-{args.world}.json', made | {'world': args.world},
+                     lambda: placing.attempt(rows, tiers, settings, cover, centers, seed, args.year, args.world))
+            else:
+                worlds = [read_result(folder / f'world-{n}.json', made | {'world': n}) for n in range(placing.TRIES)]
+                found = save(judgment, made, lambda: placing.tried(worlds, count_failed_divisions=args.year == 2019))
+                print(json.dumps(found, indent=2))
     elif args.step == 'run':
-        if not read_result(folder / 'invented.json', made)['passed']:
+        if not read_result(judgment, made)['passed']:
             raise ValueError('The invented seasons did not pass')
         found = save(folder / 'real.json', made, lambda: placing.run(rows, tiers, cover, seed, args.year, separate_sampler=args.year == 2019))
         print(json.dumps({k: v for k, v in found.items() if k in ('limits', 'checks_passed', 'error')}, indent=2))
