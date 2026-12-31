@@ -175,11 +175,14 @@ def main():
         raise ValueError('The saved plan changed')
     published(key)
     judgment = folder / 'invented.json'
+    real = folder / 'real.json'
     if args.step in ('try', 'judge'):
         with (folder / 'worlds.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_SH if args.step == 'try' else fcntl.LOCK_EX)
             if judgment.exists():
                 raise ValueError('The invented seasons have already been judged; recover any missing world files')
+            if real.exists():
+                raise ValueError('The real result already exists; recover the missing invented judgment')
             if args.step == 'try':
                 save(folder / f'world-{args.world}.json', made | {'world': args.world},
                      lambda: placing.attempt(rows, tiers, settings, cover, centers, seed, args.year, args.world))
@@ -190,7 +193,7 @@ def main():
     elif args.step == 'run':
         if not read_result(judgment, made)['passed']:
             raise ValueError('The invented seasons did not pass')
-        found = save(folder / 'real.json', made, lambda: placing.run(rows, tiers, cover, seed, args.year, separate_sampler=args.year == 2019))
+        found = save(real, made, lambda: placing.run(rows, tiers, cover, seed, args.year, separate_sampler=args.year == 2019))
         print(json.dumps({k: v for k, v in found.items() if k in ('limits', 'checks_passed', 'error')}, indent=2))
 
 

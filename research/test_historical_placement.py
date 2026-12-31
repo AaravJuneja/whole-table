@@ -122,8 +122,17 @@ class HistoricalSchedule(TestCase):
                     historical_placement.main()
                     world = result_dir / 'world-4.json'
                     world.unlink()
-                    (result_dir / 'invented.json').write_text('{}')
+                    judgment = result_dir / 'invented.json'
+                    judgment.write_text('{}')
                     with self.assertRaisesRegex(ValueError, 'already been judged'):
                         historical_placement.main()
+                    judgment.unlink()
+                    (result_dir / 'real.json').write_text('{}')
+                    with self.assertRaisesRegex(ValueError, 'recover the missing invented judgment'):
+                        historical_placement.main()
+                with patch('sys.argv', ['placement', 'judge', folder]):
+                    with self.assertRaisesRegex(ValueError, 'recover the missing invented judgment'):
+                        historical_placement.main()
                 self.assertFalse(world.exists())
+                self.assertFalse(judgment.exists())
                 attempt.assert_called_once()
