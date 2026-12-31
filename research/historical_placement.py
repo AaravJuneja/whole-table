@@ -136,6 +136,7 @@ def main():
     parser.add_argument('world', type=int, nargs='?')
     parser.add_argument('--year', type=int, default=YEAR)
     parser.add_argument('--seed', type=int)
+    parser.add_argument('--plan', help='The published plan digest expected by the launcher')
     args = parser.parse_args()
     if args.year != YEAR and args.seed is None and args.step != 'audit':
         parser.error('A separate historical season requires an explicit seed')
@@ -145,6 +146,8 @@ def main():
             parser.error(f'Choose a world from 0 to {placing.TRIES - 1}')
     elif args.world is not None:
         parser.error('Only try accepts a world number')
+    if args.year == 2019 and args.step in ('try', 'judge', 'run') and args.plan is None:
+        parser.error('2019/20 execution requires its published plan digest')
     body = (args.folder / 'matches.json').read_bytes()
     rows, tiers, settings, cover, centers = load(body, args.year)
     check = audit(rows, args.year)
@@ -155,12 +158,16 @@ def main():
         raise ValueError('The schedule did not clear the registered input checks')
     made = dict(commit=commit(), input=sha256(body).hexdigest(), year=args.year, seed=seed, worlds=placing.TRIES, versions=versions())
     key = token(made)
+    if args.plan is not None and args.plan != key:
+        raise ValueError('The supplied plan digest does not match this runner and input')
     folder = args.folder / key
     if args.step == 'plan':
         folder.mkdir(exist_ok=True)
         plan = folder / 'plan.json'
         if not plan.exists():
             write(plan, made)
+        elif json.loads(plan.read_bytes()) != made:
+            raise ValueError('The saved plan changed')
         print(json.dumps(made), key)
         return
     if json.loads((folder / 'plan.json').read_bytes()) != made:

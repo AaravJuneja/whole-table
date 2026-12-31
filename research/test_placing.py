@@ -373,6 +373,10 @@ class PlacingTests(unittest.TestCase):
             self.assertLess(found['wrong_bound'], .05)
             self.assertFalse(found['passed'])
             self.assertAlmostEqual(found['coverage'], 59 / 60)
+            found = placing.tried(self.invented(lost=placing.TRIES), count_failed_divisions=True)
+            self.assertFalse(found['passed'])
+            self.assertEqual(found['coverage'], 0.)
+            self.assertEqual(found['divisions'], dict.fromkeys(OURS, 0.))
             self.assertEqual(placing.tried(self.invented(wrong=2))['wrong'], 2)
             far = self.invented(wrong=2)
             for f in far:

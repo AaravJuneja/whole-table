@@ -322,8 +322,13 @@ def tried(found, *, count_failed_divisions=False):
     """The published limits for the invented seasons of one schedule."""
     lost = [f['error'] for f in found if 'error' in f]
     good = [{k: np.array(v) for k, v in f.items()} for f in found if 'error' not in f]
-    if len(found) != TRIES or not good:
+    if len(found) != TRIES:
         return dict(seasons=len(found), lost=lost, passed=False)
+    if not good:
+        failure = dict(seasons=len(found), lost=lost, passed=False)
+        if count_failed_divisions:
+            failure.update(coverage=0., coverage_bound=0., divisions=dict.fromkeys(OURS, 0.))
+        return failure
     gaps = [f['share'][:, None] - f['share'] for f in good]
     inside = np.array([(f['range'][0] <= f['share']) & (f['share'] <= f['range'][1]) for f in good])
     pairs = np.array([(f['gap'][0] <= g) & (g <= f['gap'][1]) for f, g in zip(good, gaps)])
