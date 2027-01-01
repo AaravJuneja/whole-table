@@ -136,3 +136,104 @@ class HistoricalSchedule(TestCase):
                 self.assertFalse(world.exists())
                 self.assertFalse(judgment.exists())
                 attempt.assert_called_once()
+
+    def test_expansion_binds_the_pool_and_requires_the_published_plan(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'matches.json').write_text('{}')
+            options = ['--year', '2025', '--seed', '7', '--expansion']
+            ours = historical_placement.EXPANSION
+            with (patch.object(historical_placement, 'load', return_value=(None,) * 5) as load_rows,
+                  patch.object(historical_placement, 'audit', return_value={'passed': True}),
+                  patch.object(historical_placement, 'commit', return_value='runner'),
+                  patch.object(historical_placement, 'versions', return_value={}),
+                  patch.object(historical_placement, 'published', side_effect=ValueError('Unpublished')) as published,
+                  patch.object(placing, 'attempt', return_value={'world_result': True}) as attempt,
+                  patch('builtins.print')):
+                with patch('sys.argv', ['placement', 'plan', folder, *options]):
+                    historical_placement.main()
+                    load_rows.assert_called_once_with(b'{}', 2025, ours=ours)
+                plan_path, = root.glob('*/plan.json')
+                made = json.loads(plan_path.read_bytes())
+                self.assertEqual(made['divisions'], [*placing.OURS, 'B1', 'T1'])
+                key = plan_path.parent.name
+                with patch('sys.argv', ['placement', 'try', folder, '4', *options, '--plan', key]):
+                    with self.assertRaisesRegex(ValueError, 'Unpublished'):
+                        historical_placement.main()
+                    published.assert_called_once_with(key)
+                    attempt.assert_not_called()
+                    published.side_effect = None
+                    historical_placement.main()
+                attempt.assert_called_once_with(None, None, None, None, None, 7, 2025, 4, ours=ours)
+                self.assertEqual(read_result(plan_path.parent / 'world-4.json', made | {'world': 4}), {'world_result': True})
+
+    def test_expansion_requires_cross_tier_cup_evidence_in_all_five_seasons(self):
+        ours = historical_placement.EXPANSION
+        top = [d for d in ours if d not in placing.PAIRS]
+        rows = [(fixture(2025, home, away, club, 'Champions League'), 0, None)
+                for home, away in zip(top, top[1:]) for club in range(3)]
+        rows += [(fixture(year, low, high, club, cup), 0, None) for year in range(2021, 2026)
+                 for (low, high), cup in zip(placing.PAIRS.items(), ('FA Cup', 'Copa del Rey')) for club in range(2)]
+        rows += [(fixture(2023, low, high, 2, cup), 0, None)
+                 for (low, high), cup in zip(placing.PAIRS.items(), ('FA Cup', 'Copa del Rey'))]
+        rows += [(fixture(2024, home, away, 0, 'Champions League'), 0, None) for home, away in zip(top, top[1:])]
+        self.assertTrue(audit(rows, year=2025, ours=ours)['passed'])
+        rows = [r for r in rows if not (r[0].season == 2021 and r[0].competition == 'Copa del Rey')]
+        report = audit(rows, year=2025, ours=ours)
+        self.assertTrue(report['connected'])
+        self.assertFalse(report['passed'])
+
+    def test_interrupted_expansion_real_fit_cannot_start_again(self):
+        def interrupted():
+            raise KeyboardInterrupt
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'real.json'
+            made = {'seed': 7}
+            with self.assertRaises(KeyboardInterrupt):
+                save(path, made, interrupted, seal_at_start=True)
+            self.assertFalse(path.exists())
+            self.assertEqual(json.loads(path.with_suffix('.started.json').read_bytes()), made)
+            with self.assertRaisesRegex(ValueError, 'already started'):
+                save(path, made, lambda: self.fail('A second fit started'), seal_at_start=True)
+
+    def test_expansion_cannot_recreate_a_lost_judgment_or_world_after_judgment_starts(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'matches.json').write_text('{}')
+            options = ['--year', '2025', '--seed', '7', '--expansion']
+            with (patch.object(historical_placement, 'load', return_value=(None,) * 5),
+                  patch.object(historical_placement, 'audit', return_value={'passed': True}),
+                  patch.object(historical_placement, 'commit', return_value='runner'),
+                  patch.object(historical_placement, 'versions', return_value={}),
+                  patch.object(historical_placement, 'published'),
+                  patch.object(placing, 'TRIES', 1),
+                  patch.object(placing, 'attempt', return_value={}) as attempt,
+                  patch.object(placing, 'tried', return_value={'passed': True}) as tried,
+                  patch.object(placing, 'run', side_effect=KeyboardInterrupt) as fit,
+                  patch('builtins.print')):
+                def command(step, *args):
+                    with patch('sys.argv', ['placement', step, folder, *args, *options]):
+                        historical_placement.main()
+
+                command('plan')
+                plan, = root.glob('*/plan.json')
+                options.extend(['--plan', plan.parent.name])
+                command('try', '0')
+                command('judge')
+                judgment = plan.with_name('invented.json')
+                saved = judgment.read_bytes()
+                judgment.unlink()
+                with self.assertRaisesRegex(ValueError, 'The judgment already started'):
+                    command('judge')
+                judgment.write_bytes(saved)
+                with self.assertRaises(KeyboardInterrupt):
+                    command('run')
+                judgment.unlink()
+                plan.with_name('world-0.json').unlink()
+                for step, args in [('try', ('0',)), ('judge', ())]:
+                    with self.assertRaisesRegex(ValueError, 'The real fit already started'):
+                        command(step, *args)
+                attempt.assert_called_once()
+                tried.assert_called_once()
+                fit.assert_called_once()

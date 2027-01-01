@@ -383,6 +383,13 @@ class PlacingTests(unittest.TestCase):
                 f['means'] = [0, 60, 200]
             self.assertEqual(placing.tried(far)['wrong'], 0)
 
+    def test_an_explicit_pool_reports_the_least_covered_pairs_by_name(self):
+        worlds = self.invented()
+        worlds[0]['gap'][0][0, 1] = 1.
+        found = placing.tried(worlds, ours=('D1', 'B1', 'T1'))
+        self.assertEqual(found['lowest_pair'], 59 / 60)
+        self.assertEqual(found['lowest_pairs'], [('D1', 'B1')])
+
 
 if __name__ == '__main__':
     unittest.main()

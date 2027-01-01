@@ -27,6 +27,7 @@ from .worlds import commit, versions, token
 
 YEAR = 2023
 SEED = 2026123010
+EXPANSION = (*placing.OURS, 'B1', 'T1')
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,7 +52,7 @@ class HistoricalFixture(Fixture):
         return self.home_sign, self.home_sign * closed
 
 
-def load(body, year=YEAR):
+def load(body, year=YEAR, *, ours=placing.OURS):
     given = json.loads(body)
     rows = []
     for season, day, *fields, margin, shot in given['matches']:
@@ -76,19 +77,19 @@ def load(body, year=YEAR):
             raise ValueError(f'The shot model does not support a reversed home designation: {f.key}')
         if f.competition not in CONTINENTAL | CROSS_TIER and not f.competition == f.home_division == f.away_division:
             raise ValueError(f'League match outside season membership: {f.key}')
-        if f.competition in placing.OURS:
+        if f.competition in ours:
             domestic_counts[f.season, f.competition] += 1
     placing.members(rows)
-    if not all(domestic_counts[y, d] for y in window for d in placing.OURS):
+    if not all(domestic_counts[y, d] for y in window for d in ours):
         raise ValueError('Every division must have league matches in every season')
     return (rows, defaultdict(lambda: 1, given['tiers']), np.array(given['settings']), np.array(given['cover']),
             {tuple(key.split('|')): value for key, value in given['centers'].items()})
 
 
-def audit(rows, year=YEAR):
+def audit(rows, year=YEAR, *, ours=placing.OURS):
     """Count eligibility and test the schedule without using the scores or shot values."""
-    fixtures = [placing.own(f, placing.OURS) for f, *_ in rows]
-    ledger, _ = placing.cut_ledger(fixtures, placing.OURS)
+    fixtures = [placing.own(f, ours) for f, *_ in rows]
+    ledger, _ = placing.cut_ledger(fixtures, ours)
     cuts = {key: dict(connected=len(cut['components']) == 1,
                       direct=cut['direct_after_cut'][key.removeprefix('cut:club:').upper()]['matches'])
             for key, cut in ledger['cuts'].items() if key.startswith('cut:club:')}
@@ -96,11 +97,12 @@ def audit(rows, year=YEAR):
                    if f.competition in CROSS_TIER and {f.home_division, f.away_division} == {low, high})
     by_season = {y: {low: cups[y, low] for low in placing.PAIRS}
                  for y in range(year - placing.YEARS + 1, year + 1)}
+    cup_years = by_season if ours == EXPANSION else (year,)
     joined = len(ledger['components']) == 1
     check = dict(connected=joined, club_cuts=cuts, cross_tier_cups=by_season,
-                 passed=joined and len(cuts) == len(placing.OURS)
+                  passed=joined and len(cuts) == len(ours)
                  and all(c['connected'] and c['direct'] > 0 for c in cuts.values())
-                 and all(by_season[year].values()))
+                  and all(n > 0 for cup_year in cup_years for n in by_season[cup_year].values()))
     if year == 2019:
         annotated = [f for f, *_ in rows if isinstance(f, HistoricalFixture)]
         counts = Counter(f.closed_minutes for f in annotated if f.season == year)
@@ -117,9 +119,15 @@ def read_result(path, made):
     return found
 
 
-def save(path, made, work):
+def save(path, made, work, *, seal_at_start=False):
     """Count non-finite numerical output as a failed attempt before saving."""
     def checked():
+        if seal_at_start:
+            # placing.save holds the result lock before calling this function.
+            marker = path.with_suffix('.started.json')
+            if marker.exists():
+                raise ValueError(f'{path.stem} already started; recover its result or withhold the comparison')
+            write(marker, made)
         result = placing.plain(work())
         try:
             json.dumps(result, allow_nan=False)
@@ -138,7 +146,11 @@ def main():
     parser.add_argument('--year', type=int, default=YEAR)
     parser.add_argument('--seed', type=int)
     parser.add_argument('--plan', help='The published plan digest expected by the launcher')
+    parser.add_argument('--expansion', action='store_true', help='Use the separate 2025/26 eleven-division comparison')
     args = parser.parse_args()
+    if args.expansion and args.year != 2025:
+        parser.error('The expansion rule is only for 2025/26')
+    ours = EXPANSION if args.expansion else placing.OURS
     if args.year != YEAR and args.seed is None and args.step != 'audit':
         parser.error('A separate historical season requires an explicit seed')
     seed = SEED if args.seed is None else args.seed
@@ -147,17 +159,19 @@ def main():
             parser.error(f'Choose a world from 0 to {placing.TRIES - 1}')
     elif args.world is not None:
         parser.error('Only try accepts a world number')
-    if args.year == 2019 and args.step in ('try', 'judge', 'run') and args.plan is None:
-        parser.error('2019/20 execution requires its published plan digest')
+    if (args.year == 2019 or args.expansion) and args.step in ('try', 'judge', 'run') and args.plan is None:
+        parser.error('Execution requires the published plan digest')
     body = (args.folder / 'matches.json').read_bytes()
-    rows, tiers, settings, cover, centers = load(body, args.year)
-    check = audit(rows, args.year)
+    rows, tiers, settings, cover, centers = load(body, args.year, ours=ours)
+    check = audit(rows, args.year, ours=ours)
     if args.step == 'audit':
         print(json.dumps(check, indent=2))
         return
     if not check['passed']:
         raise ValueError('The schedule did not clear the registered input checks')
     made = dict(commit=commit(), input=sha256(body).hexdigest(), year=args.year, seed=seed, worlds=placing.TRIES, versions=versions())
+    if args.expansion:
+        made['divisions'] = list(ours)
     key = token(made)
     if args.plan is not None and args.plan != key:
         raise ValueError('The supplied plan digest does not match this runner and input')
@@ -176,24 +190,29 @@ def main():
     published(key)
     judgment = folder / 'invented.json'
     real = folder / 'real.json'
+    detailed_checks = args.year == 2019 or args.expansion
     if args.step in ('try', 'judge'):
         with (folder / 'worlds.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_SH if args.step == 'try' else fcntl.LOCK_EX)
             if judgment.exists():
                 raise ValueError('The invented seasons have already been judged; recover any missing world files')
-            if real.exists():
-                raise ValueError('The real result already exists; recover the missing invented judgment')
+            if real.exists() or real.with_suffix('.started.json').exists():
+                raise ValueError('The real fit already started; recover the missing invented judgment')
+            if judgment.with_suffix('.started.json').exists():
+                raise ValueError('The judgment already started; recover the missing invented judgment')
             if args.step == 'try':
                 save(folder / f'world-{args.world}.json', made | {'world': args.world},
-                     lambda: placing.attempt(rows, tiers, settings, cover, centers, seed, args.year, args.world))
+                     lambda: placing.attempt(rows, tiers, settings, cover, centers, seed, args.year, args.world, ours=ours))
             else:
                 worlds = [read_result(folder / f'world-{n}.json', made | {'world': n}) for n in range(placing.TRIES)]
-                found = save(judgment, made, lambda: placing.tried(worlds, count_failed_divisions=args.year == 2019))
+                found = save(judgment, made, lambda: placing.tried(worlds, count_failed_divisions=detailed_checks, ours=ours),
+                             seal_at_start=args.expansion)
                 print(json.dumps(found, indent=2))
     elif args.step == 'run':
         if not read_result(judgment, made)['passed']:
             raise ValueError('The invented seasons did not pass')
-        found = save(real, made, lambda: placing.run(rows, tiers, cover, seed, args.year, separate_sampler=args.year == 2019))
+        found = save(real, made, lambda: placing.run(rows, tiers, cover, seed, args.year, separate_sampler=detailed_checks, ours=ours),
+                     seal_at_start=args.expansion)
         print(json.dumps({k: v for k, v in found.items() if k in ('limits', 'checks_passed', 'error')}, indent=2))
 
 

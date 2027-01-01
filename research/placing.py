@@ -233,13 +233,13 @@ def precision(samples, rng, repeats=200):
     return {k: np.std([f[k] for f in found], 0) for k in found[0]}
 
 
-def limits(result, *, separate_sampler=False):
+def limits(result, *, separate_sampler=False, ours=None):
     """Every published limit for each division."""
     accepted = np.array(result['accepted'])
     settings_axis = 1 if separate_sampler else None
     sampler = np.all((accepted.mean(axis=settings_axis) >= .8) & ((accepted < .3).mean(axis=settings_axis) <= .01))
     found = {}
-    for i, division in enumerate(OURS):
+    for i, division in enumerate(OURS if ours is None else ours):
         alone = next(c['direct_after_cut'][division]['matches'] for c in result['ledger']['cuts'].values()
                      if c['label'].startswith(f'{division} most linked'))
         moves = [(abs(move[i]), move[i]**2 / max(more[i], 1e-9)) for move, more in result['removed'].values()]
@@ -263,38 +263,40 @@ def read(expected, year):
     return rows, defaultdict(lambda: 1, given['tiers']), *(np.array(given[k]) for k in ('settings', 'cover')), {tuple(k.split('|')): v for k, v in given['centers'].items()}
 
 
-def comparison(rows, tiers, cover, rng):
+def comparison(rows, tiers, cover, rng, *, ours=None):
     """The comparison to publish: draws of the shares by setting at both UEFA effects, the settings and the spreads.
 
     The search for the settings starts from the prior's centre."""
+    ours = OURS if ours is None else ours
     first, second = rng.spawn(2)
     options = dict(draws=DRAWS, points=POINTS, cover=cover, fast=True)
-    one, _, x, spreads = figures(rows, OURS, tiers, first, start=np.zeros(len(cover)), **options)
-    two = compare(rows, OURS, tiers, x, second, spreads=spreads, effect=EFFECT / ELO, **options)[0]
+    one, _, x, spreads = figures(rows, ours, tiers, first, start=np.zeros(len(cover)), **options)
+    two = compare(rows, ours, tiers, x, second, spreads=spreads, effect=EFFECT / ELO, **options)[0]
     if not (np.isfinite(one).all() and np.isfinite(two).all()):
         raise ArithmeticError('Non-finite draws')
-    return [s.reshape(POINTS, -1, len(OURS)) for s in (one, two)], x, spreads
+    return [s.reshape(POINTS, -1, len(ours)) for s in (one, two)], x, spreads
 
 
 def flat(samples):
     return [s.reshape(-1, s.shape[-1]) for s in samples]
 
 
-def run(rows, tiers, cover, seed, year, *, separate_sampler=False):
+def run(rows, tiers, cover, seed, year, *, separate_sampler=False, ours=None):
     """One season's comparison and all its checks."""
+    ours = OURS if ours is None else ours
     fitting, sampling, cups, errors = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, year]).spawn(4))
-    found, x, spreads = comparison(rows, tiers, cover, fitting)
+    found, x, spreads = comparison(rows, tiers, cover, fitting, ours=ours)
     membership = members(rows)
     build = lambda kept: Shifted(kept, [], membership, year, tiers, spreads)
-    full = estimate(build(rows), OURS, x)
-    ledger, cut = removed(build, rows, OURS, x, full)
-    exactly, accepted = zip(*(exact(rows, OURS, tiers, x, cover, spreads, sampling, effect=e) for e in (None, EFFECT / ELO)))
+    full = estimate(build(rows), ours, x)
+    ledger, cut = removed(build, rows, ours, x, full)
+    exactly, accepted = zip(*(exact(rows, ours, tiers, x, cover, spreads, sampling, effect=e) for e in (None, EFFECT / ELO)))
     usual, true = summary(*flat(found)), summary(*flat(exactly))
     result = dict(season=year, settings=x, spreads=spreads, strength=full, usual=usual, exact=true, differences=differences(usual, true),
                   luck=dict(usual=precision(found, errors), exact=precision(exactly, errors)), accepted=accepted,
-                  starting=starting(build, rows, OURS, x, full), ledger=ledger, removed=cut,
+                  starting=starting(build, rows, ours, x, full), ledger=ledger, removed=cut,
                   second_tiers=second_tiers(rows, PAIRS, tiers, x, spreads, cups))
-    result['limits'] = limits(result, separate_sampler=separate_sampler)
+    result['limits'] = limits(result, separate_sampler=separate_sampler, ours=ours)
     result['checks_passed'] = all(all(row.values()) for row in result['limits'].values())
     return result
 
@@ -308,18 +310,20 @@ def plain(value):
     return value.tolist() if isinstance(value, (np.ndarray, np.generic)) else value
 
 
-def attempt(rows, tiers, real, cover, centers, seed, year, number):
+def attempt(rows, tiers, real, cover, centers, seed, year, number, *, ours=None):
     """The comparison on invented results for this season's schedule, with everything the limits in `tried` need."""
+    ours = OURS if ours is None else ours
     truth, fitting = (np.random.default_rng(s) for s in np.random.SeedSequence([seed, year, 1 + number]).spawn(2))
     x = real + np.linalg.cholesky(cover) @ truth.standard_normal(len(real))
     blank = [(f, 0, None if shot is None else 0.) for f, _, shot in rows]
-    results, share, means = invent(blank, OURS, tiers, x, {}, truth, None, centers, LEVEL)
-    found = verdict(*flat(comparison(results, tiers, cover, fitting)[0]))
+    results, share, means = invent(blank, ours, tiers, x, {}, truth, None, centers, LEVEL)
+    found = verdict(*flat(comparison(results, tiers, cover, fitting, ours=ours)[0]))
     return dict(share=share, means=means, range=found['share'], gap=found['gap'], ahead=found['ahead'])
 
 
-def tried(found, *, count_failed_divisions=False):
+def tried(found, *, count_failed_divisions=False, ours=None):
     """The published limits for the invented seasons of one schedule."""
+    ours = OURS if ours is None else ours
     lost = [f['error'] for f in found if 'error' in f]
     good = [{k: np.array(v) for k, v in f.items()} for f in found if 'error' not in f]
     if len(found) != TRIES:
@@ -327,7 +331,7 @@ def tried(found, *, count_failed_divisions=False):
     if not good:
         failure = dict(seasons=len(found), lost=lost, passed=False)
         if count_failed_divisions:
-            failure.update(coverage=0., coverage_bound=0., divisions=dict.fromkeys(OURS, 0.))
+            failure.update(coverage=0., coverage_bound=0., divisions=dict.fromkeys(ours, 0.))
         return failure
     gaps = [f['share'][:, None] - f['share'] for f in good]
     inside = np.array([(f['range'][0] <= f['share']) & (f['share'] <= f['range'][1]) for f in good])
@@ -338,9 +342,17 @@ def tried(found, *, count_failed_divisions=False):
     rate, top = ratio(wrong, [(n.sum() - len(n)) / 2 for n in near])
     bound = each.mean() - 1.645 * each.std(ddof=1) / len(each)**.5
     division_coverage = inside.sum(0) / len(found) if count_failed_divisions else inside.mean(0)
-    return dict(seasons=len(found), lost=lost, coverage=each.mean(), coverage_bound=bound, divisions=dict(zip(OURS, division_coverage)),
-                lowest_pair=pairs.mean(0).min(), wrong=int(sum(wrong)), wrong_rate=rate, wrong_bound=top,
-                passed=bool(bound >= .85 and top <= .05 and not lost))
+    pair_coverage = pairs.mean(0)
+    result = dict(seasons=len(found), lost=lost, coverage=each.mean(), coverage_bound=bound,
+                  divisions=dict(zip(ours, division_coverage, strict=True)), lowest_pair=pair_coverage.min(),
+                  wrong=int(sum(wrong)), wrong_rate=rate, wrong_bound=top, passed=bool(bound >= .85 and top <= .05 and not lost))
+    if ours != OURS:
+        first, second = np.triu_indices(len(ours), k=1)
+        coverage = np.minimum(pair_coverage[first, second], pair_coverage[second, first])
+        lowest = coverage.min()
+        result['lowest_pairs'] = [(ours[i], ours[j]) for i, j, value in zip(first, second, coverage, strict=True)
+                                  if value == lowest]
+    return result
 
 
 def save(path, made, work):
