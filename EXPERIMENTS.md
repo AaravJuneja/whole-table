@@ -3481,7 +3481,7 @@ After the first 22 worlds were saved, the queue resumed using a worker memory es
 | Different firm verdicts where the exact samples are more than two points from the line | None | None |
 | Cup calibration for the Championship and Segunda | 2.24 standard deviations | 0.73 and 0.12 |
 
-The largest removal shift was 27.68 Elo for the Bundesliga when the Champions League links were removed. The cup checks use 163 English and 68 Spanish ties over five seasons. The largest difference in a gap-range end was 0.77 points. Exact sampling differs on one pair: it puts Segunda ahead of the Eredivisie in 95.725% of paired draws under the less favourable UEFA assumption. The published fit puts it at 95.498%, so the archive leaves the pair unsettled.
+The largest removal shift was 27.68 Elo for the Premier League when the Champions League links were removed. The cup checks use 163 English and 68 Spanish ties over five seasons. The largest difference in a gap-range end was 0.77 points. Exact sampling differs on one pair: it puts Segunda ahead of the Eredivisie in 95.725% of paired draws under the less favourable UEFA assumption. The published fit puts it at 95.498%, so the archive leaves the pair unsettled.
 
 **What we can say about 2017/18.** Sixteen of 36 pairs clear the firm threshold. La Liga has the highest estimate at 65.6% expected points share (90% range: 57.6% to 72.0%). The Premier League follows at 61.2% (53.8% to 68.2%). La Liga is ahead in 70.3% of paired draws under the less favourable UEFA assumption, leaving the pair unsettled. These comparisons cannot show changes in strength between seasons.
 
