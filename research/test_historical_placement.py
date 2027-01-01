@@ -196,3 +196,44 @@ class HistoricalSchedule(TestCase):
             self.assertEqual(json.loads(path.with_suffix('.started.json').read_bytes()), made)
             with self.assertRaisesRegex(ValueError, 'already started'):
                 save(path, made, lambda: self.fail('A second fit started'), seal_at_start=True)
+
+    def test_expansion_cannot_recreate_a_lost_judgment_or_world_after_judgment_starts(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'matches.json').write_text('{}')
+            options = ['--year', '2025', '--seed', '7', '--expansion']
+            with (patch.object(historical_placement, 'load', return_value=(None,) * 5),
+                  patch.object(historical_placement, 'audit', return_value={'passed': True}),
+                  patch.object(historical_placement, 'commit', return_value='runner'),
+                  patch.object(historical_placement, 'versions', return_value={}),
+                  patch.object(historical_placement, 'published'),
+                  patch.object(placing, 'TRIES', 1),
+                  patch.object(placing, 'attempt', return_value={}) as attempt,
+                  patch.object(placing, 'tried', return_value={'passed': True}) as tried,
+                  patch.object(placing, 'run', side_effect=KeyboardInterrupt) as fit,
+                  patch('builtins.print')):
+                def command(step, *args):
+                    with patch('sys.argv', ['placement', step, folder, *args, *options]):
+                        historical_placement.main()
+
+                command('plan')
+                plan, = root.glob('*/plan.json')
+                options.extend(['--plan', plan.parent.name])
+                command('try', '0')
+                command('judge')
+                judgment = plan.with_name('invented.json')
+                saved = judgment.read_bytes()
+                judgment.unlink()
+                with self.assertRaisesRegex(ValueError, 'The judgment already started'):
+                    command('judge')
+                judgment.write_bytes(saved)
+                with self.assertRaises(KeyboardInterrupt):
+                    command('run')
+                judgment.unlink()
+                plan.with_name('world-0.json').unlink()
+                for step, args in [('try', ('0',)), ('judge', ())]:
+                    with self.assertRaisesRegex(ValueError, 'The real fit already started'):
+                        command(step, *args)
+                attempt.assert_called_once()
+                tried.assert_called_once()
+                fit.assert_called_once()

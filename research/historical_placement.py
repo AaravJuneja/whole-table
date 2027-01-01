@@ -196,14 +196,17 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_SH if args.step == 'try' else fcntl.LOCK_EX)
             if judgment.exists():
                 raise ValueError('The invented seasons have already been judged; recover any missing world files')
-            if real.exists():
-                raise ValueError('The real result already exists; recover the missing invented judgment')
+            if real.exists() or real.with_suffix('.started.json').exists():
+                raise ValueError('The real fit already started; recover the missing invented judgment')
+            if judgment.with_suffix('.started.json').exists():
+                raise ValueError('The judgment already started; recover the missing invented judgment')
             if args.step == 'try':
                 save(folder / f'world-{args.world}.json', made | {'world': args.world},
                      lambda: placing.attempt(rows, tiers, settings, cover, centers, seed, args.year, args.world, ours=ours))
             else:
                 worlds = [read_result(folder / f'world-{n}.json', made | {'world': n}) for n in range(placing.TRIES)]
-                found = save(judgment, made, lambda: placing.tried(worlds, count_failed_divisions=detailed_checks, ours=ours))
+                found = save(judgment, made, lambda: placing.tried(worlds, count_failed_divisions=detailed_checks, ours=ours),
+                             seal_at_start=args.expansion)
                 print(json.dumps(found, indent=2))
     elif args.step == 'run':
         if not read_result(judgment, made)['passed']:
