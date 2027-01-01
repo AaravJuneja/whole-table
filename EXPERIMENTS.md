@@ -3444,6 +3444,47 @@ The largest removal shift was 27.12 Elo for the Eredivisie when its most-linked 
 | Placement launcher | `50acd6ba96ed288aeae5396015fb14c2270cb5e5e93d4563d3cc8f0c6b5a30fe` |
 | Python launcher | `e3d25003eccbdaae24a9394fa5a0908d4c79ccd4fc90211cbdfbd1b0a44a70d6` |
 
+### Historical placement: 2017/18, result of 2 January 2027
+
+The [registered plan](#historical-placement-201718-rule-of-2-january-2027) passed. The 2017/18 export has JSON content digest `1ee1e109a185f69ed9819a9ed7022b6896a943552e86b419b26538455d1ea09d`.
+
+**Schedule: passed.** All nine divisions stayed connected after each most-linked-club cut, with at least 38 direct matches left. Both cross-tier cup pools are present in all five seasons, with 39 English and 14 Spanish ties in 2017/18.
+
+**Invented seasons: passed.** The 90% share ranges held the answer in 504 of 540 cases (93.3%), with a 90.99% lower bound. There were nine wrong firm calls among 638 comparisons between divisions within 50 Elo (1.41%), with a 2.23% upper bound. No fit failed. The least-covered pair's gap range held the answer in 53 of 60 worlds (88.3%).
+
+| Division | Share ranges that held the answer |
+| --- | ---: |
+| Premier League | 56/60 |
+| Championship | 56/60 |
+| Bundesliga | 60/60 |
+| Serie A | 55/60 |
+| Ligue 1 | 57/60 |
+| Eredivisie | 54/60 |
+| Primeira Liga | 56/60 |
+| La Liga | 56/60 |
+| Segunda | 54/60 |
+
+After the first 22 worlds were saved, the queue resumed using a worker memory estimate based on observed peak usage. The resumed launcher's private SHA-256 is `cec1e87d1603cc0a4bf4580ca91af32cb2444434015ae0fc897cab36ea8e549c`. The runner, input, seed, result checks and 900 MB system reserve stayed the same. All 60 worlds were saved and judged together once.
+
+**Real checks: all 81 passed.** The single fit used 3,452 target league matches, 692 UEFA matches including qualifiers and 53 cross-tier cup matches. The independently verified standings include all 180 clubs. They list Belenenses under its 2017/18 identity. The fit follows the professional squad across the later split.
+
+| Check | Limit | Result |
+| --- | ---: | ---: |
+| Largest shift after changing the starting strength | 25 Elo | 5.39 Elo |
+| Direct matches left after removing the most-linked club or tied clubs | At least 1 | 38 |
+| Largest relative shift from removing evidence, among shifts above 15 Elo | 3.25 times expected | 2.25 times expected |
+| Exact sampler average acceptance under each UEFA assumption | At least 80% | 94.85% and 94.83% |
+| Settings with exact sampler acceptance below 30%, under either assumption | At most 1% | None |
+| Largest difference from the exact samples: expected points share | 0.75 points | 0.18 points |
+| Largest difference: ends of the 90% share range | 1.5 points | 0.38 points |
+| Largest difference: ends of the rank range | 1 place | None |
+| Different firm verdicts where the exact samples are more than two points from the line | None | None |
+| Cup calibration for the Championship and Segunda | 2.24 standard deviations | 0.73 and 0.12 |
+
+The largest removal shift was 27.68 Elo for the Premier League when the Champions League links were removed. The cup checks use 163 English and 68 Spanish ties over five seasons. The largest difference in a gap-range end was 0.77 points. Exact sampling differs on one pair: it puts Segunda ahead of the Eredivisie in 95.725% of paired draws under the less favourable UEFA assumption. The published fit puts it at 95.498%, so the archive leaves the pair unsettled.
+
+**What we can say about 2017/18.** Sixteen of 36 pairs clear the firm threshold. La Liga has the highest estimate at 65.6% expected points share (90% range: 57.6% to 72.0%). The Premier League follows at 61.2% (53.8% to 68.2%). La Liga is ahead in 70.3% of paired draws under the less favourable UEFA assumption, leaving the pair unsettled. These comparisons cannot show changes in strength between seasons.
+
 ### Eleven-division comparison: 2025/26 rule of 1 January 2027
 
 **Question.** Does the [placement method](#placing-leagues-with-the-new-model-rule-of-29-december-2026) pass its checks when Belgium's Pro League and Türkiye's Süper Lig join the comparison pool? The reference comparison still covers nine divisions. A pass permits a separately labelled 2025/26 comparison among these eleven, using the same method for every division: expected points share against the same opponents, with equal weight per club within each division and equal weight per division.
