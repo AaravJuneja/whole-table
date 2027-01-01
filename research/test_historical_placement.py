@@ -166,3 +166,33 @@ class HistoricalSchedule(TestCase):
                     historical_placement.main()
                 attempt.assert_called_once_with(None, None, None, None, None, 7, 2025, 4, ours=ours)
                 self.assertEqual(read_result(plan_path.parent / 'world-4.json', made | {'world': 4}), {'world_result': True})
+
+    def test_expansion_requires_cross_tier_cup_evidence_in_all_five_seasons(self):
+        ours = historical_placement.EXPANSION
+        top = [d for d in ours if d not in placing.PAIRS]
+        rows = [(fixture(2025, home, away, club, 'Champions League'), 0, None)
+                for home, away in zip(top, top[1:]) for club in range(3)]
+        rows += [(fixture(year, low, high, club, cup), 0, None) for year in range(2021, 2026)
+                 for (low, high), cup in zip(placing.PAIRS.items(), ('FA Cup', 'Copa del Rey')) for club in range(2)]
+        rows += [(fixture(2023, low, high, 2, cup), 0, None)
+                 for (low, high), cup in zip(placing.PAIRS.items(), ('FA Cup', 'Copa del Rey'))]
+        rows += [(fixture(2024, home, away, 0, 'Champions League'), 0, None) for home, away in zip(top, top[1:])]
+        self.assertTrue(audit(rows, year=2025, ours=ours)['passed'])
+        rows = [r for r in rows if not (r[0].season == 2021 and r[0].competition == 'Copa del Rey')]
+        report = audit(rows, year=2025, ours=ours)
+        self.assertTrue(report['connected'])
+        self.assertFalse(report['passed'])
+
+    def test_interrupted_expansion_real_fit_cannot_start_again(self):
+        def interrupted():
+            raise KeyboardInterrupt
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'real.json'
+            made = {'seed': 7}
+            with self.assertRaises(KeyboardInterrupt):
+                save(path, made, interrupted, seal_at_start=True)
+            self.assertFalse(path.exists())
+            self.assertEqual(json.loads(path.with_suffix('.started.json').read_bytes()), made)
+            with self.assertRaisesRegex(ValueError, 'already started'):
+                save(path, made, lambda: self.fail('A second fit started'), seal_at_start=True)

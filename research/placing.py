@@ -342,9 +342,17 @@ def tried(found, *, count_failed_divisions=False, ours=None):
     rate, top = ratio(wrong, [(n.sum() - len(n)) / 2 for n in near])
     bound = each.mean() - 1.645 * each.std(ddof=1) / len(each)**.5
     division_coverage = inside.sum(0) / len(found) if count_failed_divisions else inside.mean(0)
-    return dict(seasons=len(found), lost=lost, coverage=each.mean(), coverage_bound=bound, divisions=dict(zip(ours, division_coverage, strict=True)),
-                lowest_pair=pairs.mean(0).min(), wrong=int(sum(wrong)), wrong_rate=rate, wrong_bound=top,
-                passed=bool(bound >= .85 and top <= .05 and not lost))
+    pair_coverage = pairs.mean(0)
+    result = dict(seasons=len(found), lost=lost, coverage=each.mean(), coverage_bound=bound,
+                  divisions=dict(zip(ours, division_coverage, strict=True)), lowest_pair=pair_coverage.min(),
+                  wrong=int(sum(wrong)), wrong_rate=rate, wrong_bound=top, passed=bool(bound >= .85 and top <= .05 and not lost))
+    if ours != OURS:
+        first, second = np.triu_indices(len(ours), k=1)
+        coverage = np.minimum(pair_coverage[first, second], pair_coverage[second, first])
+        lowest = coverage.min()
+        result['lowest_pairs'] = [(ours[i], ours[j]) for i, j, value in zip(first, second, coverage, strict=True)
+                                  if value == lowest]
+    return result
 
 
 def save(path, made, work):

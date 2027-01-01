@@ -97,11 +97,12 @@ def audit(rows, year=YEAR, *, ours=placing.OURS):
                    if f.competition in CROSS_TIER and {f.home_division, f.away_division} == {low, high})
     by_season = {y: {low: cups[y, low] for low in placing.PAIRS}
                  for y in range(year - placing.YEARS + 1, year + 1)}
+    cup_years = by_season if ours == EXPANSION else (year,)
     joined = len(ledger['components']) == 1
     check = dict(connected=joined, club_cuts=cuts, cross_tier_cups=by_season,
                   passed=joined and len(cuts) == len(ours)
                  and all(c['connected'] and c['direct'] > 0 for c in cuts.values())
-                 and all(by_season[year].values()))
+                  and all(n > 0 for cup_year in cup_years for n in by_season[cup_year].values()))
     if year == 2019:
         annotated = [f for f, *_ in rows if isinstance(f, HistoricalFixture)]
         counts = Counter(f.closed_minutes for f in annotated if f.season == year)
@@ -118,9 +119,15 @@ def read_result(path, made):
     return found
 
 
-def save(path, made, work):
+def save(path, made, work, *, seal_at_start=False):
     """Count non-finite numerical output as a failed attempt before saving."""
     def checked():
+        if seal_at_start:
+            # placing.save holds the result lock before calling this function.
+            marker = path.with_suffix('.started.json')
+            if marker.exists():
+                raise ValueError(f'{path.stem} already started; recover its result or withhold the comparison')
+            write(marker, made)
         result = placing.plain(work())
         try:
             json.dumps(result, allow_nan=False)
@@ -201,7 +208,8 @@ def main():
     elif args.step == 'run':
         if not read_result(judgment, made)['passed']:
             raise ValueError('The invented seasons did not pass')
-        found = save(real, made, lambda: placing.run(rows, tiers, cover, seed, args.year, separate_sampler=detailed_checks, ours=ours))
+        found = save(real, made, lambda: placing.run(rows, tiers, cover, seed, args.year, separate_sampler=detailed_checks, ours=ours),
+                     seal_at_start=args.expansion)
         print(json.dumps({k: v for k, v in found.items() if k in ('limits', 'checks_passed', 'error')}, indent=2))
 
 
