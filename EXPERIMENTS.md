@@ -3350,7 +3350,7 @@ The largest removal shift was 22.89 Elo for the Eredivisie when its most-linked 
 
 **Decision.** Publish all nine divisions only if the schedule, invented seasons and real checks pass. Use expected points share against the same opponents, weighting divisions equally and clubs equally within each division. Use the fitted UEFA effect for the headline estimate and the wider 90% ranges across the fitted effect and the 50 Elo assumption. Report the lower share ahead. A firm verdict requires the same division to be ahead in at least 95.5% of paired draws under both assumptions. These comparisons cannot establish changes of strength between seasons.
 
-**Input.** The 2014/15 to 2018/19 window contains 83,969 fixtures. Of 17,237 played matches in the ranked divisions, 14,015 have paired shots, including all 3,430 played target matches. The target also has 405 UEFA qualifiers, 330 UEFA main-round matches and 47 cross-tier cup matches. Count completed matches once on their completion date, using goals by the end of regulation. Unplayed awards stay with the standings. Follow the [source checks](DATA.md#historical-placement-inputs-for-201819) for identity joins and outside-league exclusions.
+**Input.** The 2014/15 to 2018/19 window contains 83,897 fixtures. Of 17,236 played matches in the ranked divisions, 14,014 have paired shots, including all 3,430 played target matches. The target also has 405 UEFA qualifiers, 330 UEFA main-round matches and 47 cross-tier cup matches. Count completed matches once on their completion date, using goals by the end of regulation. Awards for unplayed or unfinished matches stay with the standings. Exclude the completed Pembroke versus Mosta match formally annulled for interference with play. Follow the [source checks](DATA.md#historical-placement-inputs-for-201819) for identity joins and outside-league exclusions. Independent review caught administrative results in the first draft input, which was never fitted or simulated.
 
 **Venue.** Preserve the home effect for verified alternate hosts and keep the original home and away ordering in UEFA, including at neutral grounds. Use zero home effect at the two 2014/15 finals, the six UEFA ties moved to Cyprus, documented shared domestic grounds in Andorra, Gibraltar and San Marino, and the checked Ukrainian shared-ground case. Keep the carried Encamp exceptions and other checked venue designations. The window has no COVID closure shift. The separate July Elo prior keeps its 65 Elo nominal home term. Learn club spreads from the seasons before the target.
 
@@ -3360,7 +3360,7 @@ The largest removal shift was 22.89 Elo for the Eredivisie when its most-linked 
 
 **Real fit.** After the schedule and invented seasons pass, fit the fixed input once with 64 settings and 19,968 draws per UEFA assumption. Record the start before the fit, apply every real placement check, and require at least 80% average exact-sampler acceptance and at most 1% of settings below 30% acceptance separately under each assumption. Save and report the result either way. Recover lost judgments or real results from their original artifacts. Publish the archive only from a passing result and the independently checked tables. Previous judged seasons and the sealed, weekly and live tests stay frozen.
 
-**Registration.** Seed `2027010102`, runner `5ac00ac6eb01ee5d5b18b2e1b98dcdd619bec1d0`, input SHA-256 `6951525e7d8a2a7edeb1f60139bea49efbd8bfaceebfebf968c461f66dbd46a8`, plan `93ff1b38bc665e52da362263c2cb8448020d5d04e870b407c7e72962e930c46f`. The plan binds the runner, input, seed and numerical environment. Run `python -m research.historical_placement audit <folder> --year 2018` in the pinned checkout to verify the schedule. The launcher requires the published plan and checks the 2019/20 result before running.
+**Registration.** Seed `2027010102`, runner `5ac00ac6eb01ee5d5b18b2e1b98dcdd619bec1d0`, input SHA-256 `2d23928673a59a4ecf28a55e9929734bc7ec30ff8b7416955aabdafa00d46d67`, plan `6a8fb722ff562a312bda4d1f156c65b7a5364ae24fcd04dbffa3eb66d4882d16`. The plan binds the runner, input, seed and numerical environment. Run `python -m research.historical_placement audit <folder> --year 2018` in the pinned checkout to verify the schedule. The launcher requires the published plan and checks the 2019/20 result before running.
 
 | Private artifact | SHA-256 |
 | --- | --- |
@@ -3368,7 +3368,11 @@ The largest removal shift was 22.89 Elo for the Eredivisie when its most-linked 
 | Audited 2014/15 UEFA fixture ledger | `1fd1892fd909983c4f32bcf9ab33882511b151a2854178d7827e612bdead2688` |
 | Audited 2014/15 cross-tier cup ledger | `d55586215eecec54b72528ec70d6ba8831aee6b42545acb682c94d08b48400e8` |
 | Verified 2018/19 table base | `91c06bffb3353dde40b56888a047d8c5fbf21269cedea6744fb58677a122df59` |
-| Launcher | `c6bdd4b3ba991e80fbfdf9c5853df00a0049b69e6d6b484ef2cdee815b171dcb` |
+| Follow-up source annotations | `538c15064d1426e0fba228cdbc3b6799c549c0c7882401ee12f2f3f7d54fc1a3` |
+| Individual follow-up rulings with source links | `61fa02ce96f8e6947a48179b3943cfe1d48b07da10382418fda3efc7f1bd228c` |
+| Follow-up reconciliation script | `a67c72c07cae6151e85925ec9b27d4986d6c0b96befe88eaef6d6875a35e1a1a` |
+| Launcher | `d4399dc6dbff8ab84b1b4be6add9f49787e5ceadff2f018507d0b38f9e741f10` |
+| Python launcher | `e3d25003eccbdaae24a9394fa5a0908d4c79ccd4fc90211cbdfbd1b0a44a70d6` |
 
 ### Eleven-division comparison: 2025/26 rule of 1 January 2027
 
