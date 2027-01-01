@@ -3415,6 +3415,33 @@ The largest removal shift was 27.12 Elo for the Eredivisie when its most-linked 
 
 **What we can say about 2018/19.** Sixteen of 36 pairs clear the firm threshold. La Liga has the highest estimate at 65.5% expected points share (90% range: 57.7% to 72.1%). The Premier League follows at 62.1% (55.0% to 69.0%). La Liga is ahead in 67.1% of paired draws under the less favourable UEFA assumption, leaving the pair unsettled. These comparisons cannot show changes in strength between seasons.
 
+### Historical placement: 2017/18, rule of 2 January 2027
+
+**Decision.** Release all nine divisions only if the schedule, invented seasons and real fit pass. Compare expected points share against common opponents, weighting divisions equally and clubs equally within each division. The headline uses the fitted UEFA effect. Show the wider 90% ranges and lower proportion ahead across the fitted effect and the 50 Elo assumption. A firm verdict needs the same side ahead in at least 95.5% of paired draws under both assumptions. These estimates cannot measure changes between seasons.
+
+**Input and venues.** The 2013/14 to 2017/18 window contains 84,125 fixtures. Of 17,192 played matches in the nine divisions, 12,962 have paired shots. All 3,452 target league matches have shots for both clubs; the target also contains 362 UEFA qualifiers, 330 main-round UEFA matches and 53 cross-tier cups. Count completed matches once on the date of completion with regulation margins. Unplayed and unfinished awards stay with the standings. Exclude matches annulled for interference with play, including Bylis versus Laçi, and standalone promotion or relegation deciders outside the held league coverage. Preserve UEFA's home and away ordering. Match venues use the [source audit](DATA.md#historical-placement-inputs-for-201718): ordinary and alternate hosts retain their home effect, while the finals, Dynamo Kyiv versus Valencia in Nicosia, Wigan versus Arsenal at Wembley and documented shared domestic grounds have zero home effect. There is no pandemic closure shift. The July Elo prior retains its nominal-home 65 Elo term and club spreads are learned before the target.
+
+**Schedule.** Require all nine divisions to stay connected after each division's most-linked-club cut, including tied clubs. Count only main-round direct links and require some to remain after every cut. Require both cross-tier cup pools in all five seasons. The fewest direct matches remaining in a cut is 38. There are 39 English and 14 Spanish cross-tier ties in the target, and 163 and 68 across the window.
+
+**Invented seasons.** Apply the [registered placement rule](#placing-leagues-with-the-new-model-rule-of-29-december-2026) to 60 new worlds from its first scenario, using the exact schedule, shot mask, settings and covariance. Start each fit from zero. Count failed or non-finite fits as misses and require zero failed fits. Require at least an 85% lower bound for coverage of the 90% ranges and at most a 5% upper bound for wrong firm comparisons within 50 Elo. Report pooled and per-division coverage and the least-covered gap. Use one BLAS thread per worker and start up to four worlds at once, leaving 900 MB available after allowing for the incoming worker and further growth of active workers. An interrupted world can resume before judgment only if it saved no result. Seal the judgment's start and judge once.
+
+**Real fit.** Only after the first two gates pass, seal the real fit's start and run once with 64 settings and 19,968 draws per UEFA assumption. Require every real placement check to pass, plus at least 80% mean exact-sampler acceptance and at most 1% of settings under 30% acceptance separately for each assumption. Report the outcome either way. Recover a lost result from its original artifacts. Only a pass can supply an archive export. The other judged seasons and the sealed, weekly and live confirmation tests stay frozen.
+
+**Registration.** Seed `2027010201`, runner `2d7c47ec1208d93dbe856ffb8cf8b18f3f3bf175`, input SHA-256 `1afe3b16fc0fd35e8ad03433b679e13ad44862a37531c6aa8dd350b9a000d810`, plan `e7e3f8495e1a5e9d57554176610105678726c68fb737e0564dd67e59d0eaf03e`. The plan binds the runner, input, seed and numerical environment. Use `python -m research.historical_placement audit <folder> --year 2017` in the pinned checkout for the schedule check. The launcher requires the published plan and verifies the 2018/19 result before starting. The source files and mixed data stay private.
+
+| Private artifact | SHA-256 |
+| --- | --- |
+| 2013/14 held supporting-file digests | `908f0450e03a4e3ad1114573e6b3b42ac29b302c1b9352f81291f7def5a734cd` |
+| 2013/14 UEFA score and venue ledger | `7cadb2f92ddec37e0e7f59b3eb6682f829554c91f809c695092d3a5cecab687f` |
+| 2013/14 cross-tier cup ledger | `f27d95709e6ceae179654a340caab8a41a7467c96fb4680f542e12735420407b` |
+| 2013/14 cup venue ledger | `727c1c9529dfb9be32e987de34658ea452c42e9db75f1cded54a621a27eb923e` |
+| Supporting-league source annotations | `fee4ac4998924855f3a8d0c40bc989e7a74703e57c97898fe7b7ac5f6e70352a` |
+| 2017/18 verified table base | `150672d5a2011bacaf111fa85f06f93976cbf848338b1d5574efb2699277bb70` |
+| Assembly script | `aa39d1b2c14a4a538d81b68160cd595e7a4475dfc21d8f2440fcdc6cc551ab7d` |
+| Score-blind schedule audit | `ec239feec68d3c5b9f4d081803f81cd39a7d69674c40ee7600d02c92a291f` |
+| Placement launcher | `50acd6ba96ed288aeae5396015fb14c2270cb5e5e93d4563d3cc8f0c6b5a30fe` |
+| Python launcher | `e3d25003eccbdaae24a9394fa5a0908d4c79ccd4fc90211cbdfbd1b0a44a70d6` |
+
 ### Eleven-division comparison: 2025/26 rule of 1 January 2027
 
 **Question.** Does the [placement method](#placing-leagues-with-the-new-model-rule-of-29-december-2026) pass its checks when Belgium's Pro League and Türkiye's Süper Lig join the comparison pool? The reference comparison still covers nine divisions. A pass permits a separately labelled 2025/26 comparison among these eleven, using the same method for every division: expected points share against the same opponents, with equal weight per club within each division and equal weight per division.
