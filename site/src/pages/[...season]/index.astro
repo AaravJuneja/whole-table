@@ -1,6 +1,6 @@
 ---
 import Layout from '../../Layout.astro';
-import { isExample, isFindings, seasonPaths } from '../../data';
+import { expansion, isExample, isFindings, seasonPaths } from '../../data';
 import type { Season } from '../../export';
 import { closeCalls, date, divisionChecks, olderChecks } from '../../format';
 import Findings from '../../Findings.astro';
@@ -9,6 +9,7 @@ import Ranges from '../../Ranges.astro';
 export const getStaticPaths = seasonPaths;
 const {season} = Astro.props as {season: Season};
 const {base, divisions, order} = season;
+const expanded = Boolean(season.playoffs);
 const league = (d: typeof divisions[number]) => ({id: d.id, name: d.name, href: `${base}/leagues/${d.id}/`, note: `${d.country} · ${d.clubs.length} clubs`, strip: divisions.indexOf(d) + 1});
 const rows = (order
   ? order.map((p, i) => ({...league(divisions[i]!), rank: p.rank, estimate: p.whole}))
@@ -22,10 +23,10 @@ const calls = order && closeCalls(rows, season.pairs);
 const played = divisions.map(({evidence: {domestic: d}}) => Math.round(100 * (d.used + d.notes.length) / d.expected));
 const historicalCheck = season.season === '2023/24' ? 'historical' : `historical-${season.season.slice(0, 4)}`;
 ---
-<Layout title={isFindings ? 'Experimental ranking' : 'League strength'} cover="bend" season={season}>
+<Layout title={expanded ? 'Eleven divisions' : isFindings ? 'Experimental ranking' : 'League strength'} cover="bend" season={season}>
   <Fragment slot="intro">
     <p>How would each league fare against the same opponents? We give every club equal weight, from champions to last place.</p>
-    {isFindings ? <>
+    {expanded ? <p><strong>This is a separate 2025/26 comparison.</strong> Belgium’s Pro League and Türkiye’s Süper Lig join the opponent pool. Each division counts equally. The estimates use a different set of opponents from the nine-division table. <a href="/checks/#eleven-divisions">See the checks for this comparison</a>.</p> : isFindings ? <>
       {season.partial && <p><strong>This is our estimate as of {date(season.cutoff)}, not a forecast of the final table.</strong> We’ve counted {Math.min(...played)}% to {Math.max(...played)}% of each division’s matches this season.</p>}
       {season.season < '2024/25'
         ? <p><strong>This ranking is experimental.</strong> Its <a href={`/checks/#${historicalCheck}`}>own checks</a> passed on the {season.season} schedule and results. That doesn’t prove the order is right.</p>
@@ -33,20 +34,21 @@ const historicalCheck = season.season === '2023/24' ? 'historical' : `historical
     </>
       : <p>These estimates are still being tested, and the ranges show how uncertain they are.</p>}
     <p><a href={`${base}/versus/`}>Compare two leagues</a> or <a href={`${base}/versus/#meetings`}>see how the divisions connect</a>.</p>
+    {expansion && !base && <p><a href={`${expansion.base}/#reading`}>See the separate 2025/26 comparison with Belgium and Türkiye</a>.</p>}
   </Fragment>
   {rows.length > 0 && <section aria-label="League strength estimates">
     {calls && <>
       <h2 class="ranking-headline">{calls.headline}</h2>
-      <p class="ranking-rule">Each row names the leagues we can’t separate from that division. We only call one league stronger if it comes out ahead in at least 95.5% of model runs.</p>
+      <p class="ranking-rule">Each row names the leagues we can’t separate from that division. We only call one league stronger if it comes out ahead in at least 95.5% of model runs{expanded && ' under both UEFA assumptions'}.</p>
     </>}
-    <Ranges column="Division" rows={rows} close={calls?.names} caption={order ? `${season.label} · Experimental ranking` : `${isExample ? 'Example' : 'Europe'} · ${rows.length} of ${divisions.length} divisions compared`} />
+    <Ranges column="Division" rows={rows} close={calls?.names} caption={order ? `${season.label} · ${expanded ? 'Eleven divisions' : 'Experimental ranking'}` : `${isExample ? 'Example' : 'Europe'} · ${rows.length} of ${divisions.length} divisions compared`} />
     <p class="note">We sort by estimated points share. A win counts as one point, a draw as half and a loss as zero. The middle line marks 50%, an even contest.</p>
     {order && <p class="note">We also check each division’s place in the table. {divisionChecks(cleared, divisions.length)}{season.checkedTo && ` ${olderChecks(season.checkedTo)}`} A better model could move any division.</p>}
     <details><summary>Why can two divisions have the same rank range?</summary>
       <p>We show the middle 90% of positions for each division across all model runs. Two leagues can have the same range even if one usually finishes higher. To tell them apart, we compare their positions in each run. <a href="/method/">Read the method</a>.</p>
     </details>
   </section>}
-  {isFindings && <Findings season={season} />}
+  {isFindings && !expanded && <Findings season={season} />}
   {!isFindings && withheld.length > 0 && <section class="block">
     <h2>Outside the comparison</h2>
     {withheld.map(d => <article class="entry" id={`division-${d.id}`}>

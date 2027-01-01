@@ -3,7 +3,7 @@ import Layout from '../Layout.astro';
 import Forecasts from '../Forecasts.astro';
 import Recheck from '../Recheck.astro';
 import Thirds from '../Thirds.astro';
-import { data, isExample, isFindings, seasons } from '../data';
+import { data, expansion, isExample, isFindings, seasons } from '../data';
 import { crossDivision } from '../export';
 const {accuracy: {seasons: years, scores, limits, calibration}} = data;
 const cross = scores.find(s => s.group === crossDivision);
@@ -78,6 +78,11 @@ const inventedLabels = ['Seasons', 'Ranges that held the answer', 'Wrong calls o
     <p id="historical-2019">For 2019/20 the ranges held the answer in 497 of 540 cases (92.0%) across 60 invented seasons. There were 19 wrong firm calls in 635 comparisons between close leagues. All nine divisions passed the real checks. Two pairs switch verdict near the 95.5% line under exact sampling. <a href={`${record}#historical-placement-201920-result-of-1-january-2027`}>Read the 2019/20 checks</a>.</p>
     <p>We found errors in some earlier inputs from outside the nine divisions. Their effect on the published rankings is unknown. <a href="https://github.com/AaravJuneja/whole-table/blob/main/DATA.md#corrections-to-outside-league-context">See which inputs are affected</a>.</p>
   </section>
+  {expansion && <section class="block" id="eleven-divisions">
+    <h2>Can we compare eleven divisions?</h2>
+    <p><strong>The separate 2025/26 comparison passed.</strong> In 60 invented seasons, 623 of 660 ranges held the answer. There were seven wrong firm calls in 918 comparisons between close leagues and no failed fits. The real checks passed for all eleven divisions, and a slower sampler agreed on all 55 verdicts.</p>
+    <p><a href={`${expansion.base}/#reading`}>See the eleven-division comparison</a> or <a href={`${record}#eleven-division-comparison-202526-result-of-1-january-2027`}>read the full checks</a>.</p>
+  </section>}
   <section class="block">
     <h2>Does each league’s place hold up?</h2>
     <p>One famous club or one good cup run shouldn’t decide a league’s place. These checks look for that in every season.</p>

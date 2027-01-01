@@ -3,7 +3,7 @@ import { isFindings } from './data';
 import type { Season } from './export';
 import { share, versus } from './format';
 
-const {divisions, pairs, base} = (Astro.props as {season: Season}).season;
+const {divisions, pairs, base, playoffs} = (Astro.props as {season: Season}).season;
 const {from,to} = divisions[0]!.evidence.window;
 const links = divisions.flatMap(d => d.evidence.opponents.filter(o => d.id < o.division));
 const cups = links.reduce((sum,o) => sum + o.cup,0);
@@ -29,7 +29,7 @@ const most = Math.max(...links.map(o => o.cup + o.uefa));
   <section class="block">
     <h2>Who met whom?</h2>
     <p>Pick a pair to compare the leagues. Darker circles mean more matches. A zero means we have no direct link in our records.</p>
-    <table class="map">
+    <table class:list={['map', {expanded: playoffs}]}>
       <caption>{from} to {to} · Matches between divisions</caption>
       <thead><tr><th scope="col">League</th>{divisions.map(d => <th scope="col" aria-label={d.name}><span>{d.name.split(' of ')[0]}</span></th>)}</tr></thead>
       <tbody>{divisions.map(d => <tr>
@@ -44,11 +44,11 @@ const most = Math.max(...links.map(o => o.cup + o.uefa));
         })}
       </tr>)}</tbody>
     </table>
-    <p class="note">Each match appears in both leagues’ rows. We count it once in the total. Matches against clubs outside these nine divisions are left out.</p>
+    <p class="note">Each match appears in both leagues’ rows. We count it once in the total. Matches against clubs outside these {playoffs ? 'eleven' : 'nine'} divisions are left out.</p>
   </section>
   <section class="block">
     <h2>Which clubs played the most?</h2>
-    <p>A long fixture list can come from just a few clubs. These are the busiest clubs in each division and their share of its matches against the other eight.</p>
+    <p>A long fixture list can come from just a few clubs. These are the busiest clubs in each division and their share of its matches against the other {playoffs ? 'ten' : 'eight'}.</p>
     <table class="forecasts"><caption>Clubs with the most meetings, {from} to {to} · Figures per club</caption>
       <thead><tr><th scope="col">Division</th><th scope="col">Club</th><th scope="col">Matches</th><th scope="col">Share</th></tr></thead>
       <tbody>{divisions.map((d,i) => {
@@ -100,5 +100,6 @@ const most = Math.max(...links.map(o => o.cup + o.uefa));
     .map th:first-child { width:29%; padding-right:2px }
     .map th,.map td { font-size:clamp(11px,3.15vw,14px) }
     .map td a { height:44px }
+    .map.expanded td { font-size:10px }
   }
 </style>

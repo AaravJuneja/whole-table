@@ -117,6 +117,12 @@ The domestic ledger's `used`, table-only `notes`, optional `remaining` and optio
 
 Under their separate registered rules, [2019/20](../EXPERIMENTS.md#historical-placement-201920-rule-of-1-january-2027), [2020/21](../EXPERIMENTS.md#historical-placement-202021-rule-of-31-december-2026), [2021/22](../EXPERIMENTS.md#historical-placement-202122-rule-of-31-december-2026), [2022/23](../EXPERIMENTS.md#historical-placement-202223-rule-of-30-december-2026) and [2023/24](../EXPERIMENTS.md#historical-placement-202324-rule-of-30-december-2026) each need all nine divisions complete with passing checks. The site verifies the SHA-256 of each reviewed export's JSON content before it builds the archive. Each export comes from the single saved historical fit and the independently checked domestic tables; public builds don't have the private match data needed to repeat the schedule checks.
 
+## Eleven-division comparison
+
+`site/comparison-2025.json` has `kind: "expansion"` and its own address, `/2025-26/eleven/`. It carries the same ranking, checks and evidence fields as the season files, with the nine reference divisions followed by Pro League and Süper Lig. It must contain all 55 pairs, eleven passing divisions and the exact reviewed JSON digest. It is separate from the season switch and never changes the active comparison pool, club pages or forecast test.
+
+The Pro League's `finalTable` holds its regular season. The top-level `playoffs` holds its `champions`, `europe` and `relegation` group tables. The rows have the final league position and group results, with `startingPoints` in place of `adjustment`. The first two groups start with half their regular season points rounded up; the relegation group keeps all regular season points. The standings and fixture checks reconcile the 240 regular matches and 72 group matches separately. Standalone qualification and relegation deciders are outside these tables.
+
 ## Current clubs
 
 Pass `clubs.json` as the optional fourth file to `bun run findings`. Without it the site omits the club pages and links. `bun run build` uses invented data from `example.ts`.
