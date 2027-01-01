@@ -197,11 +197,16 @@ class HistoricalSchedule(TestCase):
             with self.assertRaisesRegex(ValueError, 'already started'):
                 save(path, made, lambda: self.fail('A second fit started'), seal_at_start=True)
 
-    def test_expansion_cannot_recreate_a_lost_judgment_or_world_after_judgment_starts(self):
+    def test_sealed_placements_cannot_recreate_results_after_judgment_starts(self):
+        for year, flags in (('2018', []), ('2025', ['--expansion'])):
+            with self.subTest(year=year):
+                self.check_sealed_placement(year, flags)
+
+    def check_sealed_placement(self, year, flags):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'matches.json').write_text('{}')
-            options = ['--year', '2025', '--seed', '7', '--expansion']
+            options = ['--year', year, '--seed', '7', *flags]
             with (patch.object(historical_placement, 'load', return_value=(None,) * 5),
                   patch.object(historical_placement, 'audit', return_value={'passed': True}),
                   patch.object(historical_placement, 'commit', return_value='runner'),
@@ -218,6 +223,8 @@ class HistoricalSchedule(TestCase):
 
                 command('plan')
                 plan, = root.glob('*/plan.json')
+                with patch('sys.stderr'), self.assertRaises(SystemExit):
+                    command('try', '0')
                 options.extend(['--plan', plan.parent.name])
                 command('try', '0')
                 command('judge')

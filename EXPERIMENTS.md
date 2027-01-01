@@ -3346,6 +3346,35 @@ The largest removal shift was 22.89 Elo for the Eredivisie when its most-linked 
 
 **What we can say about 2019/20.** Thirteen of 36 pairs clear the firm threshold. La Liga leads with an estimated 63.6% expected points share (90% range: 55.6% to 70.8%). The Premier League follows at 61.8% (54.1% to 69.1%). La Liga is ahead in 59.0% of paired draws under the less favourable UEFA assumption, so the pair is unsettled. These comparisons cannot show changes in strength between seasons.
 
+### Historical placement: 2018/19, rule of 1 January 2027
+
+**Decision.** Publish all nine divisions only if the schedule, invented seasons and real checks pass. Use expected points share against the same opponents, weighting divisions equally and clubs equally within each division. Use the fitted UEFA effect for the headline estimate and the wider 90% ranges across the fitted effect and the 50 Elo assumption. Report the lower share ahead. A firm verdict requires the same division to be ahead in at least 95.5% of paired draws under both assumptions. These comparisons cannot establish changes of strength between seasons.
+
+**Input.** The 2014/15 to 2018/19 window contains 83,885 fixtures. Of 17,236 played matches in the ranked divisions, 14,014 have paired shots, including all 3,430 played target matches. The target also has 405 UEFA qualifiers, 330 UEFA main-round matches and 47 cross-tier cup matches. Count completed matches once on their completion date, using goals by the end of regulation. Awards for unplayed or unfinished matches stay with the standings. Exclude the completed Pembroke versus Mosta match formally annulled for interference with play. Follow the [source checks](DATA.md#historical-placement-inputs-for-201819) for identity joins and outside-league exclusions. Independent review caught administrative results in the first two draft inputs, neither of which was fitted or simulated.
+
+**Venue.** Preserve the home effect for verified alternate hosts and keep the original home and away ordering in UEFA, including at neutral grounds. Use zero home effect at the two 2014/15 finals, the six UEFA ties moved to Cyprus, documented shared domestic grounds in Andorra, Gibraltar and San Marino, and the checked Ukrainian shared-ground case. Keep the carried Encamp exceptions and other checked venue designations. The window has no COVID closure shift. The separate July Elo prior keeps its 65 Elo nominal home term. Learn club spreads from the seasons before the target.
+
+**Schedule.** Before fitting, require connectivity among all nine divisions on the full schedule and after each division's most-linked club cut, including tied clubs. Require positive direct evidence after each cut and both cross-tier cup pools in every season. Count only main-round direct links. The observed minimum across the cuts is 42. The English and Spanish pools contain 33 and 14 target ties and 167 and 70 over the full window.
+
+**Invented seasons.** Use the first scenario of the [placement rule](#placing-leagues-with-the-new-model-rule-of-29-december-2026) for 60 worlds on the exact fixture and shot-availability schedule. Use the registered settings and covariance and start each fit from zero. Require a lower coverage bound of at least 85% for the 90% share ranges, an upper wrong-firm-call bound of at most 5% for divisions within 50 Elo, and zero failed fits. Non-finite output fails. Report pooled and per-division coverage over all 60 worlds, including failures as misses, and report the least-covered gap. Use one BLAS thread per worker, at most four workers and a 900 MB memory reserve. Resume interrupted worlds only if no result was saved and judgment has yet to start. Record the start of judgment and judge once.
+
+**Real fit.** After the schedule and invented seasons pass, fit the fixed input once with 64 settings and 19,968 draws per UEFA assumption. Record the start before the fit, apply every real placement check, and require at least 80% average exact-sampler acceptance and at most 1% of settings below 30% acceptance separately under each assumption. Save and report the result either way. Recover lost judgments or real results from their original artifacts. Publish the archive only from a passing result and the independently checked tables. Previous judged seasons and the sealed, weekly and live tests stay frozen.
+
+**Registration.** Seed `2027010102`, runner `5ac00ac6eb01ee5d5b18b2e1b98dcdd619bec1d0`, input SHA-256 `b092cab0d51fcba0ce11900e272107f23dd489ffa310834806932cf87482bd52`, plan `f7a20fce7f32290fcb5d8e4e9e4274fccbfdc1ee383942bd6bfa3b193aac6ae8`. The plan binds the runner, input, seed and numerical environment. Run `python -m research.historical_placement audit <folder> --year 2018` in the pinned checkout to verify the schedule. The launcher requires the published plan and checks the 2019/20 result before running.
+
+| Private artifact | SHA-256 |
+| --- | --- |
+| Held 2014/15 supporting-file digests | `6bb53caf605ee390c0c0e3b7d9b174eddbdf506641673707eb9183bc9d2a08f8` |
+| Audited 2014/15 UEFA fixture ledger | `1fd1892fd909983c4f32bcf9ab33882511b151a2854178d7827e612bdead2688` |
+| Audited 2014/15 cross-tier cup ledger | `d55586215eecec54b72528ec70d6ba8831aee6b42545acb682c94d08b48400e8` |
+| Verified 2018/19 table base | `91c06bffb3353dde40b56888a047d8c5fbf21269cedea6744fb58677a122df59` |
+| Follow-up source annotations | `e0336586092a91f275b0376ed4a535ac797396375c5aa4f1046b22619a116631` |
+| Annotation dispositions | `0af5113b759c6f031efff387407ec59f0d384e0027a4c0ef343cf8923761e606` |
+| Individual follow-up rulings with source links | `cf3a55604f04f8fafbcee7b7e79b6fde0b642c5a54f9965b87a73c6278693fac` |
+| Follow-up reconciliation script | `9d2db70987278aa363908eaee34aa9760379652bac80ad1a8c78ae542300a4d8` |
+| Launcher | `d4399dc6dbff8ab84b1b4be6add9f49787e5ceadff2f018507d0b38f9e741f10` |
+| Python launcher | `e3d25003eccbdaae24a9394fa5a0908d4c79ccd4fc90211cbdfbd1b0a44a70d6` |
+
 ### Eleven-division comparison: 2025/26 rule of 1 January 2027
 
 **Question.** Does the [placement method](#placing-leagues-with-the-new-model-rule-of-29-december-2026) pass its checks when Belgium's Pro League and Türkiye's Süper Lig join the comparison pool? The reference comparison still covers nine divisions. A pass permits a separately labelled 2025/26 comparison among these eleven, using the same method for every division: expected points share against the same opponents, with equal weight per club within each division and equal weight per division.
