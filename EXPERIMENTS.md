@@ -3380,6 +3380,8 @@ The largest removal shift was 22.89 Elo for the Eredivisie when its most-linked 
 
 The [registered plan](#historical-placement-201819-rule-of-1-january-2027) passed. The 2018/19 export has JSON content digest `79766060f246a6f158a51090712a0dbd2053cf6ed9860c3a8cddd329a67d97c4`.
 
+Review of the 2017/18 input later found at least 16 broken season-to-season links in the judged 2018/19 window. The affected clubs include Milton Keynes Dons, Burton Albion, Ingolstadt, Nürnberg, Paderborn, Fortuna Düsseldorf, Nancy, Évian, Gazélec Ajaccio, Carpi, Cesena, Brescia and Pescara. Each break gave a continuing club the wider entrant prior. The effect on the published comparison is unknown; the fit stays frozen.
+
 **Schedule: passed.** All nine divisions stayed connected after each most-linked-club cut, with at least 42 direct matches left. Each of the five seasons contains cross-tier matches from both cup pools, including 33 English and 14 Spanish ties in 2018/19.
 
 **Invented seasons: passed.** The 90% share ranges held the answer in 513 of 540 cases (95.0%); the lower bound was 93.24%. There were six wrong firm calls in 630 comparisons between divisions within 50 Elo (0.95%); the upper bound was 1.54%. No fit failed. The least-covered pair's gap range held the answer in 54 of 60 worlds (90.0%).
@@ -3414,6 +3416,33 @@ The [registered plan](#historical-placement-201819-rule-of-1-january-2027) passe
 The largest removal shift was 27.12 Elo for the Eredivisie when its most-linked club was removed. The cup checks use 167 English and 70 Spanish ties over five seasons. The exact samples agree with all 36 verdicts. The largest difference in a gap-range end was 0.91 points.
 
 **What we can say about 2018/19.** Sixteen of 36 pairs clear the firm threshold. La Liga has the highest estimate at 65.5% expected points share (90% range: 57.7% to 72.1%). The Premier League follows at 62.1% (55.0% to 69.0%). La Liga is ahead in 67.1% of paired draws under the less favourable UEFA assumption, leaving the pair unsettled. These comparisons cannot show changes in strength between seasons.
+
+### Historical placement: 2017/18, rule of 2 January 2027
+
+**Decision.** Release all nine divisions only if the schedule, invented seasons and real fit pass. Compare expected points share against common opponents, weighting divisions equally and clubs equally within each division. The headline uses the fitted UEFA effect. Show the wider 90% ranges and lower proportion ahead across the fitted effect and the 50 Elo assumption. A firm verdict needs the same side ahead in at least 95.5% of paired draws under both assumptions. These estimates cannot measure changes between seasons.
+
+**Input and venues.** The 2013/14 to 2017/18 window contains 84,140 fixtures. Of 17,192 played matches in the nine divisions, 12,962 have paired shots. All 3,452 target league matches have shots for both clubs; the target also contains 362 UEFA qualifiers, 330 main-round UEFA matches and 53 cross-tier cups. Count completed matches once on the date of completion with regulation margins, including 15 games annulled for withdrawal or league eligibility in the added 2013/14 season. Supporting-league coverage in the four carried seasons still omits some played matches later annulled. Unplayed and unfinished awards stay with the standings. Exclude matches annulled for interference with play, including Bylis versus Laçi, and standalone promotion or relegation deciders outside the held league coverage. Keep each fixture's recorded home and away order. Ordinary and alternate hosts retain their home effect. The [source audit](DATA.md#historical-placement-inputs-for-201718) documents the neutral fixtures, including six short-notice Ukrainian relocations to third-party grounds, and two relocated fixtures for which visiting Dynamo Kyiv gets the home effect at its Olympic Stadium. There is no separate attendance effect in this window, including for Ukrainian games closed to supporters in May 2014. The July Elo prior retains its nominal-home 65 Elo term and club spreads are learned before the target.
+
+**Schedule.** Require all nine divisions to stay connected after each division's most-linked-club cut, including tied clubs. Count only main-round direct links and require some to remain after every cut. Require both cross-tier cup pools in all five seasons. The fewest direct matches remaining in a cut is 38. There are 39 English and 14 Spanish cross-tier ties in the target, and 163 and 68 across the window.
+
+**Invented seasons.** Apply the [registered placement rule](#placing-leagues-with-the-new-model-rule-of-29-december-2026) to 60 new worlds from its first scenario, using the exact schedule, shot mask, settings and covariance. Start each fit from zero. Count failed or non-finite fits as misses and require zero failed fits. Require at least an 85% lower bound for coverage of the 90% ranges and at most a 5% upper bound for wrong firm comparisons within 50 Elo. Report pooled and per-division coverage and the least-covered gap. Use one BLAS thread per worker and start up to four worlds at once, leaving 900 MB available after allowing for the incoming worker and further growth of active workers. An interrupted world can resume before judgment only if it saved no result. Seal the judgment's start and judge once.
+
+**Real fit.** Only after the first two gates pass, seal the real fit's start and run once with 64 settings and 19,968 draws per UEFA assumption. Require every real placement check to pass, plus at least 80% mean exact-sampler acceptance and at most 1% of settings under 30% acceptance separately for each assumption. Report the outcome either way. Recover a lost result from its original artifacts. Only a pass can supply an archive export. The other judged seasons and the sealed, weekly and live confirmation tests stay frozen.
+
+**Registration.** Seed `2027010201`, runner `2d7c47ec1208d93dbe856ffb8cf8b18f3f3bf175`, input SHA-256 `db259eddf7122ed71b62c13aea0d2cd34a4ac0ea7fbe16c0be0533469258c5cb`, plan `2e4204012417f2219b76ad945ff35d743f14fbe3b5714b012959973d202746e4`. The plan binds the runner, input, seed and numerical environment. Use `python -m research.historical_placement audit <folder> --year 2017` in the pinned checkout for the schedule check. The launcher requires the published plan and verifies the 2018/19 result before starting. Independent review of the draft found split club identities, missing played results and venue corrections. The earlier draft inputs were replaced before any simulation or fit. The source files and mixed data stay private.
+
+| Private artifact | SHA-256 |
+| --- | --- |
+| 2013/14 held supporting-file digests | `908f0450e03a4e3ad1114573e6b3b42ac29b302c1b9352f81291f7def5a734cd` |
+| 2013/14 UEFA score and venue ledger | `7cadb2f92ddec37e0e7f59b3eb6682f829554c91f809c695092d3a5cecab687f` |
+| 2013/14 cross-tier cup ledger | `f27d95709e6ceae179654a340caab8a41a7467c96fb4680f542e12735420407b` |
+| 2013/14 cup venue ledger | `727c1c9529dfb9be32e987de34658ea452c42e9db75f1cded54a621a27eb923e` |
+| Supporting-league source annotations | `fee4ac4998924855f3a8d0c40bc989e7a74703e57c97898fe7b7ac5f6e70352a` |
+| 2017/18 verified table base | `150672d5a2011bacaf111fa85f06f93976cbf848338b1d5574efb2699277bb70` |
+| Assembly script | `6a3b17dfea0f1e10ffe6587a9f532d92a51568a3b6806b3cc282a028e69314e9` |
+| Score-blind schedule audit | `ec239feec68d3c5b9f4d081803f81cd39a7d69674c40ee7600d02c92c82a291f` |
+| Placement launcher | `50acd6ba96ed288aeae5396015fb14c2270cb5e5e93d4563d3cc8f0c6b5a30fe` |
+| Python launcher | `e3d25003eccbdaae24a9394fa5a0908d4c79ccd4fc90211cbdfbd1b0a44a70d6` |
 
 ### Eleven-division comparison: 2025/26 rule of 1 January 2027
 

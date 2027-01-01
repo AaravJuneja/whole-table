@@ -28,6 +28,7 @@ from .worlds import commit, versions, token
 YEAR = 2023
 SEED = 2026123010
 EXPANSION = (*placing.OURS, 'B1', 'T1')
+SEALED_YEARS = (2017, 2018)
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,7 +98,7 @@ def audit(rows, year=YEAR, *, ours=placing.OURS):
                    if f.competition in CROSS_TIER and {f.home_division, f.away_division} == {low, high})
     by_season = {y: {low: cups[y, low] for low in placing.PAIRS}
                  for y in range(year - placing.YEARS + 1, year + 1)}
-    cup_years = by_season if year == 2018 or ours == EXPANSION else (year,)
+    cup_years = by_season if year in SEALED_YEARS or ours == EXPANSION else (year,)
     joined = len(ledger['components']) == 1
     check = dict(connected=joined, club_cuts=cuts, cross_tier_cups=by_season,
                   passed=joined and len(cuts) == len(ours)
@@ -159,7 +160,7 @@ def main():
             parser.error(f'Choose a world from 0 to {placing.TRIES - 1}')
     elif args.world is not None:
         parser.error('Only try accepts a world number')
-    seal_at_start = args.year == 2018 or args.expansion
+    seal_at_start = args.year in SEALED_YEARS or args.expansion
     detailed_checks = args.year == 2019 or seal_at_start
     if detailed_checks and args.step in ('try', 'judge', 'run') and args.plan is None:
         parser.error('Execution requires the published plan digest')

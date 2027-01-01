@@ -167,21 +167,26 @@ class HistoricalSchedule(TestCase):
                 attempt.assert_called_once_with(None, None, None, None, None, 7, 2025, 4, ours=ours)
                 self.assertEqual(read_result(plan_path.parent / 'world-4.json', made | {'world': 4}), {'world_result': True})
 
-    def test_expansion_requires_cross_tier_cup_evidence_in_all_five_seasons(self):
-        ours = historical_placement.EXPANSION
+    def test_sealed_placements_require_both_cup_pools_in_all_five_seasons(self):
+        for year, ours in ((2017, placing.OURS), (2018, placing.OURS), (2025, historical_placement.EXPANSION)):
+            with self.subTest(year=year):
+                self.check_cup_pools(year, ours)
+
+    def check_cup_pools(self, year, ours):
         top = [d for d in ours if d not in placing.PAIRS]
-        rows = [(fixture(2025, home, away, club, 'Champions League'), 0, None)
+        rows = [(fixture(year, home, away, club, 'Champions League'), 0, None)
                 for home, away in zip(top, top[1:]) for club in range(3)]
-        rows += [(fixture(year, low, high, club, cup), 0, None) for year in range(2021, 2026)
+        rows += [(fixture(season, low, high, club, cup), 0, None) for season in range(year - 4, year + 1)
                  for (low, high), cup in zip(placing.PAIRS.items(), ('FA Cup', 'Copa del Rey')) for club in range(2)]
-        rows += [(fixture(2023, low, high, 2, cup), 0, None)
+        rows += [(fixture(year - 2, low, high, 2, cup), 0, None)
                  for (low, high), cup in zip(placing.PAIRS.items(), ('FA Cup', 'Copa del Rey'))]
-        rows += [(fixture(2024, home, away, 0, 'Champions League'), 0, None) for home, away in zip(top, top[1:])]
-        self.assertTrue(audit(rows, year=2025, ours=ours)['passed'])
-        rows = [r for r in rows if not (r[0].season == 2021 and r[0].competition == 'Copa del Rey')]
-        report = audit(rows, year=2025, ours=ours)
-        self.assertTrue(report['connected'])
-        self.assertFalse(report['passed'])
+        rows += [(fixture(year - 1, home, away, 0, 'Champions League'), 0, None) for home, away in zip(top, top[1:])]
+        self.assertTrue(audit(rows, year=year, ours=ours)['passed'])
+        for cup in ('FA Cup', 'Copa del Rey'):
+            missing_pool = [r for r in rows if not (r[0].season == year - 4 and r[0].competition == cup)]
+            report = audit(missing_pool, year=year, ours=ours)
+            self.assertTrue(report['connected'])
+            self.assertFalse(report['passed'])
 
     def test_interrupted_expansion_real_fit_cannot_start_again(self):
         def interrupted():
@@ -198,7 +203,7 @@ class HistoricalSchedule(TestCase):
                 save(path, made, lambda: self.fail('A second fit started'), seal_at_start=True)
 
     def test_sealed_placements_cannot_recreate_results_after_judgment_starts(self):
-        for year, flags in (('2018', []), ('2025', ['--expansion'])):
+        for year, flags in (('2017', []), ('2018', []), ('2025', ['--expansion'])):
             with self.subTest(year=year):
                 self.check_sealed_placement(year, flags)
 
