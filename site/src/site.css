@@ -20,6 +20,8 @@
 [data-strip="7"] { --ground:#ff8026; --strip:#191298; --front:#fff6da; --trim:#ffc5e1; --print:var(--strip) }
 [data-strip="8"] { --ground:#70f8da; --strip:#132b44; --front:#fff6b0; --trim:#ed1477; --print:var(--strip) }
 [data-strip="9"] { --ground:#610c44; --strip:#ffabdb; --front:#21073e; --trim:#ffed98; --print:var(--strip) }
+[data-strip="10"] { --ground:#cf9f37; --strip:#1a2840; --front:#fff1ca; --trim:#fff1ca; --print:var(--strip) }
+[data-strip="11"] { --ground:#145459; --strip:#f5e3b6; --front:#0c3538; --trim:#f5e3b6; --print:var(--strip) }
 body { background:var(--paper); color:var(--ink); margin:0; font:17px/1.45 DM,sans-serif; letter-spacing:-.02em }
 .wrap { width:min(92%,1190px); margin:auto }
 .sr,.skip:not(:focus) { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }

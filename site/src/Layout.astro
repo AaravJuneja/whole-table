@@ -10,6 +10,7 @@ import './site.css';
 interface Props { title: string; cover: Cover | 'clubs'; full?: boolean; strip?: number; pageTitle?: string; season?: Season }
 const {title, cover, full, strip, pageTitle = title, season = cover === 'clubs' ? seasons[0] : latest} = Astro.props;
 const {divisions, base} = season;
+const expanded = Boolean(season.playoffs);
 const files = import.meta.glob<string>('./art/*.html', {query: '?raw', import: 'default'});
 const artwork = cover === 'clubs' ? '' : await files[`./art/${cover}.html`]();
 const sheet = (name: string) => `/art/${name}.css`;
@@ -30,7 +31,7 @@ const colour = (from: string): string => {
   return found[2] ? colour(found[2]) : found[1];
 };
 const league = strip ? divisions[strip - 1] : undefined;
-const showSeasons = !!Astro.props.season && seasons.length > 1;
+const showSeasons = !!Astro.props.season && seasons.length > 1 && !expanded;
 const local = (url: string) => url === '/' || url === '/versus/' ? base + url : url;
 const years = data.accuracy.seasons;
 const period = Astro.props.season ? season.label : cover === 'arch' && !isFindings ? `${years[0]} to ${years.at(-1)}` : '';
@@ -43,7 +44,7 @@ const period = Astro.props.season ? season.label : cover === 'arch' && !isFindin
     <meta name="theme-color" content={cover === 'clubs' ? '#d5ff57' : colour(ground)} />
     <meta name="robots" content="noindex" />
     {!isExample && <link rel="canonical" href={new URL(path, Astro.site)} />}
-    <title>{isExample ? 'Example: ' : ''}{pageTitle}{showSeasons && ` ${season.label}`} | Whole Table</title>
+    <title>{isExample ? 'Example: ' : ''}{pageTitle}{showSeasons && ` ${season.label}`}{expanded && ' · 2025/26 eleven divisions'} | Whole Table</title>
     <link rel="icon" href={ball} type="image/webp" />
     <link rel="preload" href={cover === 'clubs' ? '/fonts/archivo.woff2' : '/fonts/barlowcondensed0.woff2'} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/dmsans0.woff2" as="font" type="font/woff2" crossorigin />
@@ -65,7 +66,7 @@ const period = Astro.props.season ? season.label : cover === 'arch' && !isFindin
       {film && <div class="sequence">
         <div class="camera">
           {cover === 'bend' && isFindings && <div class="stands" aria-hidden="true">
-            {divisions.map(d => <Picture name={`scarf-${d.id}`} width="1550" height="230" sizes="(max-width:740px) 75vw, 33vw" alt="" loading="lazy" decoding="async" fetchpriority="low" />)}
+            {(expanded ? latest.divisions : divisions).map(d => <Picture name={`scarf-${d.id}`} width="1550" height="230" sizes="(max-width:740px) 75vw, 33vw" alt="" loading="lazy" decoding="async" fetchpriority="low" />)}
           </div>}
           <div class="poster" aria-hidden="true">
             <Fragment set:html={artwork.replace(/^<input[^>]+>/, '')} />
@@ -92,10 +93,11 @@ const period = Astro.props.season ? season.label : cover === 'arch' && !isFindin
           </figcaption>
         </figure>}
         <div class="intro">
-          {showSeasons ? <SeasonTickets season={season} /> : !full && <div class="season">{period && <strong>{period}</strong>} <span>{isExample ? 'Fictional example' : 'Experimental'}</span></div>}
+          {showSeasons ? <SeasonTickets season={season} /> : !full && <div class="season">{period && <strong>{period}</strong>} <span>{expanded ? 'Eleven divisions' : isExample ? 'Fictional example' : 'Experimental'}</span></div>}
           <h1 id={showSeasons ? 'summary' : undefined} tabindex={showSeasons ? -1 : undefined}
             class:list={{long: title.length > 26, broad: words.some(word => word.length > 11)}}>{film ? words.map((word,i) => <>{i > 0 && ' '}<span>{word}</span></>) : `${full ? `${number(cover)}. ` : ''}${title}`}</h1>
           <slot name="intro" />
+          {expanded && <p><a href="/">Back to the nine-division reference</a></p>}
         </div>
       </div>}
       <slot />

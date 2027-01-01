@@ -3,16 +3,16 @@ import Layout from '../../../Layout.astro';
 import Ranges from '../../../Ranges.astro';
 import Connections from '../../../Connections.astro';
 import Picture from '../../../Picture.astro';
-import { isFindings, latest, seasons } from '../../../data';
+import { comparisons, isFindings, latest } from '../../../data';
 import type { Export, Season } from '../../../export';
 import { date, points, runShare, verdict, versus } from '../../../format';
 
 export function getStaticPaths() {
   // Keep the same pair when switching seasons on the overview with the meetings grid.
   const {a, b} = latest.pairs.find(p => p.status === 'not_separated') ?? latest.pairs[0];
-  return seasons.flatMap(season => {
+  return comparisons.flatMap(season => {
     const path = season.base.slice(1) || undefined;
-    const opening = season.pairs.find(p => p.a === a && p.b === b)!;
+    const opening = season.pairs.find(p => season.playoffs ? p.a === 'pro-league' && p.b === 'super-lig' : p.a === a && p.b === b)!;
     return [{params: {season: path, pair: undefined}, props: {season, pair: opening}},
       ...season.pairs.map(pair => ({params: {season: path, pair: `${pair.a}/${pair.b}`}, props: {season, pair}}))];
   });
@@ -27,6 +27,7 @@ const rows = [a,b].flatMap(d => {
   return estimate ? [{name:d.name, note:`${d.clubs.length} clubs`, estimate}] : [];
 });
 const {window, opponents} = a.evidence;
+const expansionScarf: Record<string, string> = {'pro-league': 'knit7', 'super-lig': 'knit8'};
 const failed = [a, b].filter(d => order?.some(o => o.id === d.id && o.unresolved));
 const meetings = opponents.find(o => o.division === b.id);
 ---
@@ -35,14 +36,15 @@ const meetings = opponents.find(o => o.division === b.id);
     <p>Choose two leagues to compare their clubs against the same opponents.</p>
     {isFindings && <p><strong>This comparison is experimental.</strong> {failed.length ? <>
       At least one of the latest checks failed for {failed.map((d, i) => <>{i > 0 && ' and '}<a href={`${base}/leagues/${d.id}/#evidence`}>{d.name}</a></>)}. Treat this comparison with extra care.
-    </> : <>The model passed <a href="/checks/">our checks</a>, but that doesn’t prove the answer is right.</>}</p>}
+    </> : <>The model passed <a href={season.playoffs ? '/checks/#eleven-divisions' : '/checks/'}>our checks</a>, but that doesn’t prove the answer is right.</>}</p>}
   </Fragment>
   <nav class="picker" aria-label="Choose leagues">
     {[a,b].map((side, i) => {
       const keep = i ? a : b;
       return <details name="league">
         <summary><span class="sr">Change {i ? 'second' : 'first'} league: </span>
-          {isFindings ? <Picture name={`scarf-${side.id}`} width="1550" height="230" sizes="(max-width:740px) 86vw, 45vw" alt={side.name} /> : side.name}
+          {expansionScarf[side.id] ? <Picture name={expansionScarf[side.id]} width="1680" height="252" alt={side.name} />
+            : isFindings ? <Picture name={`scarf-${side.id}`} width="1550" height="230" sizes="(max-width:740px) 86vw, 45vw" alt={side.name} /> : side.name}
         </summary>
         {divisions.map((d, j) => d !== keep && d !== side &&
           <a href={versus(keep.id,d.id,base)}><span class="scarf" data-strip={j+1}>{d.name}</span></a>)}
@@ -53,6 +55,7 @@ const meetings = opponents.find(o => o.division === b.id);
     <h2 class:list={{withheld: pair.status === 'withheld'}}>{verdict(pair.status,a.name,b.name)}</h2>
     {pair.status !== 'withheld' && <>
       <p><span>{a.name}</span> came out ahead in <strong>{runShare(pair.aAhead)}</strong> of model runs and <span>{b.name}</span> in <strong>{runShare(pair.bAhead)}</strong>. We need at least <strong>95.5%</strong> to call one stronger.</p>
+      {season.playoffs && <p>Each league’s figure uses the lower support under the two UEFA assumptions.</p>}
       <Ranges column="League" domestic={false} rows={rows} caption={`Estimate as of ${date(season.cutoff)}`} />
       <p>Estimated gap ({a.name} minus {b.name}): <strong>{points(pair.gap.value)}</strong>. The 90% range is <em>{points(pair.gap.low)} to {points(pair.gap.high)}</em>.</p>
       <details><summary>What does the gap measure?</summary>
@@ -66,7 +69,7 @@ const meetings = opponents.find(o => o.division === b.id);
     <p>From {window.from} to {window.to}, {meetings ? <>our records include <strong>{meetings.uefa + meetings.cup} matches</strong> between clubs from these divisions ({meetings.uefa} in UEFA competitions, {meetings.cup} in domestic cups). Only the clubs that qualified or entered the cups played in them.</> : <>we have no direct meetings in our records. Other leagues can connect them indirectly.</>}</p>
     <nav class="jumps" aria-label="League profiles and forecasts">{[a,b].map(d => <a href={`${base}/leagues/${d.id}/`}>{d.name}</a>)}<a href="/predictions/">Match predictions</a></nav>
   </section>
-  {Astro.params.pair ? <a class="back" href={`${base}/versus/#meetings`}>See how all nine divisions connect</a> : <Connections season={season} />}
+  {Astro.params.pair ? <a class="back" href={`${base}/versus/#meetings`}>See how all {season.playoffs ? 'eleven' : 'nine'} divisions connect</a> : <Connections season={season} />}
 </Layout>
 
 <style>

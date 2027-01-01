@@ -69,7 +69,7 @@ export function closeCalls(ranked: {id: string; name: string}[], pairs: Export['
     if (!run.every(other => together(id, other))) break;
     run.push(id);
   }
-  const count = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][run.length];
+  const count = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'][run.length] ?? run.length;
   if (run.length === ranked.length) return {names, headline: `All ${count} leagues are too close to order`};
   if (run.length >= 2) return {names, headline: clear
     ? `Clear at the top, then ${count} too close to order`

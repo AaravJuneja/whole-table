@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { asSeason, checkAddresses, load, loadClubs, loadPredictions, loadSeason } from './src/export.ts';
+import { asSeason, checkAddresses, expansionBase, load, loadClubs, loadExpansion, loadPredictions, loadSeason } from './src/export.ts';
 import { example, exampleClubs, examplePredictions } from './example.ts';
 import { covers } from './src/posters.ts';
 
@@ -24,6 +24,7 @@ const seasons = checkAddresses(current
     loadSeason(local('season-2021.json'), data, '/2021-22'), loadSeason(local('season-2020.json'), data, '/2020-21'),
     loadSeason(local('season-2019.json'), data, '/2019-20')]
   : [asSeason(data, '')]);
+const expansion = kind === 'findings' ? loadExpansion(local('comparison-2025.json'), data) : null;
 const predictions = kind === 'example' ? loadPredictions(examplePredictions(), data)
   : forecasts ? loadPredictions(JSON.parse(readFileSync(forecasts, 'utf8')), data) : null;
 const ratings = kind === 'example' ? loadClubs(exampleClubs(seasons[0]), seasons[0])
@@ -51,14 +52,14 @@ const { build } = await import('astro');
 try {
   // Pass the validated snapshot to the templates once. Never copy the export to dist.
   await build({vite: {define: {__WHOLE_TABLE__: JSON.stringify(data), __SEASONS__: JSON.stringify(seasons),
-    __PREDICTIONS__: JSON.stringify(predictions), __CLUBS__: JSON.stringify(ratings)}}});
+    __EXPANSION__: JSON.stringify(expansion), __PREDICTIONS__: JSON.stringify(predictions), __CLUBS__: JSON.stringify(ratings)}}});
   const required = new Set(['_headers', 'method/index.html', 'data/index.html',
     'checks/index.html', 'posters/index.html', 'predictions/index.html',
     'art/club-world.svg', 'art/club-orbit.css', 'fonts/archivo.woff2', 'fonts/archivo.txt',
     ...(ratings ? ['clubs/index.html', ...ratings.leagues.flatMap(({clubs}) => clubs.flatMap(({id}) => [
       `clubs/${id}/index.html`, ...clubs.filter(c => c.id > id).map(c => `clubs/${id}/${c.id}/index.html`),
     ]))] : []),
-    ...seasons.flatMap(({base, pairs, divisions}) => ['/index.html', '/versus/index.html',
+    ...(expansion ? [...seasons, expansion] : seasons).flatMap(({base, pairs, divisions}) => ['/index.html', '/versus/index.html',
       ...pairs.map(({a,b}) => `/versus/${a}/${b}/index.html`), ...divisions.map(d => `/leagues/${d.id}/index.html`)]
       .map(page => `${base}${page}`.slice(1))),
     ...covers.flatMap(c => [`posters/${c}/index.html`, `art/${c}.css`, `art/${c}-print.avif`, `art/${c}-print.webp`]),
@@ -69,7 +70,9 @@ try {
     'fonts/barlowcondensed0.woff2', 'fonts/barlowcondensed.txt',
     'fonts/dmsans0.woff2', 'fonts/dmsans1.woff2', 'fonts/dmsans.txt']);
   for (const path of readdirSync('dist', {recursive: true, encoding: 'utf8'})) {
-    if (statSync(`dist/${path}`).isDirectory() && /^(?:_astro|fonts|data|method|checks|art|predictions|clubs(?:\/[\w-]+){0,2}|posters(?:\/[\w-]+)?|(?:\d{4}-\d\d\/?)?(?:versus(?:\/[\w-]+){0,2}|leagues(?:\/[\w-]+)?)?)$/.test(path)) continue;
+    const directory = path.startsWith(`${expansionBase.slice(1)}/`) ? path.slice(expansionBase.length) : path;
+    if (statSync(`dist/${path}`).isDirectory() && (path === expansionBase.slice(1) ||
+      /^(?:_astro|fonts|data|method|checks|art|predictions|clubs(?:\/[\w-]+){0,2}|posters(?:\/[\w-]+)?|(?:\d{4}-\d\d\/?)?(?:versus(?:\/[\w-]+){0,2}|leagues(?:\/[\w-]+)?)?)$/.test(directory))) continue;
     if (!required.delete(path) && !/^_astro\/[\w.-]+\.[\w-]+\.(woff2|css)$/.test(path) && !/^(?:fonts\/[\w-]+\.txt|art\/(?:scarf-[\w-]+|knit\d)\.(?:avif|webp)|art\/logo-[\w-]+\.svg)$/.test(path)) {
       throw new Error(`Unexpected public file: ${path}`);
     }

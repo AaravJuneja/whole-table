@@ -34,11 +34,12 @@ const evidence = object({
   outside: count,
   largest: object({clubs: z.array(text).min(1), matches: positive, share}).optional(),
 });
+const standing = {position: positive, club: id, played: count, won: count, drawn: count,
+  lost: count, goalsFor: count, goalsAgainst: count, points: z.int()};
 const finalTable = z.discriminatedUnion('status', [
   object({status: z.literal('withheld'), reason: text}),
   object({status: z.literal('verified'), source: object(citation), notes: z.array(text),
-    rows: z.array(object({position: positive, club: id, played: count, won: count, drawn: count,
-      lost: count, goalsFor: count, goalsAgainst: count, adjustment: z.int(), points: z.int()}))}),
+    rows: z.array(object({...standing, adjustment: z.int()}))}),
 ]);
 const club = {...identity, newcomer: z.boolean()};
 const common = {...identity, country: text, tier: positive, evidence, finalTable, checks};
@@ -100,6 +101,13 @@ const ranked = object({
   model: object({commit: text, inputManifest: text, draws: positive}),
   divisions: z.array(object({...common, ...placing, clubs: z.array(object(club))})), pairs: z.array(pair),
 });
+const playoff = object({id: z.enum(['champions', 'europe', 'relegation']),
+  rows: z.array(object({...standing, startingPoints: count}))});
+const expansion = ranked.extend({kind: z.literal('expansion'), season: z.literal('2025/26'), playoffs: z.array(playoff).length(3)});
+export const expansionBase = '/2025-26/eleven';
+const expansionDigest = '094599648b579757278f277061ab67d22300c686b55bbd62ce1f9f9b72ca6c18';
+const expansionLeagues = [{id: 'pro-league', name: 'Pro League', country: 'Belgium', tier: 1},
+  {id: 'super-lig', name: 'Süper Lig', country: 'Türkiye', tier: 1}];
 
 const day = z.iso.datetime({precision: -1});
 const chances = (tolerance: number) => z.tuple([share, share, share]).refine(p => Math.abs(p[0] + p[1] + p[2] - 1) < tolerance, 'Chances must add up to 1');
@@ -125,6 +133,7 @@ export interface Season extends Pick<Export, 'inputsFrom' | 'cutoff' | 'computed
   partial: boolean;
   label: string;
   order: Place[] | null;
+  playoffs?: z.infer<typeof playoff>[];
 }
 export type Division = Export['divisions'][number];
 export type Rated = Exclude<Division, {state: 'not_rated'}>;
@@ -146,7 +155,7 @@ function alphabetical(list: {name: string}[], label: string) {
   requireValid(list.every(({name}, i) => !i || collator.compare(list[i-1].name, name) <= 0), `${label} must be alphabetical`);
 }
 
-function validateTable({id, finalTable, clubs, evidence}: Division) {
+function validateTable({id, finalTable, clubs, evidence}: Division, extraMatches = 0) {
   if (finalTable.status === 'withheld') return;
   const {rows} = finalTable;
   unique(rows.map(r => r.club), `${id} final table club`);
@@ -159,13 +168,13 @@ function validateTable({id, finalTable, clubs, evidence}: Division) {
   const sum = (key: 'won'|'lost'|'drawn'|'played'|'goalsFor'|'goalsAgainst') => rows.reduce((s, r) => s + r[key], 0);
   const {expected, remaining = 0, cancelled = 0} = evidence.domestic;
   requireValid(sum('won') === sum('lost') && sum('drawn') % 2 === 0 && sum('goalsFor') === sum('goalsAgainst') &&
-    sum('played') === 2 * (expected - remaining - cancelled), `${id}: final table totals disagree`);
+    sum('played') === 2 * (expected - remaining - cancelled - extraMatches), `${id}: final table totals disagree`);
 }
 
-function validateEvidence(d: Division, data: Pick<Season, 'season' | 'inputsFrom' | 'cutoff' | 'divisions'>) {
+function validateEvidence(d: Division, data: Pick<Season, 'season' | 'inputsFrom' | 'cutoff' | 'divisions'>, extraMatches = 0) {
   const {window, domestic, direct, largest, opponents} = d.evidence;
   const fail = `${d.id}: inconsistent match evidence`;
-  requireValid(domestic.expected === d.clubs.length * (d.clubs.length - 1), `${d.id}: wrong number of league matches`);
+  requireValid(domestic.expected === d.clubs.length * (d.clubs.length - 1) + extraMatches, `${d.id}: wrong number of league matches`);
   const accountedFor = domestic.used + domestic.notes.length + (domestic.remaining ?? 0) + (domestic.cancelled ?? 0);
   requireValid(window.from <= window.to && window.to <= data.season && accountedFor === domestic.expected, fail);
   unique(opponents.map(o => o.division), `${d.id} opponent`);
@@ -283,9 +292,10 @@ export function loadPredictions(value: unknown, data: Export): Predictions {
   return result;
 }
 
-function validateOrder(data: {divisions: Place[]; pairs: Export['pairs']; model: Export['model']}, divisions: Division[], pairs: Export['pairs']) {
-  const names = (list: Export['pairs']) => list.map(p => `${p.a}/${p.b}`).sort().join();
-  requireValid(names(data.pairs) === names(pairs), 'The seasons compare different pairs');
+function validateOrder(data: {divisions: Place[]; pairs: Export['pairs']; model: Export['model']}, divisions: Division[]) {
+  const ids = divisions.map(d => d.id).sort();
+  const expected = ids.flatMap((a, i) => ids.slice(i + 1).map(b => `${a}/${b}`));
+  requireValid(data.pairs.map(p => `${p.a}/${p.b}`).sort().join() === expected.join(), 'The comparison has different pairs from its division roster');
   const runs = data.model.draws / 2;
   requireValid(Number.isInteger(runs), 'The two sets of runs must be the same size');
   // A positive 5th percentile can interpolate between a nonpositive gap and a positive one.
@@ -312,32 +322,72 @@ function validateOrder(data: {divisions: Place[]; pairs: Export['pairs']; model:
 
 // A season ranked by the newer model. The findings give the leagues, and hold the first model's failed forecast check.
 export function loadSeason(raw: unknown, findings: Export, base = ''): Season {
-  const {divisions: rows, version, kind, ...data} = ranked.parse(raw);
-  const divisions = rows.map(({whole, rank, unresolved, ...division}): Division => ({...division, state: 'not_rated', reason: findings.divisions[0]!.reason!}));
-  const order = rows.map(({id, whole, rank, unresolved}) => ({id, whole, rank, unresolved}));
-  requireValid(data.inputsFrom <= data.cutoff && data.cutoff <= data.computedOn, 'Invalid season order');
+  const data = ranked.parse(raw);
   const archive = historicalArchives[data.season];
   if (archive) {
     requireValid(createHash('sha256').update(JSON.stringify(raw)).digest('hex') === archive,
       `The ${data.season} comparison must match the reviewed archive`);
   }
+  return checkedSeason(data, findings, base);
+}
+
+function checkPlayoffs(league: z.infer<typeof ranked>['divisions'][number], playoffs: z.infer<typeof playoff>[]) {
+  requireValid(league.finalTable.status === 'verified' && league.finalTable.rows.length === 16, 'Missing Pro League regular table');
+  const regular = league.finalTable.rows;
+  const phaseSizes = [6, 6, 4];
+  const ids = ['champions', 'europe', 'relegation'];
+  let start = 0, matches = 0;
+  for (const [i, phase] of playoffs.entries()) {
+    const size = phaseSizes[i]!, before = regular.slice(start, start + size);
+    requireValid(phase.id === ids[i] && phase.rows.length === size, 'Wrong Pro League playoff groups');
+    unique(phase.rows.map(r => r.club), 'playoff club');
+    for (const [j, row] of phase.rows.entries()) {
+      const previous = before.find(r => r.club === row.club);
+      requireValid(previous && row.position === start + j + 1 && row.played === 2 * (size - 1) &&
+        row.played === row.won + row.drawn + row.lost && row.points === row.startingPoints + 3 * row.won + row.drawn &&
+        row.startingPoints === (i === 2 ? previous.points : Math.ceil(previous.points / 2)), 'Wrong Pro League playoff row');
+    }
+    const sum = (key: 'won' | 'lost' | 'drawn' | 'goalsFor' | 'goalsAgainst') => phase.rows.reduce((n, r) => n + r[key], 0);
+    requireValid(sum('won') === sum('lost') && sum('drawn') % 2 === 0 && sum('goalsFor') === sum('goalsAgainst'), 'Wrong Pro League playoff totals');
+    start += size;
+    matches += size * (size - 1);
+  }
+  return matches;
+}
+
+export function loadExpansion(raw: unknown, findings: Export): Season {
+  const {kind, playoffs, ...data} = expansion.parse(raw);
+  const season = checkedSeason({...data, kind: 'experimental'}, findings, expansionBase, playoffs);
+  requireValid(season.counted && !season.partial && season.order?.every(d => !d.unresolved) &&
+    season.divisions.every(d => d.finalTable.status === 'verified'), 'The eleven-division comparison must be complete and pass its checks');
+  requireValid(createHash('sha256').update(JSON.stringify(raw)).digest('hex') === expansionDigest,
+    'The eleven-division comparison must match the reviewed export');
+  return season;
+}
+
+function checkedSeason({divisions: rows, version, kind, ...data}: z.infer<typeof ranked>, findings: Export, base: string, playoffs?: z.infer<typeof playoff>[]): Season {
+  const divisions = rows.map(({whole, rank, unresolved, ...division}): Division => ({...division, state: 'not_rated', reason: findings.divisions[0]!.reason!}));
+  const order = rows.map(({id, whole, rank, unresolved}) => ({id, whole, rank, unresolved}));
+  requireValid(data.inputsFrom <= data.cutoff && data.cutoff <= data.computedOn, 'Invalid season order');
+  const leagues = playoffs ? [...findings.divisions, ...expansionLeagues] : findings.divisions;
   requireValid(!data.counted || data.counted.leagues === rows.reduce((sum, d) => sum + d.evidence.domestic.used, 0) &&
     (data.counted.unconfirmed ?? 0) <= data.counted.leagues, 'The match counts disagree');
-  requireValid(rows.map(d => d.id).join() === findings.divisions.map(d => d.id).join(), 'The seasons cover different divisions');
-  validateOrder({...data, divisions: order}, divisions, findings.pairs);
+  requireValid(rows.map(d => d.id).join() === leagues.map(d => d.id).join(), 'The seasons cover different divisions');
+  validateOrder({...data, divisions: order}, divisions);
   unique(divisions.flatMap(d => d.clubs.map(c => c.id)), 'club');
   for (const d of divisions) {
-    const earlier = findings.divisions.find(f => f.id === d.id)!;
+    const earlier = leagues.find(f => f.id === d.id)!;
     requireValid(d.name === earlier.name && d.country === earlier.country && d.tier === earlier.tier && d.clubs.length >= 3, `${d.id}: changed identity`);
     requireValid(d.checks.map(c => c.id).join() === `starting-strength,direct-links,link-removal${d.tier === 2 ? ',calibration-cup' : ''}` &&
       d.checks.every(c => c.name === checkNames[c.id]), `${d.id}: wrong checks`);
     requireValid(d.evidence.window.to === data.season, `${d.id}: evidence from another season`);
     alphabetical(d.clubs, d.id);
-    validateTable(d);
-    validateEvidence(d, {...data, divisions});
+    const extra = playoffs && d.id === 'pro-league' ? checkPlayoffs(rows.find(r => r.id === d.id)!, playoffs) : 0;
+    validateTable(d, extra);
+    validateEvidence(d, {...data, divisions}, extra);
   }
   const partial = divisions.some(d => d.evidence.domestic.remaining);
-  return {...data, base, partial, label: partial ? `${data.season} so far` : data.season, divisions, order};
+  return {...data, base, partial, label: partial ? `${data.season} so far` : data.season, divisions, order, ...(playoffs && {playoffs})};
 }
 
 // Newest first. The latest full season has the plain addresses and the others sit under their own.

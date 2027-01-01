@@ -104,20 +104,21 @@ def links(result, code):
                  left > 0, ('Matches left', str(left), 'At least 1'))
 
 
-def called(code):
-    return NAMES[code] if NAMES[code] in ('La Liga', 'Segunda', 'Serie A', 'Ligue 1') else f'the {NAMES[code]}'
+def called(code, names=NAMES):
+    name = names[code]
+    return name if name in ('La Liga', 'Segunda', 'Serie A', 'Ligue 1') else f'the {name}'
 
 
-def division_checks(result, code, labels):
+def division_checks(result, code, labels, *, ours=placing.OURS, names=NAMES):
     """One division's checks in the form the site shows. `labels` names the clubs."""
-    i = placing.OURS.index(code)
+    i = ours.index(code)
     shift = max(abs(v) for key, v in result['starting'].items() if key.split('|')[0] == code)
     moves, over = [], lambda m: min(m[0] / SMALL, m[1] / RATIO)  # above 1 is over the limit
     for key, (move, more) in result['removed'].items():
         cut = result['ledger']['cuts'][key]
         clubs, div = cut.get('tied_clubs', []), cut['label'].removesuffix(' most linked clubs')
         label = 'domestic cups' if key == 'all-cups' else f'the {div}' if not clubs else (
-            ' and '.join(labels[known(club)] for club in clubs) if len(clubs) < 3 else f'the {len(clubs)} most-linked clubs in {called(div)}')
+            ' and '.join(labels[known(club)] for club in clubs) if len(clubs) < 3 else f'the {len(clubs)} most-linked clubs in {called(div, names)}')
         moves.append((abs(move[i]), abs(move[i]) / max(more[i], 1e-9)**.5, move[i], label))
     size, ratio, move, label = closest = max(moves, key=over)
     expected = f'{ratio:.1f} times the expected size' if ratio < 100 else 'no expected size'
@@ -139,16 +140,21 @@ def division_checks(result, code, labels):
     return found
 
 
-def document(base, result, rows, *, manifest, commit, computed, tables=None, checked=None):
+def document(base, result, rows, *, manifest, commit, computed, tables=None, checked=None,
+             ours=placing.OURS, names=NAMES, club_labels=None):
     """The season file for one comparison. `base` is an earlier file of that season, for its clubs and tables.
 
     `result` is in the form JSON keeps. Give `checked`, the last file with every check, when only the comparison was fitted again."""
     year, usual, evidence = int(base['season'][:4]), result['usual'], result['ledger']['divisions']
     labels = {row['club']: row['label'] for row in inputs.read_csv(inputs.ROOT / 'season-2026-v1' / 'rosters.csv')}
     labels |= read_json(Path(__file__).with_name('season_facts.json'))['clubs']
-    index = {slug(name): placing.OURS.index(code) for name, code in CODES.items()}
-    ours = [f for f, *_ in rows if f.season == year and f.competition in NAMES.keys() | CUPS]
-    played = Counter(f.competition for f in ours)
+    if club_labels:
+        labels.update(club_labels)
+    codes = {name: code for code, name in names.items()}
+    ids = {codes[row['name']]: row['id'] for row in base['divisions']}
+    index = {id: ours.index(code) for code, id in ids.items()}
+    target = [f for f, *_ in rows if f.season == year and f.competition in names.keys() | CUPS]
+    played = Counter(f.competition for f in target)
     ends = {name: np.array(usual[name]) / 100 for name in ('range', 'gap')}
 
     def estimate(value, name, *at):
@@ -158,8 +164,8 @@ def document(base, result, rows, *, manifest, commit, computed, tables=None, che
     earlier = {row['id']: row['checks'] for row in checked['divisions']} if checked else {}
     listed = []
     for row in base['divisions']:
-        i, code = index[row['id']], CODES[row['name']]
-        clubs = {slug(known(club)) for f in ours if f.competition == code for club in (f.home, f.away)}
+        i, code = index[row['id']], codes[row['name']]
+        clubs = {slug(known(club)) for f in target if f.competition == code for club in (f.home, f.away)}
         if clubs != {club['id'] for club in row['clubs']}:
             raise ValueError(f'{row["name"]} has other clubs')
         joined, old = evidence[code], row['evidence']['domestic']
@@ -174,7 +180,7 @@ def document(base, result, rows, *, manifest, commit, computed, tables=None, che
             domestic['cancelled'] = cancelled
         if remaining:
             domestic['remaining'] = remaining
-        found = [links(result, code) if c['id'] == 'direct-links' else c for c in earlier[row['id']]] if checked else division_checks(result, code, labels)
+        found = [links(result, code) if c['id'] == 'direct-links' else c for c in earlier[row['id']]] if checked else division_checks(result, code, labels, ours=ours, names=names)
         listed.append({key: row[key] for key in ('id', 'name', 'country', 'tier', 'clubs')} | {
             'whole': estimate(usual['share'][i], 'range', i),
             'rank': {'best': int(usual['places'][0][i]), 'worst': int(usual['places'][1][i]), 'of': len(index)},
@@ -184,7 +190,7 @@ def document(base, result, rows, *, manifest, commit, computed, tables=None, che
                 'domestic': domestic,
                 'window': {'from': f'{year - 4}/{(year - 3) % 100:02d}', 'to': base['season']},
                 'direct': joined['direct'] | {'ownClubs': len(joined['direct']['ownClubs'])},
-                'opponents': sorted(({**o, 'name': NAMES[o['name']], 'division': slug(NAMES[o['name']])} for o in joined['opponents']), key=lambda o: o['division']),
+                'opponents': sorted(({**o, 'name': names[o['name']], 'division': ids[o['name']]} for o in joined['opponents']), key=lambda o: o['division']),
                 'outside': joined['outside'],
                 'largest': joined['largest'] | {'clubs': sorted(labels[known(club)] for club in joined['largest']['clubs'])},
             }})
@@ -195,8 +201,8 @@ def document(base, result, rows, *, manifest, commit, computed, tables=None, che
         pairs.append({'a': a, 'b': b, 'status': 'a_stronger' if ahead >= placing.CLAIM else 'b_stronger' if behind >= placing.CLAIM else 'not_separated',
                       'gap': estimate(usual['share'][i] - usual['share'][j], 'gap', i, j), 'aAhead': ahead, 'bAhead': behind})
     return {'version': 1, 'kind': 'experimental', 'season': base['season'],
-            'inputsFrom': min(f.day for f, *_ in rows).isoformat(), 'cutoff': max(f.day for f in ours).isoformat(), 'computedOn': computed,
-            'counted': {'leagues': sum(played[code] for code in NAMES), 'uefa': sum(played[name] for name in CONTINENTAL), 'cups': sum(played[name] for name in CROSS_TIER)},
+            'inputsFrom': min(f.day for f, *_ in rows).isoformat(), 'cutoff': max(f.day for f in target).isoformat(), 'computedOn': computed,
+            'counted': {'leagues': sum(played[code] for code in names), 'uefa': sum(played[name] for name in CONTINENTAL), 'cups': sum(played[name] for name in CROSS_TIER)},
             'model': {'commit': commit, 'inputManifest': manifest, 'draws': 2 * placing.DRAWS},  # one set for each UEFA effect
             'divisions': listed, 'pairs': pairs} | ({'checkedTo': checked['cutoff']} if checked and checked['model']['inputManifest'] != manifest else {})
 

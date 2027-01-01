@@ -3359,3 +3359,25 @@ The window includes both UEFA qualifying and main rounds, the covered domestic c
 **Real results.** If the worlds pass, fit the real season once. Record the start before fitting. An interruption without a recoverable real result withholds the comparison. Use 64 settings and 19,968 draws under each UEFA assumption. A firm comparison requires the same division to be ahead in at least 95.5% of paired draws under both assumptions. Report the lower support and the widest 90% ranges. Apply all the placement checks to the eleven divisions, including both second-tier cup checks and the exact sampler check separately for each UEFA assumption. A failed real check or a failed world withholds the comparison. Publish the outcome either way. This experiment does not authorise another fit of any judged results.
 
 **Registration.** Seed `2027010101`. Runner `31280dbb391ccc5191dbd9770fad0c4ed27f7433` with `research.historical_placement --year 2025 --expansion`. Input SHA-256 `b834d7457e7371bd88d6d4d894342b575190a7d1959ed3f6eed4e4660d4f6262`. Fixture and shot-availability SHA-256 `fc16143e9304a8ce663737eefeef681fca607696a82bb557e4ba627db699036c`. The plan binds the eleven division codes, seed, input, runner and numerical environment: `74ad448fad072f362c0e343af5b2c119a68cc333275895e193c21d349eccc313`.
+
+### Eleven-division comparison: 2025/26 result of 1 January 2027
+
+**Invented seasons: passed.** The 90% share ranges held the answer in 623 of 660 cases (94.4%), with a lower bound of 92.48%. Seven of 918 close pairs had a wrong firm call (0.76%), with an upper bound of 1.22%. No fit failed. The least-covered gap ranges held the answer in 52 of 60 seasons for Primeira Liga versus Segunda and Segunda versus Pro League.
+
+| Division | Share ranges that held the answer |
+| --- | ---: |
+| Premier League | 60/60 |
+| Championship | 59/60 |
+| Bundesliga | 55/60 |
+| Serie A | 58/60 |
+| Ligue 1 | 58/60 |
+| Eredivisie | 60/60 |
+| Primeira Liga | 55/60 |
+| La Liga | 55/60 |
+| Segunda | 52/60 |
+| Pro League | 53/60 |
+| Süper Lig | 58/60 |
+
+**Real checks: all passed.** The single fit used 3,995 target league matches, 961 UEFA matches including qualifiers, and 40 cross-tier cup matches. Changing the starting strength moved the largest estimate by 6.19 Elo against a limit of 25. The smallest direct count after removing the most-linked clubs was 49. Among evidence cuts moving a division more than 15 Elo, the largest shift relative to its expected size was 2.74 against a limit of 3.25. The Championship's cup check was 0.91 standard deviations from the forecast over 135 matches, and Segunda's was 0.58 over 57 (limit: 2.24). The exact sampler accepted 94.58% and 94.28% of moves under the two UEFA assumptions. Neither set had a starting setting below 30% acceptance. The largest differences against exact sampling were 0.15 percentage points in share and 0.38 in a share range endpoint. The rank ranges and all 55 pair verdicts agreed.
+
+**What this comparison says.** Twenty-nine of 55 pairs clear the firm threshold. The Premier League has the highest estimate, at 71.9% (90% range: 65.1% to 77.9%). Belgium's Pro League is at 41.5% (32.4% to 51.6%), and Türkiye's Süper Lig is at 37.8% (29.2% to 47.6%). The Pro League is ahead in 66.6% of draws under the less favourable UEFA assumption, so its comparison with the Süper Lig remains unsettled. The estimates refer to this opponent pool. They cannot establish changes from the nine-division ranking. The build binds the saved comparison export to its parsed JSON SHA-256, `094599648b579757278f277061ab67d22300c686b55bbd62ce1f9f9b72ca6c18`.

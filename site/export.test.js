@@ -3,7 +3,7 @@ import {mkdtempSync, writeFileSync, rmSync, existsSync, readFileSync} from 'node
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {asSeason, checkAddresses, load, loadClubs, loadPredictions, loadSeason} from './src/export.ts';
+import {asSeason, checkAddresses, load, loadClubs, loadExpansion, loadPredictions, loadSeason} from './src/export.ts';
 import {example, exampleClubs} from './example.ts';
 
 const release = () => ({...example(), kind: 'release'});
@@ -511,6 +511,31 @@ for (const [name, change, message] of [
   expect(() => loadSeason(season, data)).not.toThrow();
   change(season);
   expect(() => loadSeason(season, data)).toThrow(message);
+});
+
+const comparison = () => JSON.parse(readFileSync(new URL('comparison-2025.json', import.meta.url), 'utf8'));
+const reference = () => ({divisions: JSON.parse(readFileSync(new URL('season-2025.json', import.meta.url), 'utf8')).divisions});
+test('the eleven-division comparison keeps 55 pairs and the Belgian playoff groups at its own address', () => {
+  const raw = comparison(), known = reference();
+  const result = loadExpansion(raw, known);
+  expect(result.base).toBe('/2025-26/eleven');
+  expect(result.divisions).toHaveLength(11);
+  expect(result.pairs).toHaveLength(55);
+  expect(result.playoffs.map(group => group.rows.length)).toEqual([6, 6, 4]);
+  expect(result.divisions.find(d => d.id === 'pro-league').evidence.domestic.used).toBe(312);
+  expect(() => loadSeason(raw, known)).toThrow();
+});
+
+for (const [name, change, error] of [
+  ['duplicate pair', raw => raw.pairs[0] = raw.pairs[1], 'different pairs'],
+  ['club in the wrong group', raw => raw.playoffs[0].rows[0].club = raw.playoffs[1].rows[0].club, 'Wrong Pro League playoff row'],
+  ['wrong starting points', raw => { raw.playoffs[0].rows[0].startingPoints++; raw.playoffs[0].rows[0].points++; }, 'Wrong Pro League playoff row'],
+  ['provisional league', raw => { raw.divisions[0].unresolved = true; raw.divisions[0].checks[0].status = 'fail'; }, 'complete and pass'],
+  ['unreviewed source note', raw => raw.divisions[0].finalTable.notes.push('New note'), 'reviewed export'],
+]) test(`the eleven-division comparison refuses a ${name}`, () => {
+  const raw = comparison();
+  change(raw);
+  expect(() => loadExpansion(raw, reference())).toThrow(error);
 });
 
 test('a match without a kickoff time comes first on its day', () => {
