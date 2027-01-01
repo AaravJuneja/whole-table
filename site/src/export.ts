@@ -90,9 +90,10 @@ const historicalArchives: Partial<Record<string, string>> = {
   '2021/22': '79a6fb6fbd793a621a8f8b1549c72c17ea5894d4cbb9f05ad5310a4935989537',
   '2020/21': '438b8aba8c08e468dd9a32ee623d5853d00ef3acad1db6dd5cbdb4b9cd60a5ce',
   '2019/20': 'cc15063b5996924a274fe14bd99154d172f20f4c5b4928c8aaf55bf4085470b5',
+  '2018/19': '79766060f246a6f158a51090712a0dbd2053cf6ed9860c3a8cddd329a67d97c4',
 };
 const ranked = object({
-  version: z.literal(1), kind: z.literal('experimental'), season: z.enum(['2019/20', '2020/21', '2021/22', '2022/23', '2023/24', '2024/25', '2025/26', '2026/27']),
+  version: z.literal(1), kind: z.literal('experimental'), season: z.enum(['2018/19', '2019/20', '2020/21', '2021/22', '2022/23', '2023/24', '2024/25', '2025/26', '2026/27']),
   inputsFrom: date, cutoff: date, computedOn: date,
   // The season's own matches. League scores are unconfirmed until Football-Data.co.uk has them.
   counted: object({leagues: positive, uefa: count, cups: count, unconfirmed: positive.optional()}).optional(),

@@ -3376,6 +3376,45 @@ The largest removal shift was 22.89 Elo for the Eredivisie when its most-linked 
 | Launcher | `d4399dc6dbff8ab84b1b4be6add9f49787e5ceadff2f018507d0b38f9e741f10` |
 | Python launcher | `e3d25003eccbdaae24a9394fa5a0908d4c79ccd4fc90211cbdfbd1b0a44a70d6` |
 
+### Historical placement: 2018/19, result of 1 January 2027
+
+The [registered plan](#historical-placement-201819-rule-of-1-january-2027) passed. The 2018/19 export has JSON content digest `79766060f246a6f158a51090712a0dbd2053cf6ed9860c3a8cddd329a67d97c4`.
+
+**Schedule: passed.** All nine divisions stayed connected after each most-linked-club cut, with at least 42 direct matches left. Each of the five seasons contains cross-tier matches from both cup pools, including 33 English and 14 Spanish ties in 2018/19.
+
+**Invented seasons: passed.** The 90% share ranges held the answer in 513 of 540 cases (95.0%); the lower bound was 93.24%. There were six wrong firm calls in 630 comparisons between divisions within 50 Elo (0.95%); the upper bound was 1.54%. No fit failed. The least-covered pair's gap range held the answer in 54 of 60 worlds (90.0%).
+
+| Division | Share ranges that held the answer |
+| --- | ---: |
+| Premier League | 59/60 |
+| Championship | 59/60 |
+| Bundesliga | 58/60 |
+| Serie A | 54/60 |
+| Ligue 1 | 58/60 |
+| Eredivisie | 56/60 |
+| Primeira Liga | 58/60 |
+| La Liga | 55/60 |
+| Segunda | 56/60 |
+
+**Real checks: all 81 passed.** The single fit used 3,430 target league matches, 735 UEFA matches including qualifiers and 47 cross-tier cup matches. The independently checked tables cover 180 clubs. The Bolton versus Brentford award and Reus's 21 unplayed fixtures count only in the standings, which also reflect the points deductions for Birmingham City, Chievo and Reus.
+
+| Check | Limit | Result |
+| --- | ---: | ---: |
+| Largest shift after changing the starting strength | 25 Elo | 6.77 Elo |
+| Direct matches left after removing the most-linked club or tied clubs | At least 1 | 42 |
+| Largest relative shift from removing evidence, among shifts above 15 Elo | 3.25 times expected | 2.22 times expected |
+| Exact sampler average acceptance under each UEFA assumption | At least 80% | 93.43% and 94.00% |
+| Settings with exact sampler acceptance below 30%, under either assumption | At most 1% | None |
+| Largest difference from the exact samples: expected points share | 0.75 points | 0.13 points |
+| Largest difference: ends of the 90% share range | 1.5 points | 0.52 points |
+| Largest difference: ends of the rank range | 1 place | None |
+| Different firm verdicts where the exact samples are more than two points from the line | None | None |
+| Cup calibration for the Championship and Segunda | 2.24 standard deviations | 0.02 and 0.58 |
+
+The largest removal shift was 27.12 Elo for the Eredivisie when its most-linked club was removed. The cup checks use 167 English and 70 Spanish ties over five seasons. The exact samples agree with all 36 verdicts. The largest difference in a gap-range end was 0.91 points.
+
+**What we can say about 2018/19.** Sixteen of 36 pairs clear the firm threshold. La Liga has the highest estimate at 65.5% expected points share (90% range: 57.7% to 72.1%). The Premier League follows at 62.1% (55.0% to 69.0%). La Liga is ahead in 67.1% of paired draws under the less favourable UEFA assumption, leaving the pair unsettled. These comparisons cannot show changes in strength between seasons.
+
 ### Eleven-division comparison: 2025/26 rule of 1 January 2027
 
 **Question.** Does the [placement method](#placing-leagues-with-the-new-model-rule-of-29-december-2026) pass its checks when Belgium's Pro League and Türkiye's Süper Lig join the comparison pool? The reference comparison still covers nine divisions. A pass permits a separately labelled 2025/26 comparison among these eleven, using the same method for every division: expected points share against the same opponents, with equal weight per club within each division and equal weight per division.
