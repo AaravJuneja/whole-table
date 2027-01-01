@@ -136,3 +136,33 @@ class HistoricalSchedule(TestCase):
                 self.assertFalse(world.exists())
                 self.assertFalse(judgment.exists())
                 attempt.assert_called_once()
+
+    def test_expansion_binds_the_pool_and_requires_the_published_plan(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'matches.json').write_text('{}')
+            options = ['--year', '2025', '--seed', '7', '--expansion']
+            ours = historical_placement.EXPANSION
+            with (patch.object(historical_placement, 'load', return_value=(None,) * 5) as load_rows,
+                  patch.object(historical_placement, 'audit', return_value={'passed': True}),
+                  patch.object(historical_placement, 'commit', return_value='runner'),
+                  patch.object(historical_placement, 'versions', return_value={}),
+                  patch.object(historical_placement, 'published', side_effect=ValueError('Unpublished')) as published,
+                  patch.object(placing, 'attempt', return_value={'world_result': True}) as attempt,
+                  patch('builtins.print')):
+                with patch('sys.argv', ['placement', 'plan', folder, *options]):
+                    historical_placement.main()
+                    load_rows.assert_called_once_with(b'{}', 2025, ours=ours)
+                plan_path, = root.glob('*/plan.json')
+                made = json.loads(plan_path.read_bytes())
+                self.assertEqual(made['divisions'], [*placing.OURS, 'B1', 'T1'])
+                key = plan_path.parent.name
+                with patch('sys.argv', ['placement', 'try', folder, '4', *options, '--plan', key]):
+                    with self.assertRaisesRegex(ValueError, 'Unpublished'):
+                        historical_placement.main()
+                    published.assert_called_once_with(key)
+                    attempt.assert_not_called()
+                    published.side_effect = None
+                    historical_placement.main()
+                attempt.assert_called_once_with(None, None, None, None, None, 7, 2025, 4, ours=ours)
+                self.assertEqual(read_result(plan_path.parent / 'world-4.json', made | {'world': 4}), {'world_result': True})
