@@ -3497,7 +3497,7 @@ The largest removal shift was 27.68 Elo for the Premier League when the Champion
 
 **Real fit.** If both gates pass, seal the start and fit once with 64 settings and 19,968 draws under each UEFA assumption. Require every real placement check to pass, including an exact-sampler mean acceptance of at least 80% and no more than 1% of settings under 30% acceptance, separately under both UEFA assumptions. Recover a lost artifact from the original run. Record the outcome either way and publish an archive only on a pass. Earlier judgments and the sealed, weekly and live forecast tests stay frozen.
 
-**Registration.** Seed `2027010202`, runner `a56e050fe6c7ff8bd223cbcc2431f9367b4f19bd`, input SHA-256 `9b797d77c8469b353340978d59fac79198bd2dca49406be251cb766e7327dec4`, plan `491696999cb5120fb7a98c5526689894692bac79b357e5fcc1e42190d736bb93`. The plan binds the runner, input, seed and numerical environment. Use `python -m research.historical_placement audit <folder> --year 2016` for the score-blind check. The launcher requires this published registration and the passing 2017/18 artifact. The match file and source ledgers stay private.
+**Registration.** Seed `2027010202`, runner `a56e050fe6c7ff8bd223cbcc2431f9367b4f19bd`, input SHA-256 `6b4074b7bbc52526f987eb533190f1ea1e65314e759da4e65e93ed22f6bead1d`, plan `60e99deb7bc31cf0bdbc344311bf242595ff7802908ece0fdd3619d174d6f4bf`. The plan binds the runner, input, seed and numerical environment. Use `python -m research.historical_placement audit <folder> --year 2016` for the score-blind check. The launcher requires this published registration and the passing 2017/18 artifact. Review caught a split Arsenal Kyiv identity in the draft input. The join was made before any simulation or fit, and the score-blind audit stayed the same. The match file and source ledgers stay private.
 
 | Private artifact | SHA-256 |
 | --- | --- |
@@ -3508,7 +3508,7 @@ The largest removal shift was 27.68 Elo for the Premier League when the Champion
 | Supporting-league source annotations | `ab47dfd4b17f450848067abe5d588e76c7a6d6cd78f644714dd572b36caf4894` |
 | Supporting-league decisions | `96800025b2e008776354fb878b3b3d9d19ae0dde6e2eacd91c1fbc69532089a7` |
 | 2016/17 verified table base | `1edb1f3eb4c64677390a03531bc368f79aca04b35f4a2cfba75c43e4c135c0be` |
-| Assembly script | `fc524274ead604a0239abf3b7ce2f624d1655994e6b46456ae6ca28c3ef1c85d` |
+| Assembly script | `32e61c4b0b375e87d49af1b819777982c48e46005b481b4eac9dce562d7fafcf` |
 | Score-blind schedule audit | `652798a33dd1ddfdeee95944be64cc0c47152c59e319fc55eb552f4a4cddbe82` |
 | Placement launcher | `881c69de7c098cb09c9078b5d5a209eb079bb7929f78f52981fc8eabb44c67eb` |
 | Worker queue from 2017/18 | `cec1e87d1603cc0a4bf4580ca91af32cb2444434015ae0fc897cab36ea8e549c` |
