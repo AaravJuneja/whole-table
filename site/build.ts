@@ -23,7 +23,7 @@ const seasons = checkAddresses(current
     loadSeason(local('season-2023.json'), data, '/2023-24'), loadSeason(local('season-2022.json'), data, '/2022-23'),
     loadSeason(local('season-2021.json'), data, '/2021-22'), loadSeason(local('season-2020.json'), data, '/2020-21'),
     loadSeason(local('season-2019.json'), data, '/2019-20'), loadSeason(local('season-2018.json'), data, '/2018-19'),
-    loadSeason(local('season-2017.json'), data, '/2017-18')]
+     loadSeason(local('season-2017.json'), data, '/2017-18'), loadSeason(local('season-2016.json'), data, '/2016-17')]
   : [asSeason(data, '')]);
 const expansion = kind === 'findings' ? loadExpansion(local('comparison-2025.json'), data) : null;
 const predictions = kind === 'example' ? loadPredictions(examplePredictions(), data)

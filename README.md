@@ -9,7 +9,7 @@ Whole Table compares football leagues by giving every club equal weight, from th
 
 ## The ranking so far
 
-Nine European divisions in 2025/26, the latest full season. There are also tables for [2026/27 so far](https://league.squeakyfiddlepro.me/2026-27/), [2024/25](https://league.squeakyfiddlepro.me/2024-25/), [2023/24](https://league.squeakyfiddlepro.me/2023-24/), [2022/23](https://league.squeakyfiddlepro.me/2022-23/), [2021/22](https://league.squeakyfiddlepro.me/2021-22/), [2020/21](https://league.squeakyfiddlepro.me/2020-21/), [2019/20](https://league.squeakyfiddlepro.me/2019-20/), [2018/19](https://league.squeakyfiddlepro.me/2018-19/) and [2017/18](https://league.squeakyfiddlepro.me/2017-18/).
+Nine European divisions in 2025/26, the latest full season. There are also tables for [2026/27 so far](https://league.squeakyfiddlepro.me/2026-27/), [2024/25](https://league.squeakyfiddlepro.me/2024-25/), [2023/24](https://league.squeakyfiddlepro.me/2023-24/), [2022/23](https://league.squeakyfiddlepro.me/2022-23/), [2021/22](https://league.squeakyfiddlepro.me/2021-22/), [2020/21](https://league.squeakyfiddlepro.me/2020-21/), [2019/20](https://league.squeakyfiddlepro.me/2019-20/), [2018/19](https://league.squeakyfiddlepro.me/2018-19/), [2017/18](https://league.squeakyfiddlepro.me/2017-18/) and [2016/17](https://league.squeakyfiddlepro.me/2016-17/).
 
 | Possible rank | Division | Expected points share |
 | --- | --- | ---: |

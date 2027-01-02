@@ -3514,6 +3514,45 @@ The largest removal shift was 27.68 Elo for the Premier League when the Champion
 | Worker queue from 2017/18 | `cec1e87d1603cc0a4bf4580ca91af32cb2444434015ae0fc897cab36ea8e549c` |
 | Python launcher | `e3d25003eccbdaae24a9394fa5a0908d4c79ccd4fc90211cbdfbd1b0a44a70d6` |
 
+### Historical placement: 2016/17, result of 2 January 2027
+
+**Schedule: passed.** The graph stayed connected after all nine most-linked-club cuts, with at least 36 direct matches left after each. Both cross-tier cup pools appear in all five seasons.
+
+**Invented seasons: passed.** The 90% share ranges held the answer in 510 of 540 cases (94.4%), with a 92.38% lower bound. There were nine wrong firm calls among 636 comparisons within 50 Elo (1.42%), with a 2.18% upper bound. No fit failed. The least-covered gap held the answer in 53 of 60 worlds (88.3%).
+
+| Division | Share ranges that held the answer |
+| --- | ---: |
+| Premier League | 55/60 |
+| Championship | 58/60 |
+| Bundesliga | 58/60 |
+| Serie A | 55/60 |
+| Ligue 1 | 58/60 |
+| Eredivisie | 58/60 |
+| Primeira Liga | 57/60 |
+| La Liga | 55/60 |
+| Segunda | 56/60 |
+
+The launcher checked the 900 MB reserve when admitting each worker. Available memory fell below that reserve while other workloads were running, with a lowest sample of 106,276 KiB. All 60 worlds saved results and were judged together once. The private judgment's SHA-256 is `cb9a3617eadd288a7f0d1ed5dfe04e734001504779cb176c8186623b5f7be0db`.
+
+**Real checks: all 81 passed.** The single fit used 3,451 target league matches, 685 UEFA matches including qualifiers, and 46 cross-tier cup matches. The verified standings cover all 180 clubs and show Belenenses under its historical identity.
+
+| Check | Limit | Result |
+| --- | ---: | ---: |
+| Largest shift after changing the starting strength | 25 Elo | 5.87 Elo |
+| Direct matches left after removing the most-linked club or tied clubs | At least 1 | 36 |
+| Largest relative shift from removing evidence, among shifts above 15 Elo | 3.25 times expected | 2.09 times expected |
+| Exact sampler average acceptance under each UEFA assumption | At least 80% | 94.27% and 95.23% |
+| Settings with exact sampler acceptance below 30%, under either assumption | At most 1% | None |
+| Largest difference from the exact samples: expected points share | 0.75 points | 0.15 points |
+| Largest difference: ends of the 90% share range | 1.5 points | 0.51 points |
+| Largest difference: ends of the rank range | 1 place | None |
+| Different firm verdicts where the exact samples are more than two points from the line | None | None |
+| Cup calibration for the Championship and Segunda | 2.24 standard deviations | 0.37 and 0.15 |
+
+The largest evidence removal shift was 21.74 Elo for Ligue 1 without Paris Saint-Germain's links. The cup checks use 155 English and 68 Spanish ties across five seasons. The largest difference in a gap-range end was 0.84 percentage points. The exact sample and published fit agreed on all 36 verdicts. The saved private fit's SHA-256 is `a70214df2601a0af0b2603905148dce47b95265806972f7d0e841e49af212905`.
+
+**What we can say about 2016/17.** Fifteen of 36 pairs clear the firm threshold. La Liga has the highest estimate at 63.5% expected points share (90% range: 55.8% to 70.2%), followed by the Bundesliga at 63.3% (54.1% to 71.1%). La Liga is ahead in 50.9% of paired draws under the less favourable UEFA assumption, leaving the pair unsettled. These comparisons cannot show changes in strength between seasons. The build binds the archive to its parsed JSON SHA-256, `3f1d2fed549327dd58fc73609abd0d3cf0f161489c277614b17f309ad0ea98ed`.
+
 ### Eleven-division comparison: 2025/26 rule of 1 January 2027
 
 **Question.** Does the [placement method](#placing-leagues-with-the-new-model-rule-of-29-december-2026) pass its checks when Belgium's Pro League and Türkiye's Süper Lig join the comparison pool? The reference comparison still covers nine divisions. A pass permits a separately labelled 2025/26 comparison among these eleven, using the same method for every division: expected points share against the same opponents, with equal weight per club within each division and equal weight per division.
