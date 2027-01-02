@@ -28,7 +28,7 @@ from .worlds import commit, versions, token
 YEAR = 2023
 SEED = 2026123010
 EXPANSION = (*placing.OURS, 'B1', 'T1')
-SEALED_YEARS = (2017, 2018)
+SEALED_YEARS = (2016, 2017, 2018)
 
 
 @dataclass(frozen=True, slots=True)
