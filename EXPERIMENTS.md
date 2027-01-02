@@ -3485,6 +3485,35 @@ The largest removal shift was 27.68 Elo for the Premier League when the Champion
 
 **What we can say about 2017/18.** Sixteen of 36 pairs clear the firm threshold. La Liga has the highest estimate at 65.6% expected points share (90% range: 57.6% to 72.0%). The Premier League follows at 61.2% (53.8% to 68.2%). La Liga is ahead in 70.3% of paired draws under the less favourable UEFA assumption, leaving the pair unsettled. These comparisons cannot show changes in strength between seasons.
 
+### Historical placement: 2016/17, rule of 2 January 2027
+
+**Question.** Can the [placement method](#placing-leagues-with-the-new-model-rule-of-29-december-2026) compare all nine divisions in 2016/17? Give clubs equal weight within their division and divisions equal weight in the common opponent pool. A firm verdict requires the same division ahead in at least 95.5% of paired draws under both UEFA assumptions. Publish the lower support and wider 90% ranges. No result here measures a change in strength across seasons.
+
+**Input.** The window spans 2012/13 to 2016/17: 84,001 fixtures, including 17,125 played league matches in the nine divisions and 11,887 paired shot records there. In 2016/17 the independently checked standings cover 180 clubs. The fit uses 3,451 played league matches with 2,377 shot pairs, 355 UEFA qualifiers, 330 UEFA main-round games and 46 cross-tier cup ties. The game counts once on its completion date and the margin stops when regulation ends. The standings use official awards; the fit uses the completed score when there is one. See the [source checks](DATA.md#historical-placement-inputs-for-201617).
+
+**Schedule.** All nine most-linked-club cuts must leave the division graph connected and leave direct matches for the affected division. Both cross-tier cup pools must appear in all five seasons. The score-blind audit confirms at least 36 direct matches after each cut, with 32 English and 14 Spanish cross-tier ties in the final season.
+
+**Invented seasons.** Use 60 new worlds from the first registered scenario on this schedule and shot-availability mask, with the existing simulation settings and covariance. Start each fit from zero. Require at least an 85% lower bound for coverage of the 90% share ranges, at most a 5% upper bound on wrong firm calls among comparisons within 50 Elo, and zero failed or non-finite fits. Failures count as misses. Report pooled and per-division coverage and the least-covered gap. Use one BLAS thread per worker and up to four workers while leaving 900 MB available after allowing for the incoming worker and active workers' remaining growth. Judge once and seal the start of judgment. A world that saved no result can resume before judgment starts.
+
+**Real fit.** If both gates pass, seal the start and fit once with 64 settings and 19,968 draws under each UEFA assumption. Require every real placement check to pass, including an exact-sampler mean acceptance of at least 80% and no more than 1% of settings under 30% acceptance, separately under both UEFA assumptions. Recover a lost artifact from the original run. Record the outcome either way and publish an archive only on a pass. Earlier judgments and the sealed, weekly and live forecast tests stay frozen.
+
+**Registration.** Seed `2027010202`, runner `a56e050fe6c7ff8bd223cbcc2431f9367b4f19bd`, input SHA-256 `6b4074b7bbc52526f987eb533190f1ea1e65314e759da4e65e93ed22f6bead1d`, plan `60e99deb7bc31cf0bdbc344311bf242595ff7802908ece0fdd3619d174d6f4bf`. The plan binds the runner, input, seed and numerical environment. Use `python -m research.historical_placement audit <folder> --year 2016` for the score-blind check. The launcher requires this published registration and the passing 2017/18 artifact. Review caught a split Arsenal Kyiv identity in the draft input. The join was made before any simulation or fit, and the score-blind audit stayed the same. The match file and source ledgers stay private.
+
+| Private artifact | SHA-256 |
+| --- | --- |
+| 2012/13 held supporting-file digests | `0777e9bebd137bbb3ec3d2e681340b32f8e7a4b6640020cd957b75ca52d63a1e` |
+| 2012/13 UEFA score and venue ledger | `22e8662314a67a1f007de634e551d65f0c1d989337a9a44e1de99fb334715af2` |
+| 2012/13 cross-tier cup ledger | `f3ac0e43825c4484b83e57fe83b724a97177942a3fd58ae51089e33441528b3f` |
+| 2012/13 cup venue ledger | `c3a659c2ece87d34480037a6552dc26987e28618bfece543634bc1914113434f` |
+| Supporting-league source annotations | `ab47dfd4b17f450848067abe5d588e76c7a6d6cd78f644714dd572b36caf4894` |
+| Supporting-league decisions | `96800025b2e008776354fb878b3b3d9d19ae0dde6e2eacd91c1fbc69532089a7` |
+| 2016/17 verified table base | `1edb1f3eb4c64677390a03531bc368f79aca04b35f4a2cfba75c43e4c135c0be` |
+| Assembly script | `32e61c4b0b375e87d49af1b819777982c48e46005b481b4eac9dce562d7fafcf` |
+| Score-blind schedule audit | `652798a33dd1ddfdeee95944be64cc0c47152c59e319fc55eb552f4a4cddbe82` |
+| Placement launcher | `881c69de7c098cb09c9078b5d5a209eb079bb7929f78f52981fc8eabb44c67eb` |
+| Worker queue from 2017/18 | `cec1e87d1603cc0a4bf4580ca91af32cb2444434015ae0fc897cab36ea8e549c` |
+| Python launcher | `e3d25003eccbdaae24a9394fa5a0908d4c79ccd4fc90211cbdfbd1b0a44a70d6` |
+
 ### Eleven-division comparison: 2025/26 rule of 1 January 2027
 
 **Question.** Does the [placement method](#placing-leagues-with-the-new-model-rule-of-29-december-2026) pass its checks when Belgium's Pro League and Türkiye's Süper Lig join the comparison pool? The reference comparison still covers nine divisions. A pass permits a separately labelled 2025/26 comparison among these eleven, using the same method for every division: expected points share against the same opponents, with equal weight per club within each division and equal weight per division.

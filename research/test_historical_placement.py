@@ -168,7 +168,8 @@ class HistoricalSchedule(TestCase):
                 self.assertEqual(read_result(plan_path.parent / 'world-4.json', made | {'world': 4}), {'world_result': True})
 
     def test_sealed_placements_require_both_cup_pools_in_all_five_seasons(self):
-        for year, ours in ((2017, placing.OURS), (2018, placing.OURS), (2025, historical_placement.EXPANSION)):
+        for year, ours in ((2016, placing.OURS), (2017, placing.OURS), (2018, placing.OURS),
+                           (2025, historical_placement.EXPANSION)):
             with self.subTest(year=year):
                 self.check_cup_pools(year, ours)
 
@@ -203,7 +204,7 @@ class HistoricalSchedule(TestCase):
                 save(path, made, lambda: self.fail('A second fit started'), seal_at_start=True)
 
     def test_sealed_placements_cannot_recreate_results_after_judgment_starts(self):
-        for year, flags in (('2017', []), ('2018', []), ('2025', ['--expansion'])):
+        for year, flags in (('2016', []), ('2017', []), ('2018', []), ('2025', ['--expansion'])):
             with self.subTest(year=year):
                 self.check_sealed_placement(year, flags)
 
